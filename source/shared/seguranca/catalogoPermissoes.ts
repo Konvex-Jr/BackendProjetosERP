@@ -16,6 +16,7 @@ export const Permissao = {
     CLIENTES_VER: "clientes.ver",
     TAREFAS_VER: "tarefas.ver",
     TAREFAS_GERIR_TODAS: "tarefas.gerirTodas",
+    TAREFAS_APROVAR: "tarefas.aprovar",
     AGENDA_VER: "agenda.ver",
     AGENDA_GERIR_TODAS: "agenda.gerirTodas",
     REUNIOES_CRIAR: "reunioes.criar",
@@ -99,6 +100,12 @@ export const CATALOGO: readonly InfoPermissao[] = [
         grupo: "Tarefas",
         rotulo: "Organizar tarefas de todos",
         descricao: "Organiza as tarefas dos projetos que abre, como o líder.",
+    },
+    {
+        chave: Permissao.TAREFAS_APROVAR,
+        grupo: "Tarefas",
+        rotulo: "Aprovar tarefas",
+        descricao: "Aceita ou devolve as tarefas em análise dos projetos que abre (sessão 32a).",
     },
     { chave: Permissao.AGENDA_VER, grupo: "Agenda", rotulo: "Ver a agenda", descricao: "Vê a própria agenda no Dashboard." },
     {

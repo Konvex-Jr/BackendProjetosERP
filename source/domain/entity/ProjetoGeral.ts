@@ -42,7 +42,7 @@ export function comEquipeDaArea(
         if (p.area.codigo !== projeto.area?.codigo || !p.aberto) continue;
         const usuario = usuarios.get(p.codigoUsuario);
         if (!usuario) continue;
-        participacoes.push(new Participacao(usuario, { dataEntrada: p.inicio, dataSaida: p.fim }));
+        participacoes.push(new Participacao(usuario, { funcao: p.cargo?.nome ?? null, dataEntrada: p.inicio, dataSaida: p.fim }));
     }
     return projeto.copiar({ participacoes, lideresDaArea: lideres });
 }

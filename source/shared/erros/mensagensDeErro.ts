@@ -108,14 +108,19 @@ export const MENSAGENS_DE_ERRO = {
         PERMISSAO_INVALIDA: (valor: string) => `Permissão desconhecida (permissoes): "${valor}".`,
     },
 
+    AREA: {
+        OBRIGATORIA_FIXA: (nome: string) => `A área "${nome}" é a de todos: não pode ser desativada nem ficar abaixo de outra área.`,
+    },
+
     PERIODO: {
+        SEMPRE_EM_PROJETOS:
+            "Todos ficam sempre na área Projetos (ou numa subárea dela). Abra o período na outra área de Projetos antes de encerrar este.",
         INICIO_NO_FUTURO: "O início do período na área não pode ser no futuro.",
         FIM_NO_FUTURO: "O fim do período na área não pode ser no futuro.",
         FIM_NAO_DEPOIS_DO_INICIO: "O fim do período na área deve ser depois do início.",
         SOBREPOSTO: (inicio: string, fim: string | null) =>
             `Já existe um período nesta área que se sobrepõe a este (de ${inicio} ${fim ? `até ${fim}` : "em aberto"}).`,
         SOBREPOSTO_SEM_DATAS: "Já existe um período nesta área que se sobrepõe a este.",
-        CARGO_SIMULTANEO: (area: string) => `A pessoa já tem cargo no período de ${area} nessas datas. Só um período com cargo por vez.`,
         AREA_INATIVA: "A área informada está inativa.",
         AREA_INATIVA_NAO_REABRE: "A área deste período está inativa: o período não pode ser reaberto. Informe a data de fim.",
         AREA_OBRIGATORIA: "Informe a área do período (campo codigoArea).",

@@ -64,7 +64,7 @@ describe("permissoesEfetivas (sessão 31a)", () => {
     test("fora da EJ: nada", async () => {
         const { f, pessoa, gerenteInovacao, darPeriodo } = await contexto(StatusPessoa.INATIVO);
         await darPeriodo(gerenteInovacao);
-        expect(await permissoesEfetivas(pessoa, f)).toEqual({ permissoes: [], cargo: null });
+        expect(await permissoesEfetivas(pessoa, f)).toEqual({ permissoes: [], cargo: null, cargoEmProjetos: null, cargoExibido: null });
     });
 
     test("cargo de presidente pode tudo, mesmo com a lista gravada vazia", async () => {

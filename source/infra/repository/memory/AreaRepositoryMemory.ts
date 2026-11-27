@@ -24,8 +24,10 @@ export default class AreaRepositoryMemory implements AreaRepositoryInterface {
         const indice = this.areas.findIndex((a) => a.codigo === area.codigo);
         if (indice === -1) throw new ErroNaoEncontrado("Área não encontrada.");
         this.garantirNomeLivre(area);
-        this.areas[indice] = area;
-        return area;
+        // Como no banco, editar não troca a marca de área obrigatória (só a migração 032 marca).
+        const gravada = new Area(area.nome, area.codigoAreaPai, area.ativa, area.codigo, area.temGeral, this.areas[indice].obrigatoria);
+        this.areas[indice] = gravada;
+        return gravada;
     }
 
     private garantirNomeLivre(area: Area): void {

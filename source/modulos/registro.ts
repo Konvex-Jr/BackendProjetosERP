@@ -120,7 +120,7 @@ export const MODULOS: Modulo[] = [
         chave: "tarefas",
         nome: "Tarefas",
         rotas: [TarefaRoutes, OcupacaoRoutes],
-        permissoes: [Permissao.TAREFAS_VER, Permissao.TAREFAS_GERIR_TODAS],
+        permissoes: [Permissao.TAREFAS_VER, Permissao.TAREFAS_GERIR_TODAS, Permissao.TAREFAS_APROVAR],
         // Painel global (sessão 8c): as tarefas dos meus projetos, inclusive o geral da minha área (sessão 23b);
         // a gestão filtra por pessoa.
         menu: [

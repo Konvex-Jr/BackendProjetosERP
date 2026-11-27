@@ -2,7 +2,7 @@ import StatusPessoa from "../../domain/enum/StatusPessoa";
 import { ErroNaoAutorizado } from "../erros/ErroNaoAutorizado";
 import { ErroProibido } from "../erros/ErroProibido";
 import { Permissao } from "./catalogoPermissoes";
-import { CargoDaPessoa } from "./permissoesEfetivas";
+import { CargoDaPessoa, CargoExibido } from "./permissoesEfetivas";
 
 export { Permissao } from "./catalogoPermissoes";
 
@@ -19,8 +19,18 @@ export interface UsuarioAutenticado {
      * (ver permissoesEfetivas.ts): mudar a grade vale no próximo clique. Ausente = nenhuma (na dúvida, nega).
      */
     permissoes?: readonly Permissao[];
-    /** Cargo atual (período aberto com cargo); nulo = sem cargo. */
+    /** Cargo atual mais alto (período aberto com cargo); nulo = sem cargo. */
     cargo?: CargoDaPessoa | null;
+    /** Sessão 32a: cargo na árvore de Projetos; ausente = vale o `cargo` (ver `cargoNosProjetos`). */
+    cargoEmProjetos?: CargoDaPessoa | null;
+    /** Sessão 32a: cargo que a tela mostra. */
+    cargoExibido?: CargoExibido | null;
+}
+
+/** O cargo que vale nos projetos e tarefas (sessão 32a): o de Projetos; sem a informação (testes antigos), o `cargo`. */
+export function cargoNosProjetos(usuario: Pick<UsuarioAutenticado, "cargo" | "cargoEmProjetos"> | null | undefined): CargoDaPessoa | null {
+    if (!usuario) return null;
+    return usuario.cargoEmProjetos !== undefined ? usuario.cargoEmProjetos : (usuario.cargo ?? null);
 }
 
 const MENSAGEM_PADRAO = "Você não tem permissão para fazer esta alteração.";

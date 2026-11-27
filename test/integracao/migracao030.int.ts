@@ -22,6 +22,9 @@ const PASTA_TODAS = path.resolve(__dirname, "../../migrations");
 const silencio = () => undefined;
 const ordenar = (l: readonly string[]) => [...l].sort();
 
+// "tarefas.aprovar" entrou no catálogo na 032 (este teste para na 031).
+const semDa032 = (lista: readonly string[]) => lista.filter((p) => p !== "tarefas.aprovar");
+
 descrever("migração 030 sobre a 029", () => {
     let pool: Pool;
     let antigas: string;
@@ -105,11 +108,11 @@ descrever("migração 030 sobre a 029", () => {
         await aplicarMigracoes(pool, PASTA, silencio);
 
         expect(await posicaoDo(presidente)).toBe(1);
-        expect(ordenar(await permissoesDo(presidente))).toEqual(ordenar(TODAS_AS_PERMISSOES));
+        expect(ordenar(await permissoesDo(presidente))).toEqual(ordenar(semDa032(TODAS_AS_PERMISSOES)));
         expect(await posicaoDo(diretor)).toBe(2);
-        expect(ordenar(await permissoesDo(diretor))).toEqual(ordenar(PADRAO_DIRETOR));
+        expect(ordenar(await permissoesDo(diretor))).toEqual(ordenar(semDa032(PADRAO_DIRETOR)));
         expect(await posicaoDo(misto)).toBe(3);
-        expect(ordenar(await permissoesDo(misto))).toEqual(ordenar(PADRAO_GERENTE));
+        expect(ordenar(await permissoesDo(misto))).toEqual(ordenar(semDa032(PADRAO_GERENTE)));
         expect(await posicaoDo(assessor)).toBe(4);
         expect(ordenar(await permissoesDo(assessor))).toEqual(ordenar(PADRAO_MEMBRO));
         expect(await posicaoDo(encerrado)).toBe(4);
