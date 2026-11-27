@@ -97,8 +97,8 @@ Cartão: [selo vermelho "Atrasada · venceu 25/11"] [avatares] [checklist 2/5] [
 
 ## 6. Edição pela hierarquia
 
-Nível de uma pessoa **no projeto da tarefa**: presidente (posição 1) < diretor (2) < gerente (3) < líder do projeto
-< membro. "Acima" = nível menor. Gerentes de áreas diferentes ficam no mesmo nível.
+Nível de uma pessoa **no projeto da tarefa**, pelo cargo em Projetos (seção 7): presidente (posição 1) < diretor (2)
+< gerente (3) < líder do projeto < assessor. "Acima" = nível menor. Gerentes de áreas diferentes ficam no mesmo nível.
 
 - Editar e excluir a tarefa (texto, prazo, responsáveis, checklist, dificuldade): quem criou (se ainda abre o
   projeto) e quem está **acima** de quem criou e abre o projeto.
@@ -120,20 +120,35 @@ Nível de uma pessoa **no projeto da tarefa**: presidente (posição 1) < direto
 - Visibilidade da tarefa continua só pelo acesso ao projeto (31a): quem deixa a área perde as tarefas do geral dela,
   mesmo sendo responsável.
 
-## 7. Equipe das áreas e projeto geral
+## 7. Cargos, áreas e projeto geral (revisto em 27/11 com o usuário)
 
-- **Área obrigatória:** coluna `areas.obrigatoria` (no máximo uma). A migração marca a área cujo nome é "Projetos"
-  (consulta prévia na VPS antes do deploy; parar se não houver exatamente uma) e abre um período sem cargo nela, desde
-  a data de entrada da pessoa, para todo ativo/trainee que não tem período aberto nela (convite pendente incluso).
-  Período sem cargo não dá acesso extra além do geral da área (`projetos.abrirDaArea` só vale com cargo, como na 31a).
-  - Pessoa nova: o período na área obrigatória abre sozinho ao cadastrar.
-  - Encerrar o período da área obrigatória de quem continua na EJ: 400 `PERIODO_AREA_OBRIGATORIA`. Sair da EJ encerra
-    tudo, como hoje.
-- **Função no geral:** a participação montada por `comEquipeDaArea` leva `funcao` = nome do cargo do período (vazio
-  se o período não tem cargo).
+Estrutura de hoje (muda no ano que vem; áreas e subáreas seguem editáveis em Configurações → Estrutura, inclusive
+trocar a área pai): Presidência Executiva (Presidente); Projetos com as subáreas Inovação e Capacitação (Diretor,
+Gerentes); Mercado com Marketing e Comercial (Gerente cada); Pessoas (Gerente); Gestão Interna e Financeiro (Diretor e
+Gerente). Toda área pode ter assessores.
+
+- **Quatro cargos genéricos:** Presidente (posição 1), Diretor (2), Gerente (3), Assessor (4). Diretor e Gerente
+  lideram a área (`lideraArea`). O cargo fica no período: "Gerente" em Marketing = gerente de Marketing.
+  - A migração junta os cargos atuais no genérico da mesma posição (períodos apontam para o genérico; o antigo fica
+    inativo). Permissões do genérico = padrão do nível (`PADRAO_DIRETOR`, `PADRAO_GERENTE`, `PADRAO_MEMBRO`); o
+    presidente mantém as suas. Teto semanal do genérico = o maior entre os cargos juntados. Consulta prévia na VPS
+    mostra o mapeamento antes do deploy.
+- **Um cargo por área** (era um por pessoa, regra da 24a): a pessoa pode ser Gerente em Pessoas e Assessor em
+  Projetos. Na mesma área, um período aberto com cargo por vez (`PERIODO_CARGO_SIMULTANEO` passa a olhar só a área).
+- **Todos em Projetos:** toda pessoa na EJ tem período aberto em Projetos **ou numa subárea dela**. Quem não tem ganha
+  período em Projetos com cargo Assessor (migração e cadastro de pessoa nova). Área marcada por `areas.obrigatoria`.
+  Encerrar o último período na árvore de Projetos de quem segue na EJ: 400 `PERIODO_AREA_OBRIGATORIA`; sair da EJ
+  encerra tudo, como hoje.
+- **Cargo em Projetos manda em projetos e tarefas:** o cargo do período na árvore de Projetos decide o nível no
+  projeto (seção 6), `projetos.abrirDaArea` (área desse período) e as permissões dos grupos "Projetos" e "Tarefas" do
+  catálogo. Quem não é Gerente ou Diretor em Projetos tem as permissões de Assessor ali. As demais permissões e a
+  hierarquia de pessoas (31a) vêm do cargo mais alto da pessoa. Presidente pode tudo.
+- **Cargo que aparece** (topo, Pessoas, perfil): Diretor ou Gerente em qualquer área, se houver (o mais alto);
+  senão Assessor de outra área que não Projetos; senão "Assessor · Projetos". Formato "<Cargo> · <Área>".
+- **Função no geral:** a participação montada por `comEquipeDaArea` leva `funcao` = nome do cargo do período.
 - **Acesso ao geral:** sai o `geralDaArea → completo`. Abre o geral quem tem período aberto na área, quem lidera a
-  área, `projetos.abrirTodos` e `projetos.abrirDaArea` (regra da 31a). Os demais veem o cartão. Como todos estão em
-  Projetos, todos abrem o geral de Projetos.
+  área, `projetos.abrirTodos` e `projetos.abrirDaArea`. Os demais veem o cartão. Como todos estão em Projetos (ou
+  subárea), todos abrem o geral de Projetos.
 - Atualizar a seção 3 do `docs/sistema/06_documento_do_sistema.md` no mesmo PR.
 
 ## 8. Quadro da tela Tarefas (minhas tarefas, por semana)
@@ -177,7 +192,7 @@ campo), visual do selo e dos botões no padrão Halo (claro e escuro, 375 px), d
 - Em análise não leva selo de atraso e não conta como atrasada no sininho.
 - Reordenar dentro da coluna liberado a toda a equipe; trocar de coluna segue `mudarStatus`.
 - Área obrigatória marcada por coluna `areas.obrigatoria`, não pelo nome.
-- Período sem cargo na área obrigatória = função vazia no geral.
+- Juntar cargos atuais nos genéricos pela posição, com permissões padrão do nível e o maior teto semanal.
 - Tabela de conclusão da seção 5 (gestão conclui direto até a própria; líder conclui direto a dos outros).
 - Aviso de aprovação vai ao líder ou à gestão da área, não a todos os diretores.
 - Em análise fora da ocupação e do sininho de atraso; conta como aberta no % e nos indicadores.
