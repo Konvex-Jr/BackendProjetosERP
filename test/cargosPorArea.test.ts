@@ -18,6 +18,7 @@ import { UsuarioAutenticado } from "../source/shared/seguranca/permissoes";
 import CriarUsuario from "../source/useCases/pessoas/CriarUsuario";
 import GerirPeriodosArea from "../source/useCases/pessoas/GerirPeriodosArea";
 import SalvarArea from "../source/useCases/config/SalvarArea";
+import { preencherAreasAtuais } from "../source/useCases/pessoas/areasAtuais";
 
 const dia = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 const P = Permissao;
@@ -101,6 +102,20 @@ describe("permissões pelo cargo de cada área", () => {
             area: "Presidência Executiva",
         });
         expect(cargoExibido([], areas)).toBeNull();
+    });
+});
+
+describe("cargo que aparece na lista de pessoas", () => {
+    test("preencherAreasAtuais devolve cargoExibido de cada pessoa", async () => {
+        const e = await estrutura();
+        const gil = await e.pessoa("Gil");
+        const ana = await e.pessoa("Ana");
+        await e.periodo(gil, e.pessoas, e.gerente);
+        await e.periodo(gil, e.projetos, e.assessor);
+        await e.periodo(ana, e.projetos, e.assessor);
+        const [g, a] = await preencherAreasAtuais(e.factory, [gil, ana]);
+        expect(g.toJSON().cargoExibido).toEqual({ nome: "Gerente", area: "Pessoas" });
+        expect(a.toJSON().cargoExibido).toEqual({ nome: "Assessor", area: "Projetos" });
     });
 });
 

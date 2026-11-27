@@ -36,6 +36,8 @@ export interface DetalhesPessoa {
     ingresso?: string | null;
     /** Vem dos períodos (preencherAreasAtuais); a pessoa não grava área nem cargo. */
     areas?: AreaAtual[];
+    /** Sessão 32a: o cargo que a tela mostra ("Gerente · Pessoas"); vem dos períodos, como `areas`. */
+    cargoExibido?: { nome: string; area: string } | null;
     dataEntrada?: Date | null;
     dataSaida?: Date | null;
     bio?: string | null;
@@ -71,6 +73,7 @@ export default class Usuario {
     readonly fimTrainee: Date | null;
     readonly ingresso: string | null;
     readonly areas: AreaAtual[];
+    readonly cargoExibido: { nome: string; area: string } | null;
     readonly dataEntrada: Date | null;
     readonly dataSaida: Date | null;
     readonly bio: string | null;
@@ -106,6 +109,7 @@ export default class Usuario {
         this.fimTrainee = detalhes.fimTrainee ?? null;
         this.ingresso = textoOuNulo(detalhes.ingresso);
         this.areas = detalhes.areas ?? [];
+        this.cargoExibido = detalhes.cargoExibido ?? null;
         this.dataEntrada = detalhes.dataEntrada ?? null;
         this.dataSaida = detalhes.dataSaida ?? null;
         this.bio = textoOuNulo(detalhes.bio);
@@ -145,6 +149,7 @@ export default class Usuario {
             fimTrainee: pick("fimTrainee"),
             ingresso: pick("ingresso"),
             areas: pick("areas"),
+            cargoExibido: pick("cargoExibido"),
             dataEntrada: pick("dataEntrada"),
             dataSaida: pick("dataSaida"),
             bio: pick("bio"),
@@ -173,6 +178,7 @@ export default class Usuario {
             fimTrainee: this.fimTrainee,
             ingresso: this.ingresso,
             areas: this.areas,
+            cargoExibido: this.cargoExibido,
             dataEntrada: this.dataEntrada,
             dataSaida: this.dataSaida,
             bio: this.bio,
