@@ -86,10 +86,10 @@ describe("Tarefas no projeto geral da área", () => {
 
     afterEach(async () => servidor.fechar());
 
-    it("membro da área cria e fica como responsável, comenta a de outra pessoa, mas não a move", async () => {
+    it("membro da área cria (sem escolher, fica responsável), comenta a de outra pessoa, mas não a move", async () => {
         const criada = await servidor.chamar("post", "/tarefas", {
             usuario: ana,
-            corpo: corpo({ codigosResponsaveis: [eva.codigo] }),
+            corpo: corpo({ codigosResponsaveis: [] }),
         });
         expect(criada.status).toBe(200);
         expect(criada.corpo.responsaveis.map((r: any) => r.codigo)).toEqual([ana.codigo]);

@@ -123,13 +123,13 @@ describe("Tarefas pela API", () => {
         expect(r.corpo.message).toContain("Carla");
     });
 
-    it("membro cria no próprio projeto e fica como responsável", async () => {
+    it("membro cria no próprio projeto com responsável da equipe (32a)", async () => {
         const r = await servidor.chamar("post", "/tarefas", {
             usuario: ctx.membro,
             corpo: corpo({ codigosResponsaveis: [colega.codigo] }),
         });
         expect(r.status).toBe(200);
-        expect(r.corpo.responsaveis.map((x: any) => x.codigo)).toEqual([ctx.membro.codigo]);
+        expect(r.corpo.responsaveis.map((x: any) => x.codigo)).toEqual([colega.codigo]);
     });
 
     it("membro não cria em projeto de que não participa", async () => {
@@ -168,7 +168,8 @@ describe("Tarefas pela API", () => {
             expect(feita.status).toBe(200);
             expect(feita.corpo.coluna).toMatchObject({ nome: "Fazendo", cor: "azul" });
             expect(feita.corpo.status).toBe("andamento");
-            const negado = await mover(ctx.membro, "tarefa-teste", revisando.codigo);
+            // Outra coluna (na mesma, desde a 32a, é só reordenar, e toda a equipe pode).
+            const negado = await mover(ctx.membro, "tarefa-teste", (await coluna("A fazer")).codigo);
             expect(negado.status).toBe(403);
             expect(negado.corpo.message).toBe("Só o responsável pela tarefa, o líder do projeto e a gestão podem mover a tarefa.");
         });
@@ -231,21 +232,22 @@ describe("Tarefas pela API", () => {
             expect(r.corpo.prioridade).toBe("P1");
         });
 
-        it("criador não troca os responsáveis: a lista enviada é ignorada", async () => {
+        it("criador troca os responsáveis (32a: quem edita organiza)", async () => {
             const t = await criarPor(colega);
             const r = await editar(colega, t, { codigosResponsaveis: [ctx.membro.codigo] });
             expect(r.status).toBe(200);
-            expect(r.corpo.responsaveis.map((x: any) => x.codigo)).toEqual([colega.codigo]);
+            expect(r.corpo.responsaveis.map((x: any) => x.codigo)).toEqual([ctx.membro.codigo]);
         });
 
-        it("criador que não é responsável não conclui pelo PUT", async () => {
+        it("criador que não aprova pede a conclusão pelo PUT: a tarefa vai para Em análise (32a)", async () => {
             const t = await criarPor(colega);
             // A gestão passa a tarefa para outra pessoa; o criador deixa de ser responsável.
             await editar(ctx.gerente, t, { codigosResponsaveis: [ctx.membro.codigo] });
             const r = await editar(colega, t, { status: "concluida", prioridade: "P1" });
             expect(r.status).toBe(200);
             expect(r.corpo.prioridade).toBe("P1");
-            expect(r.corpo.status).toBe(t.status);
+            expect(r.corpo.status).toBe("analise");
+            expect(r.corpo.dataConclusao).toBeNull();
         });
 
         it("criador exclui a própria tarefa; outro participante não exclui a alheia", async () => {
@@ -268,7 +270,9 @@ describe("Tarefas pela API", () => {
         const concluida = async () => {
             const projeto = (await ctx.factory.criarProjetoRepository().buscarPorCodigo("proj-time"))!;
             await criarTarefa(ctx.factory, colega, projeto, "tarefa-feita");
+            // Sessão 32a: o responsável pede, a gestão aprova (quem concluiu passa a ser quem aprovou).
             await servidor.chamar("patch", "/tarefas/tarefa-feita/status", { usuario: colega, corpo: { status: "concluida" } });
+            await servidor.chamar("patch", "/tarefas/tarefa-feita/status", { usuario: ctx.gerente, corpo: { status: "concluida" } });
             return "tarefa-feita";
         };
         const corrigir = (usuario: Usuario, codigo: string, dataConclusao?: unknown) =>
@@ -279,7 +283,7 @@ describe("Tarefas pela API", () => {
             const r = await corrigir(colega, codigo, "2026-11-12");
             expect(r.status).toBe(200);
             expect(r.corpo.dataConclusao.slice(0, 10)).toBe("2026-11-12");
-            expect(r.corpo.concluidaPor.codigo).toBe(colega.codigo);
+            expect(r.corpo.concluidaPor.codigo).toBe(ctx.gerente.codigo);
             expect((await corrigir(ctx.membro, codigo, "2026-11-12")).status).toBe(403);
             expect((await corrigir(ctx.gerente, codigo, "2026-11-13")).status).toBe(200);
         });

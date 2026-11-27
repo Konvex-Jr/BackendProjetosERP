@@ -4,6 +4,7 @@ import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactor
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 import { regrasTarefa, RegrasTarefa } from "../../shared/seguranca/regrasTarefa";
+import { contextosDasTarefas } from "./contextoTarefa";
 
 /**
  * Carga comum das rotas de tarefa e dos anexos de tarefa: a tarefa, o projeto atual (com equipe e líder)
@@ -18,5 +19,6 @@ export async function carregarTarefa(
     const tarefa = await factory.criarTarefaRepository().buscarPorCodigo(codigo);
     if (!tarefa) throw new ErroNaoEncontrado("Tarefa não encontrada.");
     const projeto = tarefa.projeto ? await factory.criarProjetoRepository().buscarPorCodigo(tarefa.projeto.codigo) : null;
-    return { tarefa, projeto, regras: regrasTarefa(usuario, tarefa, projeto) };
+    const contexto = await contextosDasTarefas(factory, [tarefa]);
+    return { tarefa, projeto, regras: regrasTarefa(usuario, tarefa, projeto, contexto(tarefa, projeto)) };
 }

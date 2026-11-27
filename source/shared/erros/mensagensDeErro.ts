@@ -132,7 +132,9 @@ export const MENSAGENS_DE_ERRO = {
     TAREFA: {
         TITULO_OBRIGATORIO: "O título da tarefa é obrigatório.",
         PRIORIDADE_INVALIDA: "Prioridade inválida. Use P1, P2, P3 ou P4.",
-        STATUS_INVALIDO: "Situação inválida. Use pendente, andamento ou concluida.",
+        STATUS_INVALIDO: "Situação inválida. Use pendente, andamento, analise ou concluida.",
+        COLUNA_OBRIGATORIA: "Informe a coluna de destino (campo codigoColuna).",
+        ANTES_DE_INVALIDO: "O campo antesDe deve ser o código de uma tarefa ou nulo.",
         PROJETO_OBRIGATORIO: "Escolha o projeto da tarefa.",
         DIFICULDADE_INVALIDA: "Dificuldade inválida. Use rapida, facil, media ou dificil.",
         SEM_PERMISSAO_EDITAR: "Só o líder, a gestão ou quem criou a tarefa podem fazer isso.",
@@ -145,6 +147,8 @@ export const MENSAGENS_DE_ERRO = {
         FEITO_INVALIDO: "O campo feito deve ser verdadeiro ou falso.",
         ITEM_NAO_ENCONTRADO: "Item do checklist não encontrado.",
         SEM_PERMISSAO_MOVER: "Só o responsável pela tarefa, o líder do projeto e a gestão podem mover a tarefa.",
+        SO_QUEM_APROVA: "Só o líder do projeto ou a gestão de projetos aprovam a tarefa em análise.",
+        SO_QUEM_APROVA_REABRE: "Só o líder do projeto ou a gestão de projetos reabrem uma tarefa concluída.",
     },
 
     REUNIAO: {

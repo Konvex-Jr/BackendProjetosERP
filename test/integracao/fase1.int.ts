@@ -251,10 +251,15 @@ descrever("fase 1 contra PostgreSQL", () => {
             codigosResponsaveis: [lider.corpo.codigo],
         });
         expect(t.status).toBe(200);
-        const concluida = await chamar("PATCH", `/tarefas/${t.corpo.codigo}/status`, lid, { status: "concluida" });
+        // Sessão 32a: a tarefa do próprio líder vira pedido (Em análise); a diretoria aprova.
+        const pedido = await chamar("PATCH", `/tarefas/${t.corpo.codigo}/status`, lid, { status: "concluida" });
+        expect(pedido.status).toBe(200);
+        expect(pedido.corpo.status).toBe("analise");
+        const concluida = await chamar("PATCH", `/tarefas/${t.corpo.codigo}/status`, dir, { status: "concluida" });
         expect(concluida.status).toBe(200);
         const lida = (await chamar("GET", `/tarefas?codigoProjeto=${cod}`, dir)).corpo[0];
-        expect(lida.concluidaPor.codigo).toBe(lider.corpo.codigo);
+        expect(lida.concluidaPor.codigo).toBe(dir === lid ? lider.corpo.codigo : concluida.corpo.concluidaPor.codigo);
+        expect(lida.status).toBe("concluida");
 
         const c = await chamar("POST", `/tarefas/${t.corpo.codigo}/comentarios`, lid, { texto: "Feito" });
         expect(c.status).toBe(200);

@@ -4,25 +4,42 @@ import Tarefa from "../../../domain/entity/Tarefa";
 import { fimDaSemana } from "../../../shared/datas";
 import TarefaRepositoryInterface, { ContagemTarefas } from "../../../domain/interfaces/TarefaRepositoryInterface";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
+import { reposicionar } from "../database/TarefaRepositoryDatabase";
 
 export default class TarefaRepositoryMemory implements TarefaRepositoryInterface {
     private tarefas: Tarefa[];
+    /** Posição na coluna (sessão 32a), como a coluna `posicao` do banco. */
+    private readonly posicoes = new Map<string, number>();
 
     constructor() {
         this.tarefas = [];
     }
 
+    private fimDa(codigoColuna: string | undefined): number {
+        const nela = this.tarefas.filter((t) => t.coluna?.codigo === codigoColuna).map((t) => this.posicoes.get(t.codigo) ?? 0);
+        return nela.length ? Math.max(...nela) + 1 : 0;
+    }
+
+    private ordenadas(lista: Tarefa[]): Tarefa[] {
+        // Ordem estável pela posição, como o ORDER BY posicao do banco.
+        return lista
+            .map((t, i) => ({ t, i }))
+            .sort((a, b) => (this.posicoes.get(a.t.codigo) ?? 0) - (this.posicoes.get(b.t.codigo) ?? 0) || a.i - b.i)
+            .map((x) => x.t);
+    }
+
     async criar(tarefa: Tarefa): Promise<Tarefa> {
+        this.posicoes.set(tarefa.codigo, this.fimDa(tarefa.coluna?.codigo));
         this.tarefas.push(tarefa);
         return tarefa;
     }
 
     async listar(): Promise<Tarefa[]> {
-        return [...this.tarefas];
+        return this.ordenadas([...this.tarefas]);
     }
 
     async listarPorProjeto(codigoProjeto: string): Promise<Tarefa[]> {
-        return this.tarefas.filter((t) => t.projeto?.codigo === codigoProjeto);
+        return this.ordenadas(this.tarefas.filter((t) => t.projeto?.codigo === codigoProjeto));
     }
 
     async listarCodigosPorProjeto(codigoProjeto: string): Promise<string[]> {
@@ -49,7 +66,7 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     }
 
     async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
-        return this.tarefas.filter((t) => t.responsaveis.some((r) => r.codigo === codigoUsuario));
+        return this.ordenadas(this.tarefas.filter((t) => t.responsaveis.some((r) => r.codigo === codigoUsuario)));
     }
 
     async buscarPorCodigo(codigo: string): Promise<Tarefa | null> {
@@ -63,8 +80,17 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
             throw new ErroNaoEncontrado("Tarefa não encontrada.");
         }
 
+        if (this.tarefas[indice].coluna?.codigo !== tarefa.coluna?.codigo)
+            this.posicoes.set(tarefa.codigo, this.fimDa(tarefa.coluna?.codigo));
         this.tarefas[indice] = tarefa;
         return tarefa;
+    }
+
+    async posicionar(codigo: string, antesDe: string | null): Promise<void> {
+        const tarefa = this.tarefas.find((t) => t.codigo === codigo);
+        if (!tarefa) throw new ErroNaoEncontrado("Tarefa não encontrada.");
+        const ordem = this.ordenadas(this.tarefas.filter((t) => t.coluna?.codigo === tarefa.coluna?.codigo)).map((t) => t.codigo);
+        reposicionar(ordem, codigo, antesDe).forEach((c, i) => this.posicoes.set(c, i));
     }
 
     async marcarItem(codigoTarefa: string, codigoItem: string, feito: boolean): Promise<boolean> {

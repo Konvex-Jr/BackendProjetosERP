@@ -1,7 +1,7 @@
 import MoverTarefa from "../source/useCases/tarefas/MoverTarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import Projeto from "../source/domain/entity/Projeto";
-import { criarContexto, criarProjeto, criarTarefa, dataInicio, dataFim } from "./fixtures";
+import { criarContexto, criarProjeto, criarTarefa, dataInicio, dataFim, PODE_TUDO } from "./fixtures";
 
 const HOJE = new Date("2026-11-16T00:00:00.000Z");
 
@@ -10,7 +10,8 @@ async function preparar() {
     const projeto = await criarProjeto(ctx.factory, ctx.membro);
     const tarefa = await criarTarefa(ctx.factory, ctx.membro, projeto);
     const coluna = (nome: string) => projeto.colunas.find((c) => c.nome === nome)!;
-    const mover = (nome: string, quem = ctx.membro) => new MoverTarefa(ctx.factory).execute(tarefa.codigo, coluna(nome).codigo, HOJE, quem);
+    const mover = (nome: string, quem = ctx.membro) =>
+        new MoverTarefa(ctx.factory).execute(tarefa.codigo, coluna(nome).codigo, PODE_TUDO, { hoje: HOJE, quem });
     return { ...ctx, projeto, tarefa, coluna, mover };
 }
 
@@ -53,7 +54,8 @@ describe("MoverTarefa", () => {
         const outro = await factory
             .criarProjetoRepository()
             .criar(new Projeto("Outro", "d", dataInicio, dataFim, undefined, [membro], "outro-projeto"));
-        const mover = (codigoColuna: string) => new MoverTarefa(factory).execute(tarefa.codigo, codigoColuna, HOJE, membro);
+        const mover = (codigoColuna: string) =>
+            new MoverTarefa(factory).execute(tarefa.codigo, codigoColuna, PODE_TUDO, { hoje: HOJE, quem: membro });
         await expect(mover(outro.colunas[1].codigo)).rejects.toMatchObject({ codigo: "COLUNA_DE_OUTRO_PROJETO" });
         await expect(mover("nao-existe")).rejects.toMatchObject({ codigo: "COLUNA_DE_OUTRO_PROJETO" });
         await expect(mover(undefined as unknown as string)).rejects.toMatchObject({ codigo: "COLUNA_DE_OUTRO_PROJETO" });

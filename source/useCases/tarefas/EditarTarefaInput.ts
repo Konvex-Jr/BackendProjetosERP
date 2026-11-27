@@ -1,3 +1,4 @@
+import { RegrasTarefa } from "../../shared/seguranca/regrasTarefa";
 import StatusTarefa from "../../domain/enum/StatusTarefa";
 import PrioridadeTarefa from "../../domain/enum/PrioridadeTarefa";
 import DificuldadeTarefa from "../../domain/enum/DificuldadeTarefa";
@@ -25,6 +26,11 @@ export default interface EditarTarefaInput {
     checklist?: EditarTarefaChecklistInput[];
     /** Quem está editando; vira `concluidaPor` se a edição concluir a tarefa. */
     quem?: Usuario | null;
+    /**
+     * Sessão 32a: regras de quem edita. Com elas, mudar a coluna/situação segue a regra do quadro (concluir sem
+     * aprovar vira "Em análise"; aprovar e reabrir só quem aprova), conferida só quando a coluna muda.
+     */
+    regras?: RegrasTarefa;
 }
 
 export interface EditarTarefaChecklistInput {

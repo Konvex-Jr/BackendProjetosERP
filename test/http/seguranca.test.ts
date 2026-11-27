@@ -91,7 +91,7 @@ describe("Segurança da API", () => {
         expect(sigiloso.status).toBe(403);
     });
 
-    it("S4: membro só cria tarefas para si, em projetos de que participa", async () => {
+    it("S4: membro só cria tarefas em projetos de que participa, com responsáveis da equipe", async () => {
         const projeto = await criarProjeto(ctx.factory, ctx.membro);
         const corpo = {
             codigoProjeto: projeto.codigo,
@@ -104,7 +104,11 @@ describe("Segurança da API", () => {
         const foraDoProjeto = await servidor.chamar("post", "/tarefas", { usuario: outroMembro, corpo });
         expect(foraDoProjeto.status).toBe(403);
 
-        const noProjeto = await servidor.chamar("post", "/tarefas", { usuario: ctx.membro, corpo });
+        // Sessão 32a: membro escolhe responsáveis, mas só da equipe; sem escolher, fica ele.
+        const comDeFora = await servidor.chamar("post", "/tarefas", { usuario: ctx.membro, corpo });
+        expect(comDeFora.status).toBe(400);
+        expect(comDeFora.corpo.codigo).toBe("RESPONSAVEL_FORA_DO_PROJETO");
+        const noProjeto = await servidor.chamar("post", "/tarefas", { usuario: ctx.membro, corpo: { ...corpo, codigosResponsaveis: [] } });
         expect(noProjeto.status).toBe(200);
         expect(noProjeto.corpo.responsaveis.map((r: any) => r.codigo)).toEqual([ctx.membro.codigo]);
     });

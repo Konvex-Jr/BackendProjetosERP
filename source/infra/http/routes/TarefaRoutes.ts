@@ -1,3 +1,4 @@
+import { PapelColuna } from "../../../domain/enum/ColunaProjeto";
 import { hoje } from "../../../shared/datas";
 import { lerDataObrigatoria } from "../../../shared/entradas";
 import RepositoryFactoryInterface from "../../../domain/interfaces/RepositoryFactoryInterface";
@@ -24,9 +25,10 @@ import { ErroValidacao } from "../../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 import ListarProjetos from "../../../useCases/projetos/ListarProjetos";
 import { acessoAoProjeto, exigirAcessoCompleto } from "../../../shared/seguranca/visibilidadeProjetos";
-import { papelNoProjeto, RegrasTarefa } from "../../../shared/seguranca/regrasTarefa";
+import { papelNoProjeto, regrasTarefa, RegrasTarefa } from "../../../shared/seguranca/regrasTarefa";
+import { contextosDasTarefas } from "../../../useCases/tarefas/contextoTarefa";
 import { carregarTarefa } from "../../../useCases/tarefas/carregarTarefa";
-import { avisarTarefaRecebida } from "../../../useCases/avisos/registrarAvisos";
+import { avisarAprovacao, avisarTarefaRecebida } from "../../../useCases/avisos/registrarAvisos";
 import ConsultarOcupacao from "../../../useCases/tarefas/ConsultarOcupacao";
 
 const TAREFA_NAO_ENCONTRADA = "Tarefa não encontrada.";
@@ -78,27 +80,48 @@ export default class TarefaRoutes implements ModelRoutes {
         return r;
     }
 
-    /** Acrescenta `quantidadeAnexos` (uma consulta para todas) às tarefas da resposta. */
-    private async comAnexos(tarefas: Tarefa[]) {
+    /**
+     * Acrescenta `quantidadeAnexos` (uma consulta para todas) e, desde a 32a, `pode`: o que a pessoa pode fazer
+     * em cada tarefa (a tela obedece; as rotas conferem de novo).
+     */
+    private async comAnexos(tarefas: Tarefa[], usuario: UsuarioAutenticado) {
         const contagem = await this.factory.criarAnexoRepository().contarPorDonos(
             DonoAnexo.TAREFA,
             tarefas.map((t) => t.codigo),
         );
-        return tarefas.map((t) => ({ ...t.toJSON(), quantidadeAnexos: contagem.get(t.codigo) ?? 0 }));
+        const codigos = [...new Set(tarefas.map((t) => t.projeto.codigo))];
+        const repo = this.factory.criarProjetoRepository();
+        const lista =
+            codigos.length > 3 ? await repo.listar() : (await Promise.all(codigos.map((c) => repo.buscarPorCodigo(c)))).filter((p) => !!p);
+        const projetos = new Map(lista.map((p) => [p!.codigo, p!]));
+        const contexto = await contextosDasTarefas(this.factory, tarefas);
+        return tarefas.map((t) => {
+            const projeto = projetos.get(t.projeto.codigo) ?? null;
+            const r = regrasTarefa(usuario, t, projeto, contexto(t, projeto));
+            const pode = {
+                editar: r.editar,
+                mudarStatus: r.mudarStatus,
+                reordenar: r.reordenar,
+                aprovar: r.aprovar,
+                concluiDireto: r.concluiDireto,
+                comentar: r.comentar,
+            };
+            return { ...t.toJSON(), quantidadeAnexos: contagem.get(t.codigo) ?? 0, pode };
+        });
     }
 
-    private async comAnexosDe(tarefa: Tarefa) {
-        return (await this.comAnexos([tarefa]))[0];
+    private async comAnexosDe(tarefa: Tarefa, usuario: UsuarioAutenticado) {
+        return (await this.comAnexos([tarefa], usuario))[0];
     }
 
     /** Resposta das gravações: a tarefa como antes, mais `avisosOcupacao` (responsáveis acima de 100% na semana; sessão 24a). */
-    private async comAvisos(antes: Tarefa | null, depois: Tarefa) {
+    private async comAvisos(usuario: UsuarioAutenticado, antes: Tarefa | null, depois: Tarefa) {
         // A tarefa já foi gravada: falha no cálculo do aviso não pode virar 500.
         const avisosOcupacao = await new ConsultarOcupacao(this.factory).avisos(antes, depois).catch((erro) => {
             console.error("Aviso de ocupação não calculado:", erro?.message ?? erro);
             return [];
         });
-        return { ...(await this.comAnexosDe(depois)), avisosOcupacao };
+        return { ...(await this.comAnexosDe(depois, usuario)), avisosOcupacao };
     }
 
     private async usuarioAtual(usuario: UsuarioAutenticado) {
@@ -122,12 +145,13 @@ export default class TarefaRoutes implements ModelRoutes {
                 return !!projeto && acessoAoProjeto(usuario, projeto) === "completo";
             };
             // Lista de um projeto (ex.: o geral de outra área, aberto a todos desde 25/11): todas as tarefas dele.
-            if (query?.codigoProjeto) return this.comAnexos(tarefas.filter(abre));
+            if (query?.codigoProjeto) return this.comAnexos(tarefas.filter(abre), usuario);
             // Sem filtro de projeto, o geral de outra área (aberto a todos) só entra para quem abre todos os projetos.
             const meus = new Set((await new ListarProjetos(this.factory).execute({ codigoUsuario: usuario.codigo })).map((p) => p.codigo));
             const todos = temPermissao(usuario, Permissao.PROJETOS_ABRIR_TODOS);
             return this.comAnexos(
                 tarefas.filter((t) => abre(t) && (todos || !projetos.get(t.projeto.codigo)?.geralDaArea || meus.has(t.projeto.codigo))),
+                usuario,
             );
         });
 
@@ -140,9 +164,19 @@ export default class TarefaRoutes implements ModelRoutes {
             if (projeto) exigirAcessoCompleto(usuario, projeto);
             const papel = papelNoProjeto(usuario, projeto);
             if (papel === "nenhum") throw new ErroProibido("Você só pode criar tarefas em projetos de cuja equipe faz parte.");
-            // Participante cria e fica como responsável; o líder organiza depois.
-            if (papel === "participante") codigosResponsaveis = [usuario.codigo];
+            // Sessão 32a: todos da equipe criam com responsáveis da equipe (o CriarTarefa recusa quem está fora);
+            // sem ninguém escolhido, o participante fica como responsável.
+            if (papel === "participante" && codigosResponsaveis.length === 0) codigosResponsaveis = [usuario.codigo];
             const autor = await this.usuarioAtual(usuario);
+            // Sessão 32a: criar já em "Em análise" ou "Concluído" só para quem tem tarefas.aprovar; os demais
+            // criam como pedido de revisão (Em análise), e quem aprova é avisado.
+            const colunaPedida = projeto && body.codigoColuna ? projeto.colunas.find((c) => c.codigo === body.codigoColuna) : undefined;
+            const virouPedido =
+                !!projeto &&
+                !!colunaPedida &&
+                (colunaPedida.papel === PapelColuna.ANALISE ||
+                    (colunaPedida.papel === PapelColuna.CONCLUIDA && !temPermissao(usuario, Permissao.TAREFAS_APROVAR)));
+            const codigoColuna = virouPedido ? projeto!.colunaEmAnalise.codigo : (body.codigoColuna ?? null);
             // Tarefa e aviso saem juntos: se um falha, nenhum fica.
             const criada = await this.factory.emTransacao(async (tx) => {
                 const nova = await new CriarTarefa(tx).execute({
@@ -151,7 +185,7 @@ export default class TarefaRoutes implements ModelRoutes {
                     dataInicio: lerDataObrigatoria(body.dataInicio, "dataInicio"),
                     dataFim: lerDataObrigatoria(body.dataFim, "dataFim"),
                     prioridade: body.prioridade as PrioridadeTarefa,
-                    codigoColuna: body.codigoColuna ?? null,
+                    codigoColuna,
                     dificuldade: lerDificuldade(body.dificuldade) ?? null,
                     descricao: body.descricao ?? null,
                     codigosResponsaveis,
@@ -159,9 +193,10 @@ export default class TarefaRoutes implements ModelRoutes {
                     criadaPor: autor,
                 });
                 await avisarTarefaRecebida(tx, null, nova, usuario.codigo);
+                if (virouPedido) await avisarAprovacao(tx, "pedido", nova, projeto!, usuario.codigo);
                 return nova;
             });
-            return this.comAvisos(null, criada);
+            return this.comAvisos(usuario, null, criada);
         });
 
         this.http.route("put", "/tarefas/:codigo", true, async (params: any, body: any) => {
@@ -186,40 +221,50 @@ export default class TarefaRoutes implements ModelRoutes {
                     codigoDependencia: body.codigoDependencia ?? null,
                     checklist: lerChecklist(body.checklist),
                     quem,
+                    regras,
                 });
                 await avisarTarefaRecebida(tx, antes, nova, usuario.codigo);
                 return nova;
             });
-            return this.comAvisos(antes, editada);
+            return this.comAvisos(usuario, antes, editada);
         });
 
         this.http.route("patch", "/tarefas/:codigo/status", true, async (params: any, body: any) => {
             const usuario = exigirAutenticado(body.user);
             const { tarefa: antes, regras } = await this.carregar(usuario, params.codigo);
-            if (!regras.mudarStatus) {
+            if (!regras.mudarStatus && !regras.aprovar) {
                 throw new ErroProibido("Você só pode concluir ou reabrir tarefas em que é responsável.");
             }
             return this.comAvisos(
+                usuario,
                 antes,
                 await new AlterarStatusTarefa(this.factory).execute(
                     params.codigo,
                     body.status as StatusTarefa,
+                    regras,
                     hoje(),
                     await this.usuarioAtual(usuario),
                 ),
             );
         });
 
+        // Sessão 32a: coluna e posição (`antesDe`: código da tarefa que fica logo depois; nulo = fim). A regra da
+        // aprovação está em `destinoNoQuadro` (403 sem permissão; 409 QUADRO_MUDOU se `antesDe` saiu da coluna).
         this.http.route("patch", "/tarefas/:codigo/coluna", true, async (params: any, body: any) => {
             const usuario = exigirAutenticado(body.user);
             const { tarefa: antes, regras } = await this.carregar(usuario, params.codigo);
-            if (!regras.mudarStatus) {
-                throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.SEM_PERMISSAO_MOVER);
+            if (typeof body.codigoColuna !== "string") {
+                throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.COLUNA_OBRIGATORIA, "COLUNA_OBRIGATORIA");
             }
-            return this.comAvisos(
-                antes,
-                await new MoverTarefa(this.factory).execute(params.codigo, body.codigoColuna, hoje(), await this.usuarioAtual(usuario)),
-            );
+            if (body.antesDe !== undefined && body.antesDe !== null && typeof body.antesDe !== "string") {
+                throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.ANTES_DE_INVALIDO, "ANTES_DE_INVALIDO");
+            }
+            const movida = await new MoverTarefa(this.factory).execute(params.codigo, body.codigoColuna, regras, {
+                antesDe: body.antesDe ?? null,
+                hoje: hoje(),
+                quem: await this.usuarioAtual(usuario),
+            });
+            return this.comAvisos(usuario, antes, movida);
         });
 
         // Corrige a data de conclusão: quem pode mudar a situação (responsável, líder, gestão) ou editar.
@@ -228,7 +273,7 @@ export default class TarefaRoutes implements ModelRoutes {
             const { tarefa: antes, regras } = await this.carregar(usuario, params.codigo);
             if (!regras.mudarStatus && !regras.editar) throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.SEM_PERMISSAO_EDITAR);
             const data = lerDataObrigatoria(body.dataConclusao, "dataConclusao");
-            return this.comAvisos(antes, await new CorrigirConclusao(this.factory).execute(params.codigo, data, hoje()));
+            return this.comAvisos(usuario, antes, await new CorrigirConclusao(this.factory).execute(params.codigo, data, hoje()));
         });
 
         // Marcar item: grava na hora para quem muda a situação (responsável, líder, gestão) ou edita a tarefa.
@@ -236,7 +281,11 @@ export default class TarefaRoutes implements ModelRoutes {
             const usuario = exigirAutenticado(body.user);
             const { tarefa: antes, regras } = await this.carregar(usuario, params.codigo);
             if (!regras.mudarStatus && !regras.editar) throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.SEM_PERMISSAO_EDITAR);
-            return this.comAvisos(antes, await new MarcarItemChecklist(this.factory).execute(params.codigo, params.item, body.feito));
+            return this.comAvisos(
+                usuario,
+                antes,
+                await new MarcarItemChecklist(this.factory).execute(params.codigo, params.item, body.feito),
+            );
         });
 
         this.http.route("delete", "/tarefas/:codigo", true, async (params: any, body: any) => {

@@ -87,3 +87,15 @@ export async function obrigatoriosDoProjeto(factory: {
     if (!(await areas.buscarPorCodigo(codigoArea))) await areas.criar(new Area("Clientes (teste)", null, true, codigoArea));
     return { codigoClasse: "outro", codigoArea };
 }
+
+/** Sessão 32a: regras de quem pode tudo numa tarefa (testes dos casos de uso, sem passar pela rota). */
+export const PODE_TUDO = {
+    ver: true,
+    organizar: true,
+    editar: true,
+    mudarStatus: true,
+    comentar: true,
+    reordenar: true,
+    aprovar: true,
+    concluiDireto: true,
+};

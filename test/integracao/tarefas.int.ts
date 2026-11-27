@@ -84,6 +84,32 @@ descrever("tarefas contra PostgreSQL", () => {
         expect(editada.responsaveis.map((r) => r.codigo)).toEqual([pessoa.codigo]);
     });
 
+    test("sessão 32a: posição na coluna — nova no fim, posicionar renumera, mudar de coluna vai ao fim, antesDe fora = 409", async () => {
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Quadro", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const tarefas = factory.criarTarefaRepository();
+        const nova = (titulo: string) =>
+            tarefas.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+        const a = await nova("A");
+        const b = await nova("B");
+        const c = await nova("C");
+        const titulos = async (papel: string) =>
+            (await tarefas.listarPorProjeto(projeto.codigo)).filter((t) => t.coluna.papel === papel).map((t) => t.titulo);
+        expect(await titulos("entrada")).toEqual(["A", "B", "C"]);
+        await tarefas.posicionar(c.codigo, a.codigo);
+        expect(await titulos("entrada")).toEqual(["C", "A", "B"]);
+        await tarefas.posicionar(c.codigo, null);
+        expect(await titulos("entrada")).toEqual(["A", "B", "C"]);
+        const fazendo = projeto.colunas.find((x) => x.papel === "meio")!;
+        await tarefas.editar(b.naColuna(fazendo, inicio, null));
+        await tarefas.editar(a.naColuna(fazendo, inicio, null));
+        expect(await titulos("meio")).toEqual(["B", "A"]);
+        await expect(tarefas.posicionar(c.codigo, b.codigo)).rejects.toMatchObject({ codigo: "QUADRO_MUDOU", codigoHttp: 409 });
+    });
+
     test("checklist: responsável do item grava e lê; marcar na hora; PUT não desfaz a marcação", async () => {
         const inicio = new Date("2026-10-12T00:00:00.000Z");
         const fim = new Date("2026-10-30T00:00:00.000Z");

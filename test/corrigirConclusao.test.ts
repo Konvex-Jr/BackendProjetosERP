@@ -1,6 +1,6 @@
 import CorrigirConclusao from "../source/useCases/tarefas/CorrigirConclusao";
 import MoverTarefa from "../source/useCases/tarefas/MoverTarefa";
-import { criarContexto, criarProjeto, criarTarefa } from "./fixtures";
+import { criarContexto, criarProjeto, criarTarefa, PODE_TUDO } from "./fixtures";
 
 const HOJE = new Date("2026-11-19T00:00:00.000Z");
 
@@ -9,7 +9,10 @@ async function preparar() {
     const projeto = await criarProjeto(ctx.factory, ctx.membro);
     const tarefa = await criarTarefa(ctx.factory, ctx.membro, projeto);
     const concluir = () =>
-        new MoverTarefa(ctx.factory).execute(tarefa.codigo, projeto.colunas.find((c) => c.nome === "Concluído")!.codigo, HOJE, ctx.membro);
+        new MoverTarefa(ctx.factory).execute(tarefa.codigo, projeto.colunas.find((c) => c.nome === "Concluído")!.codigo, PODE_TUDO, {
+            hoje: HOJE,
+            quem: ctx.membro,
+        });
     const corrigir = (data: string) => new CorrigirConclusao(ctx.factory).execute(tarefa.codigo, new Date(`${data}T00:00:00.000Z`), HOJE);
     return { ...ctx, tarefa, concluir, corrigir };
 }

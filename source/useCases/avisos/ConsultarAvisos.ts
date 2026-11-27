@@ -50,6 +50,13 @@ export default class ConsultarAvisos {
             return !!projeto && acessoAoProjeto(usuario, projeto) === "completo";
         });
         const tarefas = new Map(visiveis.map((t) => [t.codigo, t]));
+        // Sessão 32a: avisos da aprovação falam de tarefas em que a pessoa não é responsável (o líder aprova).
+        const faltam = [...new Set(registros.map((r) => r.codigoTarefa).filter((c): c is string => !!c && !tarefas.has(c)))];
+        for (const codigo of faltam) {
+            const t = await f.criarTarefaRepository().buscarPorCodigo(codigo);
+            const projeto = t ? porProjeto.get(t.projeto.codigo) : undefined;
+            if (t && projeto && acessoAoProjeto(usuario, projeto) === "completo") tarefas.set(t.codigo, t);
+        }
         const porCapacitacao = new Map(capacitacoes.map((c) => [c.codigo, c]));
         const usuarios = f.criarUsuarioRepository();
         const autores = new Map<string, { codigo: string; nome: string } | null>();
@@ -67,7 +74,7 @@ export default class ConsultarAvisos {
         for (const r of registros) {
             const base = { codigo: r.codigo, tipo: r.tipo, criadoEm: r.criadoEm.toISOString(), lido: !!r.lidoEm };
             let alvo: { tarefa: TarefaDoAviso } | { capacitacao: { codigo: string; titulo: string; data: string; hora: string } };
-            if (r.tipo === "tarefa_recebida") {
+            if (r.tipo !== "capacitacao_nova") {
                 const t = r.codigoTarefa ? tarefas.get(r.codigoTarefa) : undefined;
                 if (!t) continue;
                 alvo = { tarefa: tarefaDoAviso(t) };

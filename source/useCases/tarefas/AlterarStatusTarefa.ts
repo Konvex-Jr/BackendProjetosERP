@@ -3,35 +3,34 @@ import Tarefa from "../../domain/entity/Tarefa";
 import StatusTarefa from "../../domain/enum/StatusTarefa";
 import Usuario from "../../domain/entity/Usuario";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
+import { ErroValidacao } from "../../shared/erros/ErroValidacao";
+import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { hoje as hojeNoFuso } from "../../shared/datas";
+import { RegrasTarefa } from "../../shared/seguranca/regrasTarefa";
+import MoverTarefa from "./MoverTarefa";
 
+/**
+ * Concluir/reabrir pelo status (botão da ficha e quadro da tela Tarefas). Toda tarefa tem projeto: o status
+ * escolhe a coluna (a atual, se já serve) e segue a mesma regra do quadro (sessão 32a: concluir pode virar pedido).
+ */
 export default class AlterarStatusTarefa {
-    private readonly tarefas;
-    private readonly projetos;
-    constructor(factory: RepositoryFactoryInterface) {
-        this.tarefas = factory.criarTarefaRepository();
-        this.projetos = factory.criarProjetoRepository();
-    }
-    async execute(codigo: string, status: StatusTarefa, hoje = hojeNoFuso(), quem: Usuario | null = null): Promise<Tarefa> {
-        const t = await this.tarefas.buscarPorCodigo(codigo);
-        if (!t) throw new ErroNaoEncontrado("Tarefa não encontrada.");
-        // Tarefa de projeto: o status escolhe a coluna (a atual, se já serve) e a coluna manda no resto.
-        if (t.projeto && Object.values(StatusTarefa).includes(status)) {
-            const projeto = await this.projetos.buscarPorCodigo(t.projeto.codigo);
-            if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
-            const movida = t.naColuna(projeto.colunaParaStatus(status, t.coluna), hoje, quem);
-            movida.exigirConclusaoCoerente();
-            return this.tarefas.editar(movida);
+    constructor(private readonly factory: RepositoryFactoryInterface) {}
+
+    async execute(
+        codigo: string,
+        status: StatusTarefa,
+        regras: RegrasTarefa,
+        hoje = hojeNoFuso(),
+        quem: Usuario | null = null,
+    ): Promise<Tarefa> {
+        if (!Object.values(StatusTarefa).includes(status)) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.STATUS_INVALIDO, "STATUS_TAREFA_INVALIDO");
         }
-        const concluida = status === StatusTarefa.CONCLUIDA;
-        const jaConcluida = t.status === StatusTarefa.CONCLUIDA;
-        // Se já estava concluída, mantém data e autor originais.
-        const editada = t.comStatus(
-            status,
-            concluida ? (jaConcluida ? t.dataConclusao : hoje) : null,
-            concluida ? (jaConcluida ? t.concluidaPor : quem) : null,
-        );
-        editada.exigirConclusaoCoerente();
-        return this.tarefas.editar(editada);
+        const t = await this.factory.criarTarefaRepository().buscarPorCodigo(codigo);
+        if (!t) throw new ErroNaoEncontrado("Tarefa não encontrada.");
+        const projeto = await this.factory.criarProjetoRepository().buscarPorCodigo(t.projeto.codigo);
+        if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
+        const coluna = projeto.colunaParaStatus(status, t.coluna);
+        return new MoverTarefa(this.factory).execute(codigo, coluna.codigo, regras, { hoje, quem });
     }
 }
