@@ -58,8 +58,8 @@ describe("coluna ao criar", () => {
     });
 
     it("nasce na coluna pedida", async () => {
-        const t = await criar("Revisando");
-        expect(t.coluna!.nome).toBe("Revisando");
+        const t = await criar("Fazendo");
+        expect(t.coluna!.nome).toBe("Fazendo");
         expect(t.status).toBe("andamento");
         expect(t.dataConclusao).toBeNull();
     });

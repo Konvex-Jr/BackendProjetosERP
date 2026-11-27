@@ -163,10 +163,10 @@ describe("Tarefas pela API", () => {
         });
 
         it("responsável move a própria tarefa; participante que não é responsável, 403", async () => {
-            const revisando = await coluna("Revisando");
+            const revisando = await coluna("Fazendo");
             const feita = await mover(colega, "tarefa-teste", revisando.codigo);
             expect(feita.status).toBe(200);
-            expect(feita.corpo.coluna).toMatchObject({ nome: "Revisando", cor: "amarelo" });
+            expect(feita.corpo.coluna).toMatchObject({ nome: "Fazendo", cor: "azul" });
             expect(feita.corpo.status).toBe("andamento");
             const negado = await mover(ctx.membro, "tarefa-teste", revisando.codigo);
             expect(negado.status).toBe(403);

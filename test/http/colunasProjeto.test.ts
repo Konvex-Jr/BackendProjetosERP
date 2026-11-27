@@ -52,7 +52,7 @@ describe("Colunas do projeto", () => {
         const nova = [...colunas, { nome: "Homologação", cor: "laranja", papel: "meio" }];
         const r = await gravar("proj-nor", quem(), { colunas: nova });
         expect(r.status).toBe(200);
-        expect(r.corpo.map((c: any) => c.nome)).toEqual(["A fazer", "Fazendo", "Revisando", "Concluído", "Homologação"]);
+        expect(r.corpo.map((c: any) => c.nome)).toEqual(["A fazer", "Fazendo", "Em análise", "Concluído", "Homologação"]);
         const lido = await servidor.chamar("get", "/projetos/proj-nor", { usuario: ctx.gerente });
         expect(lido.corpo.colunas).toHaveLength(5);
     });
@@ -107,11 +107,11 @@ describe("Colunas do projeto", () => {
         const r = await gravar("proj-nor", lider, { colunas: sem });
         expect(r.status).toBe(400);
         expect(r.corpo.code ?? r.corpo.codigo).toBe("DESTINO_COLUNA_OBRIGATORIO");
-        const ok = await gravar("proj-nor", lider, { colunas: sem, destinos: { [fazendo]: colunas[2].codigo } });
+        const ok = await gravar("proj-nor", lider, { colunas: sem, destinos: { [fazendo]: colunas[0].codigo } });
         expect(ok.status).toBe(200);
         const lista = await servidor.chamar("get", "/tarefas", { usuario: ctx.gerente });
         const lida = lista.corpo.find((t: any) => t.codigo === tarefa.corpo.codigo);
-        expect(lida.coluna.nome).toBe("Revisando");
+        expect(lida.coluna.nome).toBe("A fazer");
     });
 
     it("GET traz colunas na versão completa e não no cartão do sigiloso", async () => {
@@ -138,7 +138,7 @@ describe("Colunas do projeto", () => {
         expect(r.corpo.colunas.map((c: any) => [c.nome, c.papel])).toEqual([
             ["A fazer", "entrada"],
             ["Fazendo", "meio"],
-            ["Revisando", "meio"],
+            ["Em análise", "analise"],
             ["Concluído", "concluida"],
         ]);
     });

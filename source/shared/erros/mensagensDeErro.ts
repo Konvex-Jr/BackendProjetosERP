@@ -180,11 +180,13 @@ export const MENSAGENS_DE_ERRO = {
         COR_INVALIDA: (nome: string) =>
             `A cor da coluna "${nome}" é inválida. Use cinza, azul, verde, amarelo, laranja, vermelho, roxo ou rosa.`,
         PAPEL_INVALIDO: (nome: string) => `O papel da coluna "${nome}" é inválido. Use entrada, meio ou concluida.`,
-        QUANTIDADE_INVALIDA: (quantidade: number) => `O projeto deve ter de 2 a 12 colunas (recebeu ${quantidade}).`,
+        QUANTIDADE_INVALIDA: (quantidade: number) => `O projeto deve ter de 3 a 12 colunas (recebeu ${quantidade}).`,
         NOME_REPETIDO: (nome: string) =>
             `Já existe uma coluna chamada "${nome}" neste projeto (maiúsculas e minúsculas contam como iguais).`,
         ENTRADA_UNICA: "O projeto deve ter exatamente uma coluna de entrada.",
         CONCLUIDA_UNICA: "O projeto deve ter exatamente uma coluna concluída.",
+        ANALISE_UNICA: "O projeto deve ter exatamente uma coluna de análise (Em análise).",
+        ANALISE_FORA_DO_LUGAR: (nome: string) => `A coluna "${nome}" (em análise) deve ficar logo antes da coluna concluída.`,
         COLUNAS_INVALIDAS:
             "As colunas (colunas) devem ser uma lista de objetos { codigo?, nome, cor, papel } e os destinos (destinos), se enviados, um objeto { codigoDaColunaExcluida: codigoDoDestino }.",
         NAO_EXISTE_MAIS: "A coluna não existe mais neste projeto. Recarregue o quadro.",

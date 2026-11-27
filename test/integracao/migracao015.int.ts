@@ -8,7 +8,6 @@ import { tmpdir } from "os";
 import path from "path";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
-import { pastaAte } from "./pastaMigracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import DatabaseRepositoryFactory from "../../source/infra/repository/DatabaseRepositoryFactory";
 import Projeto from "../../source/domain/entity/Projeto";
@@ -18,8 +17,6 @@ import { PapelColuna } from "../../source/domain/enum/ColunaProjeto";
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
 const PASTA = path.resolve(__dirname, "../../migrations");
-// Só até a 031: a 032 junta os cargos e cria períodos (ver pastaMigracoes.ts).
-const ATE_031 = pastaAte("032");
 const silencio = () => undefined;
 const HOJE = new Date("2026-11-16T00:00:00.000Z");
 
@@ -163,13 +160,14 @@ descrever("migração 015 sobre a 014", () => {
     });
 
     test("o repositório grava as colunas ao criar o projeto e a tarefa fica na coluna dele", async () => {
-        // Os repositórios são os de hoje e leem colunas das migrações seguintes (tipo e geral_da_area, da 018).
-        await aplicarMigracoes(pool, ATE_031, silencio);
+        // Os repositórios são os de hoje e leem colunas das migrações seguintes (tipo e geral_da_area da 018, posição da 032).
+        await aplicarMigracoes(pool, undefined, silencio);
         const conexao = PgConexao.criar(URL_TESTE!);
         try {
             const fabrica = new DatabaseRepositoryFactory(conexao);
             const colunas = [
                 new ColunaProjeto("Backlog", "roxo", PapelColuna.ENTRADA),
+                new ColunaProjeto("Revisão", "amarelo", PapelColuna.ANALISE),
                 new ColunaProjeto("Feito", "verde", PapelColuna.CONCLUIDA),
             ];
             const projeto = new Projeto("Novo", "Descrição", new Date("2026-01-01"), new Date("2026-12-31"), undefined, [], undefined, {
@@ -179,6 +177,7 @@ descrever("migração 015 sobre a 014", () => {
             const lido = (await fabrica.criarProjetoRepository().buscarPorCodigo(projeto.codigo))!;
             expect(lido.colunas.map((c) => [c.nome, c.cor, c.papel])).toEqual([
                 ["Backlog", "roxo", "entrada"],
+                ["Revisão", "amarelo", "analise"],
                 ["Feito", "verde", "concluida"],
             ]);
 
@@ -186,6 +185,7 @@ descrever("migração 015 sobre a 014", () => {
             await fabrica.criarProjetoRepository().editar(lido.copiar({ nome: "Novo 2", colunas: colunasPadraoFalsas() }));
             expect((await fabrica.criarProjetoRepository().buscarPorCodigo(projeto.codigo))!.colunas.map((c) => c.nome)).toEqual([
                 "Backlog",
+                "Revisão",
                 "Feito",
             ]);
         } finally {

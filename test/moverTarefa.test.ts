@@ -15,10 +15,10 @@ async function preparar() {
 }
 
 describe("MoverTarefa", () => {
-    it("A fazer para Revisando: andamento, sem data", async () => {
+    it("A fazer para Fazendo: andamento, sem data", async () => {
         const { mover } = await preparar();
-        const t = await mover("Revisando");
-        expect(t.coluna!.nome).toBe("Revisando");
+        const t = await mover("Fazendo");
+        expect(t.coluna!.nome).toBe("Fazendo");
         expect(t.status).toBe(StatusTarefa.ANDAMENTO);
         expect(t.dataConclusao).toBeNull();
     });

@@ -26,10 +26,10 @@ describe("status em tarefa de projeto com colunas", () => {
     };
     const hoje = new Date("2026-11-16T00:00:00.000Z");
 
-    it("em Revisando, andamento fica em Revisando", async () => {
+    it("em Fazendo, andamento fica em Fazendo", async () => {
         const { mover, alterar } = await preparar();
-        await mover("Revisando");
-        expect((await alterar(StatusTarefa.ANDAMENTO)).coluna!.nome).toBe("Revisando");
+        await mover("Fazendo");
+        expect((await alterar(StatusTarefa.ANDAMENTO)).coluna!.nome).toBe("Fazendo");
     });
 
     it("em Concluído, andamento vai para Fazendo e pendente para A fazer", async () => {
