@@ -237,7 +237,7 @@ descrever("migração 032 sobre a 031", () => {
     });
 });
 
-(URL_TESTE ? describe : describe.skip)("migração 032 sem área Projetos", () => {
+(URL_TESTE ? describe : describe.skip)("migração 032 com duas áreas Projetos", () => {
     let pool: Pool;
     let antigas: string;
 
@@ -245,6 +245,7 @@ descrever("migração 032 sobre a 031", () => {
         pool = new Pool({ connectionString: URL_TESTE });
         antigas = await bancoNa031(pool);
         await pool.query("INSERT INTO usuarios (nome, email, ativo, senha_hash, status) VALUES ('A', 'a@x.com', true, 'h', 'ativo')");
+        await pool.query("INSERT INTO areas (nome) VALUES ('Projetos'), (' projetos ')");
     }, 60000);
 
     afterAll(async () => {
@@ -254,5 +255,32 @@ descrever("migração 032 sobre a 031", () => {
 
     test("para com mensagem que cita Projetos", async () => {
         await expect(aplicarMigracoes(pool, PASTA, silencio)).rejects.toThrow(/Projetos/);
+    });
+});
+
+(URL_TESTE ? describe : describe.skip)("migração 032 sem área Projetos e com pessoas", () => {
+    let pool: Pool;
+    let antigas: string;
+
+    beforeAll(async () => {
+        pool = new Pool({ connectionString: URL_TESTE });
+        antigas = await bancoNa031(pool);
+        await pool.query("INSERT INTO usuarios (nome, email, ativo, senha_hash, status) VALUES ('A', 'a@x.com', true, 'h', 'ativo')");
+        await aplicarMigracoes(pool, PASTA, silencio);
+    }, 60000);
+
+    afterAll(async () => {
+        rmSync(antigas, { recursive: true, force: true });
+        await pool?.end();
+    });
+
+    test("cria a área Projetos obrigatória e põe a pessoa nela como Assessor", async () => {
+        const linhas = (
+            await pool.query(
+                `SELECT a.nome AS area, a.obrigatoria, c.nome AS cargo FROM periodos_area p
+                 JOIN areas a ON a.codigo = p.area_codigo JOIN cargos c ON c.codigo = p.cargo_codigo`,
+            )
+        ).rows;
+        expect(linhas).toEqual([{ area: "Projetos", obrigatoria: true, cargo: "Assessor" }]);
     });
 });

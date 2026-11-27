@@ -8,10 +8,13 @@ import { tmpdir } from "os";
 import path from "path";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
+import { pastaAte } from "./pastaMigracoes";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
 const PASTA = path.resolve(__dirname, "../../migrations");
+// Só até a 031: a 032 junta os cargos e cria períodos (ver pastaMigracoes.ts).
+const ATE_031 = pastaAte("032");
 const silencio = () => undefined;
 
 descrever("migração 018 sobre a 017", () => {
@@ -80,7 +83,7 @@ descrever("migração 018 sobre a 017", () => {
         await inserirAvulsa("Ajudar evento", "execucao", "andamento", null);
         await inserirAvulsa("Curso", "capacitacao", "concluida", "2026-01-20");
 
-        await aplicarMigracoes(pool, PASTA, silencio);
+        await aplicarMigracoes(pool, ATE_031, silencio);
     }, 60000);
 
     afterAll(async () => {
@@ -159,6 +162,6 @@ descrever("migração 018 sobre a 017", () => {
     });
 
     test("aplicar de novo não faz nada", async () => {
-        expect(await aplicarMigracoes(pool, PASTA, silencio)).toEqual([]);
+        expect(await aplicarMigracoes(pool, ATE_031, silencio)).toEqual([]);
     });
 });

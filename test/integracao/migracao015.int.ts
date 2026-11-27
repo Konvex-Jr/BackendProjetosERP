@@ -8,6 +8,7 @@ import { tmpdir } from "os";
 import path from "path";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
+import { pastaAte } from "./pastaMigracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import DatabaseRepositoryFactory from "../../source/infra/repository/DatabaseRepositoryFactory";
 import Projeto from "../../source/domain/entity/Projeto";
@@ -17,6 +18,8 @@ import { PapelColuna } from "../../source/domain/enum/ColunaProjeto";
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
 const PASTA = path.resolve(__dirname, "../../migrations");
+// Só até a 031: a 032 junta os cargos e cria períodos (ver pastaMigracoes.ts).
+const ATE_031 = pastaAte("032");
 const silencio = () => undefined;
 const HOJE = new Date("2026-11-16T00:00:00.000Z");
 
@@ -161,7 +164,7 @@ descrever("migração 015 sobre a 014", () => {
 
     test("o repositório grava as colunas ao criar o projeto e a tarefa fica na coluna dele", async () => {
         // Os repositórios são os de hoje e leem colunas das migrações seguintes (tipo e geral_da_area, da 018).
-        await aplicarMigracoes(pool, PASTA, silencio);
+        await aplicarMigracoes(pool, ATE_031, silencio);
         const conexao = PgConexao.criar(URL_TESTE!);
         try {
             const fabrica = new DatabaseRepositoryFactory(conexao);

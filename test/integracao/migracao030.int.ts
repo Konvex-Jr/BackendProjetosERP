@@ -18,24 +18,31 @@ import {
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
-const PASTA = path.resolve(__dirname, "../../migrations");
+const PASTA_TODAS = path.resolve(__dirname, "../../migrations");
 const silencio = () => undefined;
 const ordenar = (l: readonly string[]) => [...l].sort();
 
 descrever("migração 030 sobre a 029", () => {
     let pool: Pool;
     let antigas: string;
+    // Até a 031: a 032 junta os cargos nos genéricos e exige a área Projetos (testada em migracao032.int.ts).
+    let PASTA: string;
 
     beforeAll(() => {
         pool = new Pool({ connectionString: URL_TESTE });
         antigas = mkdtempSync(path.join(tmpdir(), "migracoes-"));
-        for (const arquivo of readdirSync(PASTA).filter((a) => a.endsWith(".sql") && a < "030")) {
-            copyFileSync(path.join(PASTA, arquivo), path.join(antigas, arquivo));
+        PASTA = mkdtempSync(path.join(tmpdir(), "migracoes-ate031-"));
+        for (const arquivo of readdirSync(PASTA_TODAS).filter((a) => a.endsWith(".sql") && a < "032")) {
+            copyFileSync(path.join(PASTA_TODAS, arquivo), path.join(PASTA, arquivo));
+        }
+        for (const arquivo of readdirSync(PASTA_TODAS).filter((a) => a.endsWith(".sql") && a < "030")) {
+            copyFileSync(path.join(PASTA_TODAS, arquivo), path.join(antigas, arquivo));
         }
     });
 
     afterAll(async () => {
         rmSync(antigas, { recursive: true, force: true });
+        rmSync(PASTA, { recursive: true, force: true });
         await pool?.end();
     });
 

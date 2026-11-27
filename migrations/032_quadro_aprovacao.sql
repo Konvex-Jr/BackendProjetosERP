@@ -59,9 +59,12 @@ BEGIN
     SELECT count(*) INTO candidatas FROM areas WHERE ativa AND lower(trim(nome)) = 'projetos';
     IF candidatas = 1 THEN
         UPDATE areas SET obrigatoria = TRUE WHERE ativa AND lower(trim(nome)) = 'projetos';
-    ELSIF EXISTS (SELECT 1 FROM usuarios) THEN
+    ELSIF candidatas > 1 THEN
         RAISE EXCEPTION 'Migração 032: precisa de exatamente uma área ativa chamada "Projetos" (encontradas: %). Acerte em Configurações antes de publicar.',
             candidatas;
+    ELSIF EXISTS (SELECT 1 FROM usuarios) THEN
+        -- Banco com pessoas e sem a área (instalações antigas, dados de teste): cria. Produção confere antes (PUBLICACAO.md).
+        INSERT INTO areas (nome, obrigatoria) VALUES ('Projetos', TRUE);
     END IF;
 END $$;
 
@@ -87,6 +90,11 @@ DECLARE
 BEGIN
     FOR nivel IN SELECT * FROM (VALUES (2, 'Diretor', TRUE), (3, 'Gerente', TRUE), (4, 'Assessor', FALSE)) AS v (posicao, nome, lidera) LOOP
         SELECT codigo INTO alvo FROM cargos WHERE lower(trim(nome)) = lower(nivel.nome);
+        -- Banco novo (sem pessoas nem cargos desse nível): nada a juntar; os cargos nascem pela tela ou pelo seedAdmin.
+        IF alvo IS NULL AND NOT EXISTS (SELECT 1 FROM cargos WHERE posicao = nivel.posicao)
+           AND NOT EXISTS (SELECT 1 FROM usuarios) THEN
+            CONTINUE;
+        END IF;
         IF alvo IS NULL THEN
             INSERT INTO cargos (nome, posicao, lidera_area, teto_semanal_horas)
             VALUES (nivel.nome, nivel.posicao, nivel.lidera,

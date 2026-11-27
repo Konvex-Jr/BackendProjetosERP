@@ -8,12 +8,15 @@ import { readFileSync } from "fs";
 import path from "path";
 import Reuniao from "../../source/domain/entity/Reuniao";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
+import { pastaAte } from "./pastaMigracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import ReuniaoRepositoryDatabase from "../../source/infra/repository/database/ReuniaoRepositoryDatabase";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
 const PASTA = path.resolve(__dirname, "../../migrations");
+// Só até a 031: a 032 junta os cargos e cria períodos (ver pastaMigracoes.ts).
+const ATE_031 = pastaAte("032");
 const silencio = () => undefined;
 const d = (texto: string) => new Date(`${texto}T00:00:00.000Z`);
 
@@ -27,7 +30,7 @@ descrever("migração 026 (reuniões)", () => {
     beforeAll(async () => {
         pool = new Pool({ connectionString: URL_TESTE });
         await pool.query("DROP SCHEMA public CASCADE; CREATE SCHEMA public;");
-        await aplicarMigracoes(pool, PASTA, silencio);
+        await aplicarMigracoes(pool, ATE_031, silencio);
         // Rodar de novo não quebra.
         await pool.query(readFileSync(path.join(PASTA, "026_reunioes.sql"), "utf8"));
         const pessoa = async (nome: string) =>
