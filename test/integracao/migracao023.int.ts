@@ -4,7 +4,6 @@
  * ATENÇÃO: apaga e recria o schema "public" do banco informado.
  */
 import { Pool } from "pg";
-import path from "path";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import { pastaAte } from "./pastaMigracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
