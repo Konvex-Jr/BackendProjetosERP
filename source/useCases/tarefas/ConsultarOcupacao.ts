@@ -161,7 +161,13 @@ export default class ConsultarOcupacao {
      */
     async avisos(antes: Tarefa | null, gravada: Tarefa): Promise<AvisoOcupacao[]> {
         if (antes && !mudouAConta(antes, gravada)) return [];
-        if (gravada.status === StatusTarefa.CONCLUIDA || gravada.dificuldade === null || gravada.responsaveis.length === 0) return [];
+        if (
+            gravada.status === StatusTarefa.CONCLUIDA ||
+            gravada.status === StatusTarefa.ANALISE ||
+            gravada.dificuldade === null ||
+            gravada.responsaveis.length === 0
+        )
+            return [];
         const dia = noDia(this.hoje());
         const repo = this.factory.criarTarefaRepository();
         const lidas = new Map<string, Tarefa>();
@@ -223,7 +229,8 @@ export default class ConsultarOcupacao {
             codigo: t.codigo,
             dataInicio: t.dataInicio,
             dataFim: t.dataFim,
-            concluida: t.status === StatusTarefa.CONCLUIDA,
+            // Em análise (32a) não pesa: o trabalho foi entregue e espera o aceite.
+            concluida: t.status === StatusTarefa.CONCLUIDA || t.status === StatusTarefa.ANALISE,
             projetoAtivo: projetoAtivo(projetos.get(t.projeto.codigo) ?? t.projeto),
             dificuldade: t.dificuldade,
             responsaveis: t.responsaveis.map((r) => r.codigo),

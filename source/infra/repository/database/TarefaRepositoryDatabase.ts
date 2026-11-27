@@ -88,8 +88,8 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         const linhas = await this.conexao.consultar(
             `SELECT projeto_codigo::text AS projeto, count(*)::int AS total,
                     count(*) FILTER (WHERE status = 'concluida')::int AS concluidas,
-                    count(*) FILTER (WHERE status <> 'concluida' AND data_fim < $2::date)::int AS atrasadas,
-                    count(*) FILTER (WHERE status <> 'concluida' AND data_fim >= $2::date AND data_fim <= $3::date)::int AS semana
+                    count(*) FILTER (WHERE status NOT IN ('concluida', 'analise') AND data_fim < $2::date)::int AS atrasadas,
+                    count(*) FILTER (WHERE status NOT IN ('concluida', 'analise') AND data_fim >= $2::date AND data_fim <= $3::date)::int AS semana
              FROM tarefas WHERE projeto_codigo::text = ANY($1::text[])
              GROUP BY projeto_codigo`,
             [codigosProjetos, dataParaSql(hoje), dataParaSql(fimDaSemana(hoje))],

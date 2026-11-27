@@ -46,8 +46,9 @@ describe("calcularSituacao", () => {
         expect(r[1]).toMatchObject({ tarefas: [{ codigo: "b" }, { codigo: "c" }] });
     });
 
-    it("ignora concluída, projeto concluído/arquivado e quem não é responsável", () => {
+    it("ignora concluída, em análise (32a), projeto concluído/arquivado e quem não é responsável", () => {
         const r = calcular([
+            tarefa("e", "2026-11-10T00:00:00Z", { status: StatusTarefa.ANALISE }),
             tarefa("a", "2026-11-10T00:00:00Z", { status: StatusTarefa.CONCLUIDA }),
             tarefa("b", "2026-11-10T00:00:00Z", { projeto: StatusProjeto.CONCLUIDO }),
             tarefa("c", "2026-11-10T00:00:00Z", { projeto: StatusProjeto.ARQUIVADO }),

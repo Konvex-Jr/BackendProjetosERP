@@ -188,4 +188,26 @@ describe("Tarefas pela API (sessão 32a)", () => {
             expect((await editar(lia)).corpo.status).toBe("concluida");
         });
     });
+
+    it("tarefa em análise não conta na ocupação da semana e conta como aberta no progresso", async () => {
+        const hoje = new Date();
+        const iso = (d: Date) => d.toISOString();
+        const t = await servidor.chamar("post", "/tarefas", {
+            usuario: ctx.membro,
+            corpo: corpo({ dataInicio: iso(hoje), dataFim: iso(hoje), dificuldade: "dificil", codigosResponsaveis: [ctx.membro.codigo] }),
+        });
+        const horas = async () =>
+            (await servidor.chamar("get", "/ocupacao", { usuario: ctx.membro })).corpo.find(
+                (p: any) => p.codigoUsuario === ctx.membro.codigo,
+            ).horas;
+        expect(await horas()).toBeGreaterThan(0);
+        await servidor.chamar("patch", `/tarefas/${t.corpo.codigo}/status`, { usuario: ctx.membro, corpo: { status: "concluida" } });
+        expect(await horas()).toBe(0);
+        const cartao = (await servidor.chamar("get", "/projetos", { usuario: ctx.membro })).corpo.find(
+            (p: any) => p.codigo === "proj-time",
+        );
+        expect(cartao.progresso).toBe(0);
+        const lista = await servidor.chamar("get", "/tarefas?status=analise&codigoProjeto=proj-time", { usuario: lia });
+        expect(lista.corpo.map((x: any) => x.codigo)).toEqual([t.corpo.codigo]);
+    });
 });

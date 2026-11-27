@@ -59,6 +59,8 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
                 contagem.concluidas++;
                 continue;
             }
+            // Em análise (32a): conta no total (aberta no progresso), mas não como atrasada nem da semana.
+            if (t.status === StatusTarefa.ANALISE) continue;
             if (t.dataFim < hoje) contagem.atrasadas++;
             else if (t.dataFim <= domingo) contagem.semana++;
         }
