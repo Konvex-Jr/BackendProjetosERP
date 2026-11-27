@@ -124,7 +124,7 @@ Nível de uma pessoa **no projeto da tarefa**, pelo cargo em Projetos (seção 7
 
 Estrutura de hoje (muda no ano que vem; áreas e subáreas seguem editáveis em Configurações → Estrutura, inclusive
 trocar a área pai): Presidência Executiva (Presidente); Projetos com as subáreas Inovação e Capacitação (Diretor,
-Gerentes); Mercado com Marketing e Comercial (Gerente cada); Pessoas (Gerente); Gestão Interna e Financeiro (Diretor e
+Gerentes); Mercado com Marketing e Comercial (Gerente cada); Pessoas (Diretor e Gerente); Gestão Interna e Financeiro (Diretor e
 Gerente). Toda área pode ter assessores.
 
 - **Quatro cargos genéricos:** Presidente (posição 1), Diretor (2), Gerente (3), Assessor (4). Diretor e Gerente
