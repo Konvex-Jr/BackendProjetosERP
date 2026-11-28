@@ -154,6 +154,15 @@ describe("Tarefas pela API (sessão 32a)", () => {
             expect((await mover(bia, t, "Fazendo")).corpo.status).toBe("andamento");
         });
 
+        it("PATCH /status com o status que a tarefa já tem não muda a posição", async () => {
+            const primeira = await criar("Primeira", ctx.membro);
+            await criar("Segunda", ctx.membro);
+            const antes = await ordem("entrada");
+            const r = await servidor.chamar("patch", `/tarefas/${primeira}/status`, { usuario: ctx.membro, corpo: { status: "pendente" } });
+            expect(r.status).toBe(200);
+            expect(await ordem("entrada")).toEqual(antes);
+        });
+
         it("reabrir concluída: só quem aprova", async () => {
             const t = await criar("Reabrir", ctx.membro);
             await mover(lia, t, "concluida");

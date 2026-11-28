@@ -31,6 +31,8 @@ export default class AlterarStatusTarefa {
         const projeto = await this.factory.criarProjetoRepository().buscarPorCodigo(t.projeto.codigo);
         if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
         const coluna = projeto.colunaParaStatus(status, t.coluna);
+        // Mesmo status (mesma coluna): nada muda; sem isso o cartão ia para o fim da coluna.
+        if (t.coluna && coluna.codigo === t.coluna.codigo) return t;
         return new MoverTarefa(this.factory).execute(codigo, coluna.codigo, regras, { hoje, quem });
     }
 }
