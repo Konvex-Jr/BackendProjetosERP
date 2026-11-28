@@ -336,6 +336,21 @@ export default class UsuarioRoutes implements ModelRoutes {
             return new GerirPeriodosArea(f).editar(alvo.codigo, params.codigoPeriodo, entrada);
         });
 
+        // Sessão 32a: promoção sem perder o histórico (encerra o período e abre outro na mesma área com o cargo novo).
+        this.http.route("post", "/usuarios/:codigo/periodos/:codigoPeriodo/troca", true, async (params: any, body: any) => {
+            const alvo = await this.buscarAlvo(params.codigo);
+            const gestor = await this.exigirGerir(body.user, alvo);
+            const codigoCargo = body?.codigoCargo ? String(body.codigoCargo) : null;
+            await this.exigirMexerNoPeriodo(gestor, params.codigoPeriodo);
+            await this.exigirDarCargoDe(gestor, codigoCargo);
+            return new GerirPeriodosArea(f).trocarCargo(
+                alvo.codigo,
+                params.codigoPeriodo,
+                { codigoCargo, data: lerDataObrigatoria(body?.data, "data") },
+                gestor.codigo,
+            );
+        });
+
         this.http.route("delete", "/usuarios/:codigo/periodos/:codigoPeriodo", true, async (params: any, body: any) => {
             const alvo = await this.buscarAlvo(params.codigo);
             const gestor = await this.exigirGerir(body.user, alvo);

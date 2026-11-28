@@ -51,6 +51,49 @@ export default class GerirPeriodosArea {
         return repositorio.editar(periodo);
     }
 
+    /**
+     * Sessão 32a: troca o cargo de um período aberto guardando o histórico (promoção). Numa gravação só, o período
+     * atual termina em `data` e outro, na mesma área com o cargo novo, começa em `data` (o fim é exclusivo, como
+     * na sobreposição). Sem isso, a área obrigatória e o um-por-área impediam encerrar e abrir.
+     */
+    async trocarCargo(
+        codigoUsuario: string,
+        codigoPeriodo: string,
+        entrada: { codigoCargo: string | null; data: Date },
+        codigoAutor: string,
+    ): Promise<PeriodoArea> {
+        const pessoa = await this.pessoa(codigoUsuario);
+        const anterior = await this.periodoDa(codigoUsuario, codigoPeriodo);
+        const M = MENSAGENS_DE_ERRO.PERIODO;
+        if (!anterior.aberto) throw new ErroValidacao(M.TROCA_SO_ABERTO, "TROCA_SO_ABERTO");
+        const { area, cargo } = await this.areaECargo({
+            codigoArea: anterior.area.codigo,
+            codigoCargo: entrada.codigoCargo,
+            inicio: entrada.data,
+        });
+        if ((cargo?.codigo ?? null) === (anterior.cargo?.codigo ?? null)) throw new ErroValidacao(M.TROCA_MESMO_CARGO, "TROCA_MESMO_CARGO");
+        if (entrada.data.getTime() <= anterior.inicio.getTime()) {
+            throw new ErroValidacao(M.TROCA_DATA(anterior.inicio.toISOString().slice(0, 10).split("-").reverse().join("/")), "TROCA_DATA");
+        }
+        await this.exigirPresidenteNaoVago(anterior);
+        const encerrado = anterior.copiar({ fim: entrada.data });
+        const novo = new PeriodoArea(codigoUsuario, area, cargo, entrada.data, null, codigoAutor);
+        const repositorio = this.factory.criarPeriodoAreaRepository();
+        const todos = await repositorio.listarDe(codigoUsuario);
+        validarNovoPeriodo(encerrado, todos, anterior, pessoa);
+        validarNovoPeriodo(
+            novo,
+            todos.map((p) => (p.codigo === encerrado.codigo ? encerrado : p)),
+            null,
+            pessoa,
+        );
+        return this.factory.emTransacao(async (tx) => {
+            const periodos = tx.criarPeriodoAreaRepository();
+            await periodos.editar(encerrado);
+            return periodos.criar(novo);
+        });
+    }
+
     async excluir(codigoUsuario: string, codigoPeriodo: string): Promise<void> {
         const pessoa = await this.pessoa(codigoUsuario);
         await this.exigirPresidenteNaoVago(await this.periodoDa(codigoUsuario, codigoPeriodo));

@@ -127,6 +127,9 @@ export const MENSAGENS_DE_ERRO = {
         CARGO_INATIVO: "O cargo informado está inativo.",
         PESSOA_FORA_DA_EJ: "Só pessoas Ativas ou Trainees têm período em aberto; informe a data de fim.",
         FIM_DEPOIS_DA_SAIDA: "O fim do período na área não pode ser depois da saída da pessoa.",
+        TROCA_SO_ABERTO: "Só dá para trocar o cargo de um período em aberto.",
+        TROCA_MESMO_CARGO: "Escolha um cargo diferente do atual (campo codigoCargo).",
+        TROCA_DATA: (inicio: string) => `A data da troca (campo data) deve ser depois do início do período atual (${inicio}).`,
     },
 
     TAREFA: {

@@ -61,6 +61,51 @@ describe("Períodos por área (HTTP)", () => {
         expect((await servidor.chamar("get", caminho(ctx.membro), { usuario: ctx.gerente })).corpo).toEqual([]);
     });
 
+    describe("trocar o cargo (promoção, sessão 32a)", () => {
+        it("na área obrigatória: encerra o atual na data e abre outro com o cargo novo; o histórico fica", async () => {
+            const projetos = await ctx.factory
+                .criarAreaRepository()
+                .criar(new Area("Projetos (obrigatória)", null, true, undefined, true, true));
+            const gerente = await ctx.factory.criarCargoRepository().criar(new Cargo("Gerente", true, "c-ger", true, 10, 3));
+            const aberto = await servidor.chamar("post", caminho(ctx.membro), {
+                usuario: diretora,
+                corpo: corpo({ codigoArea: projetos.codigo }),
+            });
+            const troca = `${caminho(ctx.membro)}/${aberto.corpo.codigo}/troca`;
+            // Encerrar sozinho continua barrado pela área obrigatória.
+            const encerrar = await servidor.chamar("put", `${caminho(ctx.membro)}/${aberto.corpo.codigo}`, {
+                usuario: diretora,
+                corpo: corpo({ codigoArea: projetos.codigo, fim: "2026-05-01" }),
+            });
+            expect(encerrar.corpo.codigo).toBe("PERIODO_AREA_OBRIGATORIA");
+            const r = await servidor.chamar("post", troca, {
+                usuario: diretora,
+                corpo: { codigoCargo: gerente.codigo, data: "2026-05-01T15:00:00.000Z" },
+            });
+            expect(r.status).toBe(200);
+            expect(r.corpo).toMatchObject({ cargo: { nome: "Gerente" }, inicio: "2026-05-01T00:00:00.000Z", fim: null });
+            const lista = (await servidor.chamar("get", caminho(ctx.membro), { usuario: diretora })).corpo;
+            expect(lista.map((p: any) => [p.cargo?.nome, p.inicio.slice(0, 10), p.fim?.slice(0, 10) ?? null]).sort()).toEqual([
+                ["Assessor", "2026-02-01", "2026-05-01"],
+                ["Gerente", "2026-05-01", null],
+            ]);
+        });
+
+        it("erros: mesmo cargo, data até o início, período encerrado, sem permissão", async () => {
+            const aberto = await servidor.chamar("post", caminho(ctx.membro), { usuario: ctx.gerente, corpo: corpo() });
+            const troca = `${caminho(ctx.membro)}/${aberto.corpo.codigo}/troca`;
+            const tentar = (extra: object, usuario: Usuario = ctx.gerente, rota = troca) =>
+                servidor.chamar("post", rota, { usuario, corpo: { codigoCargo: null, data: "2026-04-01", ...extra } });
+            expect((await tentar({ codigoCargo: cargo.codigo })).corpo.codigo).toBe("TROCA_MESMO_CARGO");
+            expect((await tentar({ data: "2026-02-01" })).corpo.codigo).toBe("TROCA_DATA");
+            expect((await tentar({}, ctx.membro)).status).toBe(403);
+            const sem = await tentar({});
+            expect(sem.status).toBe(200);
+            expect(sem.corpo.cargo).toBeNull();
+            expect((await tentar({ codigoCargo: cargo.codigo })).corpo.codigo).toBe("TROCA_SO_ABERTO");
+        });
+    });
+
     it("data futura: 400 INICIO_NO_FUTURO; início faltando: 400", async () => {
         const amanha = new Date(hoje().getTime() + 86_400_000).toISOString().slice(0, 10);
         const futura = await servidor.chamar("post", caminho(ctx.membro), { usuario: ctx.gerente, corpo: corpo({ inicio: amanha }) });
