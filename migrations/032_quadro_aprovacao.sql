@@ -9,7 +9,8 @@ ALTER TABLE colunas_projeto ADD CONSTRAINT colunas_projeto_papel_check
     CHECK (papel IN ('entrada', 'meio', 'analise', 'concluida'));
 CREATE UNIQUE INDEX IF NOT EXISTS idx_colunas_projeto_analise ON colunas_projeto (projeto_codigo) WHERE papel = 'analise';
 
--- Projeto sem coluna de análise: a concluída anda uma casa e "Em análise" entra no lugar dela.
+-- Projeto sem coluna de análise: a concluída e as que vêm depois dela (quadros antigos podiam ter coluna comum
+-- depois da concluída) andam uma casa, e "Em análise" entra no lugar da concluída, logo antes dela.
 WITH sem AS (
     SELECT c.projeto_codigo, c.ordem
       FROM colunas_projeto c
@@ -17,7 +18,7 @@ WITH sem AS (
        AND NOT EXISTS (SELECT 1 FROM colunas_projeto a WHERE a.projeto_codigo = c.projeto_codigo AND a.papel = 'analise')
 ), movidas AS (
     UPDATE colunas_projeto c SET ordem = c.ordem + 1
-      FROM sem WHERE c.projeto_codigo = sem.projeto_codigo AND c.papel = 'concluida'
+      FROM sem WHERE c.projeto_codigo = sem.projeto_codigo AND c.ordem >= sem.ordem
     RETURNING c.projeto_codigo
 )
 INSERT INTO colunas_projeto (projeto_codigo, nome, cor, ordem, papel)

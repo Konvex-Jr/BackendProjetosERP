@@ -75,7 +75,7 @@ export default class ColunaProjetoRepositoryDatabase implements ColunaProjetoRep
             // concluída e continua numa coluna concluída mantém data e autor; quem entra recebe hoje e `quem`; quem sai perde os dois.
             await conexao.consultar(
                 `UPDATE tarefas t
-                 SET status = (CASE c.papel WHEN 'entrada' THEN 'pendente' WHEN 'meio' THEN 'andamento' ELSE 'concluida' END)::status_tarefa,
+                 SET status = (CASE c.papel WHEN 'entrada' THEN 'pendente' WHEN 'meio' THEN 'andamento' WHEN 'analise' THEN 'analise' ELSE 'concluida' END)::status_tarefa,
                      data_conclusao = CASE WHEN c.papel = 'concluida' THEN COALESCE(t.data_conclusao, $2::date) ELSE NULL END,
                      concluida_por_codigo = CASE WHEN c.papel = 'concluida'
                                                  THEN (CASE WHEN t.status = 'concluida' THEN t.concluida_por_codigo ELSE $3::uuid END)

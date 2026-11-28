@@ -98,6 +98,26 @@ descrever("migração 032 sobre a 031", () => {
             "INSERT INTO colunas_projeto (projeto_codigo, nome, papel, ordem, cor) VALUES ($1, 'Concluído', 'concluida', 2, 'verde')",
             [id.projeto],
         );
+        // Quadro antigo com coluna comum depois da concluída (antes da 32a dava para marcar qualquer uma como concluída).
+        id.projetoVelho = (
+            await um(
+                `INSERT INTO projetos (nome, descricao, data_inicio, data_fim, area_codigo)
+                 VALUES ('Velho', 'd', '2026-01-01', '2026-12-01', $1) RETURNING codigo`,
+                [id.projetos],
+            )
+        ).codigo;
+        for (const [nome, papel, ordem] of [
+            ["Entrada", "entrada", 0],
+            ["Pronto", "concluida", 1],
+            ["Arquivo", "meio", 2],
+        ]) {
+            await pool.query("INSERT INTO colunas_projeto (projeto_codigo, nome, papel, ordem, cor) VALUES ($1, $2, $3, $4, 'cinza')", [
+                id.projetoVelho,
+                nome,
+                papel,
+                ordem,
+            ]);
+        }
         for (const [titulo, fim, prioridade] of [
             ["tarde", "2026-12-10", "P1"],
             ["cedo P2", "2026-12-05", "P2"],
@@ -134,6 +154,18 @@ descrever("migração 032 sobre a 031", () => {
                 [id.projeto],
             ),
         ).rejects.toThrow(/idx_colunas_projeto_analise/);
+    });
+
+    test("quadro com coluna depois da concluída: tudo a partir dela anda uma casa, sem ordem repetida", async () => {
+        const colunas = (
+            await pool.query("SELECT nome, papel, ordem FROM colunas_projeto WHERE projeto_codigo = $1 ORDER BY ordem", [id.projetoVelho])
+        ).rows;
+        expect(colunas).toEqual([
+            { nome: "Entrada", papel: "entrada", ordem: 0 },
+            { nome: "Em análise", papel: "analise", ordem: 1 },
+            { nome: "Pronto", papel: "concluida", ordem: 2 },
+            { nome: "Arquivo", papel: "meio", ordem: 3 },
+        ]);
     });
 
     test("status 'analise' existe e posição numera a coluna por prazo e prioridade", async () => {

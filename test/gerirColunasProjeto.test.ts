@@ -133,24 +133,19 @@ describe("GerirColunasProjeto", () => {
         }
     });
 
-    it("mover tarefa para a coluna concluída registra data e autor", async () => {
+    it("tarefas da coluna excluída não vão para a concluída (32a: concluir passa pela aprovação)", async () => {
         const revisando = porNome("Revisando");
-        const t = await criarTarefa("T1", revisando);
-        await executar(
+        await criarTarefa("T1", revisando);
+        const r = executar(
             atuais().filter((c) => c.nome !== "Revisando"),
             { [revisando.codigo]: porNome("Concluído").codigo },
         );
-        const lida = (await ctx.factory.criarTarefaRepository().buscarPorCodigo(t.codigo))!;
-        expect(lida.status).toBe(StatusTarefa.CONCLUIDA);
-        expect(lida.dataConclusao).toEqual(hoje);
-        expect(lida.concluidaPor?.codigo).toBe(ctx.gerente.codigo);
+        expect(await erro(r)).toBe("DESTINO_COLUNA_INVALIDO");
     });
 
-    it("trocar a coluna concluída acompanha o status das tarefas", async () => {
-        const antiga = await criarTarefa("Pronta", porNome("Concluído"));
-        const emRevisao = await criarTarefa("Em revisão", porNome("Revisando"));
-        await executar(
-            // "Em análise" segue logo antes da nova concluída.
+    it("trocar a coluna concluída é recusado (32a: Em análise e Concluído são fixas)", async () => {
+        await criarTarefa("Pronta", porNome("Concluído"));
+        const r = executar(
             [
                 porNome("A fazer"),
                 porNome("Fazendo"),
@@ -159,15 +154,7 @@ describe("GerirColunasProjeto", () => {
                 { ...entrada(porNome("Revisando")), papel: "concluida" },
             ].map((c) => (c instanceof ColunaProjeto ? entrada(c) : c)),
         );
-        const repo = ctx.factory.criarTarefaRepository();
-        const nova = (await repo.buscarPorCodigo(emRevisao.codigo))!;
-        expect(nova.status).toBe(StatusTarefa.CONCLUIDA);
-        expect(nova.dataConclusao).toEqual(hoje);
-        expect(nova.concluidaPor?.codigo).toBe(ctx.gerente.codigo);
-        const velha = (await repo.buscarPorCodigo(antiga.codigo))!;
-        expect(velha.status).toBe(StatusTarefa.ANDAMENTO);
-        expect(velha.dataConclusao).toBeNull();
-        expect(velha.concluidaPor).toBeNull();
+        expect(await erro(r)).toBe("COLUNA_FIXA");
     });
 
     it("erros do conjunto chegam como 400", async () => {

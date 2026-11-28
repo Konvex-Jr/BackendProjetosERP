@@ -188,7 +188,12 @@ export const MENSAGENS_DE_ERRO = {
                 : "O nome da coluna é obrigatório e deve ter de 1 a 40 caracteres.",
         COR_INVALIDA: (nome: string) =>
             `A cor da coluna "${nome}" é inválida. Use cinza, azul, verde, amarelo, laranja, vermelho, roxo ou rosa.`,
-        PAPEL_INVALIDO: (nome: string) => `O papel da coluna "${nome}" é inválido. Use entrada, meio ou concluida.`,
+        PAPEL_INVALIDO: (nome: string) => `O papel da coluna "${nome}" é inválido. Use entrada, meio, analise ou concluida.`,
+        FIXA: (nome: string) =>
+            `A coluna "${nome}" é fixa (em análise ou concluída): dá para mudar o nome e a cor, mas não excluir nem trocar o papel.`,
+        FIXA_NOVA: "Não dá para criar outra coluna em análise ou concluída: o quadro já tem as duas.",
+        DESTINO_FIXO: (nome: string) =>
+            `As tarefas da coluna "${nome}" só podem ir para a entrada ou uma coluna comum (concluir passa pela aprovação).`,
         QUANTIDADE_INVALIDA: (quantidade: number) => `O projeto deve ter de 3 a 12 colunas (recebeu ${quantidade}).`,
         NOME_REPETIDO: (nome: string) =>
             `Já existe uma coluna chamada "${nome}" neste projeto (maiúsculas e minúsculas contam como iguais).`,
