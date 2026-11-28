@@ -206,6 +206,7 @@ Dashboard e o próprio perfil ficam sempre abertos. A API cobra o "ver" só onde
 | Editar o próprio contato, foto, senha, curso, ingresso e data de entrada | todo logado | `/auth/perfil`, `/auth/foto`, `/auth/senha` |
 | Cadastrar, editar, mudar status, reenviar link, lançar períodos | `pessoas.gerir` e a pessoa **abaixo** do seu cargo (sem cargo = abaixo de todos) | `exigirGerirPessoa` (`hierarquia.ts`) |
 | Dar período com cargo | só cargo abaixo do seu (403) | `exigirDarCargo` |
+| Trocar o cargo de um período aberto (encerra e abre outro na mesma área, na mesma data) | como lançar períodos; o cargo atual e o novo abaixo do seu | `POST /usuarios/:codigo/periodos/:periodo/troca`, `GerirPeriodosArea.trocarCargo` |
 | Alterar o próprio cadastro ou períodos pela gestão | só o presidente | `exigirGerirPessoa` (403 `HIERARQUIA.PROPRIO`) |
 | Encerrar ou excluir o último período aberto no cargo de presidente | ninguém (400 `PRESIDENTE_VAGO`) | `GerirPeriodosArea` |
 | Criar e editar cargos | `config.estrutura`, só abaixo do seu, sem subir acima de si; o do presidente, só o presidente renomeia | `SalvarCargo` |

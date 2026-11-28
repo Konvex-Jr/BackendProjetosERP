@@ -826,7 +826,7 @@ Se os cargos de posição 2, 3 ou 4 tinham permissões diferentes entre si (por 
 
 **Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 032_quadro_aprovacao.sql`. Se aparecer `precisa de exatamente uma área ativa chamada "Projetos"`, nada foi aplicado: acertar as áreas em Configurações e subir de novo.
 
-**Parte 3, conferir pela tela:** Configurações → Cargos mostra Presidente, Diretor, Gerente e Assessor; Configurações → Permissões mostra "Aprovar tarefas" marcada para Diretor e Gerente; abrir um projeto e ver a coluna **Em análise**; em Pessoas, conferir os períodos (Áreas e cargos) de quem tem cargo em outra área e abrir o período de Gerente/Diretor de Projetos onde faltar.
+**Parte 3, conferir pela tela:** Configurações → Cargos mostra Presidente, Diretor, Gerente e Assessor; Configurações → Permissões mostra "Aprovar tarefas" marcada para Diretor e Gerente; abrir um projeto e ver a coluna **Em análise**; em Pessoas, conferir os períodos (Áreas e cargos) de quem tem cargo em outra área e dar o cargo de Gerente/Diretor em Projetos onde faltar (botão **Trocar cargo** no período de Assessor, que guarda o histórico).
 
 **Voltar:** a 032 junta os cargos e cria períodos. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
 
