@@ -104,6 +104,7 @@ export default class TarefaRoutes implements ModelRoutes {
                 reordenar: r.reordenar,
                 aprovar: r.aprovar,
                 concluiDireto: r.concluiDireto,
+                retirar: r.retirar,
                 comentar: r.comentar,
             };
             return { ...t.toJSON(), quantidadeAnexos: contagem.get(t.codigo) ?? 0, pode };

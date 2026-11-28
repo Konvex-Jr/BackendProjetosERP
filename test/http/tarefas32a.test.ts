@@ -58,6 +58,7 @@ describe("Tarefas pela API (sessão 32a)", () => {
             reordenar: true,
             aprovar: false,
             concluiDireto: false,
+            retirar: false,
             comentar: true,
         });
         const daBia = (await servidor.chamar("get", "/tarefas?codigoProjeto=proj-time", { usuario: bia })).corpo[0];
@@ -139,6 +140,18 @@ describe("Tarefas pela API (sessão 32a)", () => {
             expect((await mover(lia, daLia, "concluida")).corpo.status).toBe("analise");
             expect((await mover(lia, daLia, "concluida")).status).toBe(403);
             expect((await mover(ctx.gerente, daLia, "concluida")).corpo.status).toBe("concluida");
+        });
+
+        it("quem só edita (criador fora da responsabilidade) não tira do Em análise; o responsável retira", async () => {
+            const t = await criar("Do criador", bia, ctx.membro);
+            await mover(bia, t, "concluida");
+            const doCriador = await mover(ctx.membro, t, "Fazendo");
+            expect(doCriador.status).toBe(403);
+            const tarefa = (await servidor.chamar("get", "/tarefas?codigoProjeto=proj-time", { usuario: ctx.membro })).corpo.find(
+                (x: any) => x.codigo === t,
+            );
+            expect(tarefa.pode).toMatchObject({ editar: true, retirar: false, aprovar: false });
+            expect((await mover(bia, t, "Fazendo")).corpo.status).toBe("andamento");
         });
 
         it("reabrir concluída: só quem aprova", async () => {

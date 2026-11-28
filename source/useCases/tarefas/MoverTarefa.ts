@@ -32,12 +32,14 @@ export default class MoverTarefa {
             const pedido = colunaDoProjeto(projeto, codigoColuna);
             const { destino, efeito } = destinoNoQuadro(projeto, t.coluna, pedido, regras);
             let resultado = t;
+            const antesDe = destino.codigo === pedido.codigo ? (opcoes.antesDe ?? null) : null;
+            // Vai mudar de coluna e depois renumerar a de destino: trava ela primeiro, já para renumerar (sem deadlock).
+            if (destino.codigo !== t.coluna.codigo && antesDe !== null) await tarefas.reservarColuna(projeto.codigo, destino.codigo);
             if (destino.codigo !== t.coluna.codigo) {
                 resultado = t.naColuna(destino, opcoes.hoje ?? hojeNoFuso(), opcoes.quem ?? null);
                 resultado.exigirConclusaoCoerente();
                 resultado = await tarefas.editar(resultado);
             }
-            const antesDe = destino.codigo === pedido.codigo ? (opcoes.antesDe ?? null) : null;
             if (destino.codigo === t.coluna.codigo || antesDe !== null) await tarefas.posicionar(codigo, antesDe);
             if (efeito) await avisarAprovacao(tx, efeito, resultado, projeto, opcoes.quem?.codigo ?? null);
             return resultado;

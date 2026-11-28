@@ -174,6 +174,11 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         }
     }
 
+    async reservarColuna(codigoProjeto: string, codigoColuna: string): Promise<void> {
+        await this.conexao.consultar("SELECT 1 FROM projetos WHERE codigo = $1 FOR KEY SHARE", [codigoProjeto]);
+        await this.conexao.consultar("SELECT 1 FROM colunas_projeto WHERE codigo = $1 FOR NO KEY UPDATE", [codigoColuna]);
+    }
+
     async posicionar(codigo: string, antesDe: string | null): Promise<void> {
         await this.conexao.transacao(async (conexao) => {
             const [tarefa] = await conexao.consultar("SELECT projeto_codigo, coluna_codigo FROM tarefas WHERE codigo = $1", [codigo]);

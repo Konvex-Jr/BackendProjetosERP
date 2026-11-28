@@ -36,6 +36,8 @@ export interface RegrasTarefa {
     aprovar: boolean;
     /** Sessão 32a: concluir sem passar por "Em análise". */
     concluiDireto: boolean;
+    /** Sessão 32a: tirar o próprio pedido de "Em análise" sem aprovar (responsável da equipe atual). */
+    retirar: boolean;
 }
 
 /** Contexto que a regra não tira da tarefa: a posição do cargo de quem criou e se o projeto é da Inovação. */
@@ -98,6 +100,7 @@ const NADA: RegrasTarefa = {
     reordenar: false,
     aprovar: false,
     concluiDireto: false,
+    retirar: false,
 };
 
 /**
@@ -144,5 +147,6 @@ export function regrasTarefa(
         reordenar: papel !== "nenhum",
         aprovar,
         concluiDireto: aprovar,
+        retirar: papel !== "nenhum" && responsavel,
     };
 }

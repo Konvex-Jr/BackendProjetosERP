@@ -98,4 +98,5 @@ export const PODE_TUDO = {
     reordenar: true,
     aprovar: true,
     concluiDireto: true,
+    retirar: true,
 };

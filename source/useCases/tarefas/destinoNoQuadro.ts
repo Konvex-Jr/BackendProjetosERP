@@ -16,7 +16,7 @@ const fixa = (c: ColunaProjeto) => c.papel === PapelColuna.ANALISE || c.papel ==
  * - comum → comum: `mudarStatus`;
  * - comum → análise ou concluída: `mudarStatus`; cai na concluída só se `concluiDireto`, senão em análise (pedido);
  * - análise → concluída: `aprovar` (aprovada);
- * - análise → comum: `aprovar` (devolvida) ou `mudarStatus` (o responsável retira o pedido);
+ * - análise → comum: `aprovar` (devolvida) ou `retirar` (o responsável retira o próprio pedido; quem só edita não tira);
  * - concluída → comum ou análise: `aprovar` (reabrir).
  * Sem a permissão: 403.
  */
@@ -43,7 +43,7 @@ export function destinoNoQuadro(
             exigir(regras.aprovar, M.SO_QUEM_APROVA);
             return { destino: pedido, efeito: "aprovada" };
         }
-        exigir(regras.aprovar || regras.mudarStatus, M.SEM_PERMISSAO_MOVER);
+        exigir(regras.aprovar || regras.retirar, M.SEM_PERMISSAO_MOVER);
         return { destino: pedido, efeito: regras.aprovar ? "devolvida" : null };
     }
     exigir(regras.mudarStatus, M.SEM_PERMISSAO_MOVER);

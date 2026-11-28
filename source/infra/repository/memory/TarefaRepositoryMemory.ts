@@ -88,6 +88,8 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         return tarefa;
     }
 
+    async reservarColuna(): Promise<void> {}
+
     async posicionar(codigo: string, antesDe: string | null): Promise<void> {
         const tarefa = this.tarefas.find((t) => t.codigo === codigo);
         if (!tarefa) throw new ErroNaoEncontrado("Tarefa não encontrada.");

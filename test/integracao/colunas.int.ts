@@ -16,6 +16,8 @@ import StatusTarefa from "../../source/domain/enum/StatusTarefa";
 import { PapelColuna } from "../../source/domain/enum/ColunaProjeto";
 import GerirColunasProjeto, { EntradaColuna } from "../../source/useCases/projetos/GerirColunasProjeto";
 import ExcluirProjeto from "../../source/useCases/projetos/ExcluirProjeto";
+import MoverTarefa from "../../source/useCases/tarefas/MoverTarefa";
+import { PODE_TUDO } from "../fixtures";
 import { comPapel } from "../papel";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
@@ -86,52 +88,58 @@ descrever("colunas do quadro contra PostgreSQL", () => {
         await pool?.end();
     });
 
-    test("um PUT troca os nomes de duas colunas e a entrada com a concluída", async () => {
+    test("um PUT troca os nomes de duas colunas e a entrada com uma comum", async () => {
         const projeto = await novoProjeto();
         const [a, f, r, n, c] = projeto.colunas;
-        // Nomes A<->B (Fazendo <-> Revisando), papéis entrada<->concluida, tudo numa gravação só.
+        // Nomes A<->B (Fazendo <-> Revisando), papéis entrada<->meio, tudo numa gravação só (as fixas não trocam: 32a).
         const gravadas = await gravar(projeto, [
-            { ...entrada(c), papel: "entrada" },
-            { ...entrada(f), nome: r.nome },
+            { ...entrada(f), nome: r.nome, papel: "entrada" },
             { ...entrada(r), nome: f.nome },
+            { ...entrada(a), papel: "meio" },
             entrada(n),
-            { ...entrada(a), papel: "concluida" },
+            entrada(c),
         ]);
         expect(gravadas.map((x) => [x.nome, x.papel])).toEqual([
-            ["Concluído", "entrada"],
-            ["Revisando", "meio"],
+            ["Revisando", "entrada"],
             ["Fazendo", "meio"],
+            ["A fazer", "meio"],
             ["Em análise", "analise"],
-            ["A fazer", "concluida"],
+            ["Concluído", "concluida"],
         ]);
         const lido = await lerProjeto(projeto);
         expect(lido.colunas.map((x) => [x.codigo, x.nome, x.papel])).toEqual(gravadas.map((x) => [x.codigo, x.nome, x.papel]));
     });
 
-    test("trocar a coluna concluída deixa status e coluna coerentes em todas as tarefas", async () => {
+    test("renomear colunas com tarefa em análise: ela continua em análise, sem conclusão (CHECK da 015)", async () => {
         const projeto = await novoProjeto();
         const [a, f, r, n, c] = projeto.colunas;
-        await novaTarefa(projeto, c);
-        await novaTarefa(projeto, r);
-        await novaTarefa(projeto, f);
-        // "Em análise" fica logo antes da nova concluída.
-        await gravar(projeto, [
-            entrada(a),
-            entrada(f),
-            { ...entrada(c), papel: "meio" },
-            entrada(n),
-            { ...entrada(r), papel: "concluida" },
-        ]);
-        const incoerentes = await pool.query(
-            `SELECT count(*)::int AS n FROM tarefas t JOIN colunas_projeto c ON c.codigo = t.coluna_codigo
-             WHERE (t.status = 'concluida') <> (c.papel = 'concluida')`,
+        const pedido = await novaTarefa(projeto, n);
+        const pronta = await novaTarefa(projeto, c);
+        await gravar(projeto, [entrada(a), entrada(f), entrada(r), { ...entrada(n), nome: "Revisão", cor: "rosa" }, entrada(c)]);
+        const repo = factory.criarTarefaRepository();
+        const lido = (await repo.buscarPorCodigo(pedido.codigo))!;
+        expect(lido.status).toBe(StatusTarefa.ANALISE);
+        expect(lido.dataConclusao).toBeNull();
+        expect(lido.coluna!.nome).toBe("Revisão");
+        expect((await repo.buscarPorCodigo(pronta.codigo))!.status).toBe(StatusTarefa.CONCLUIDA);
+    });
+
+    test("dois cartões levados à mesma coluna ao mesmo tempo, com posição: sem deadlock", async () => {
+        const projeto = await novoProjeto();
+        const [, f, r] = projeto.colunas;
+        const alvo = await novaTarefa(projeto, r);
+        for (let rodada = 0; rodada < 5; rodada++) {
+            const um = await novaTarefa(projeto, f);
+            const dois = await novaTarefa(projeto, f);
+            const mover = (t: Tarefa) =>
+                new MoverTarefa(factory).execute(t.codigo, r.codigo, PODE_TUDO, { antesDe: alvo.codigo, hoje: HOJE, quem: pessoa });
+            await expect(Promise.all([mover(um), mover(dois)])).resolves.toHaveLength(2);
+        }
+        const naColuna = (await factory.criarTarefaRepository().listarPorProjeto(projeto.codigo)).filter(
+            (t) => t.coluna!.codigo === r.codigo,
         );
-        expect(incoerentes.rows[0].n).toBe(0);
-        const tarefas = await factory.criarTarefaRepository().listarPorProjeto(projeto.codigo);
-        const concluidas = tarefas.filter((t) => t.status === StatusTarefa.CONCLUIDA);
-        expect(concluidas).toHaveLength(1);
-        expect(concluidas[0].coluna!.nome).toBe("Revisando");
-        expect(concluidas[0].dataConclusao).toEqual(HOJE);
+        expect(naColuna).toHaveLength(11);
+        expect(naColuna[naColuna.length - 1].codigo).toBe(alvo.codigo);
     });
 
     test("excluir coluna com tarefa move para o destino; coluna nova entra na ordem", async () => {
@@ -299,19 +307,13 @@ descrever("colunas do quadro contra PostgreSQL", () => {
         const tarefa = await novaTarefa(projeto, r);
         const repo = factory.criarTarefaRepository();
         const velha = (await repo.buscarPorCodigo(tarefa.codigo))!;
-        // Antes da gravação, o quadro troca o papel de "Revisando" (meio) para concluída.
-        await gravar(projeto, [
-            entrada(a),
-            entrada(f),
-            { ...entrada(c), papel: "meio" },
-            entrada(n),
-            { ...entrada(r), papel: "concluida" },
-        ]);
+        // Antes da gravação, o quadro troca o papel de "Revisando" (meio) para entrada (as fixas não trocam: 32a).
+        await gravar(projeto, [{ ...entrada(a), papel: "meio" }, entrada(f), { ...entrada(r), papel: "entrada" }, entrada(n), entrada(c)]);
         await expect(repo.editar(velha.naColuna(r, HOJE, pessoa).comStatus(StatusTarefa.ANDAMENTO, null, null))).rejects.toMatchObject({
             codigo: "QUADRO_MUDOU",
         });
         const lida = (await repo.buscarPorCodigo(tarefa.codigo))!;
-        expect(lida.status).toBe(StatusTarefa.CONCLUIDA);
+        expect(lida.status).toBe(StatusTarefa.PENDENTE);
         expect(lida.coluna!.codigo).toBe(r.codigo);
         expect(await incoerencias()).toBe(0);
     });
@@ -319,13 +321,7 @@ descrever("colunas do quadro contra PostgreSQL", () => {
     test("tarefa nova na coluna que mudou de papel: criar dá 409 QUADRO_MUDOU", async () => {
         const projeto = await novoProjeto();
         const [a, f, r, n, c] = projeto.colunas;
-        await gravar(projeto, [
-            entrada(a),
-            entrada(f),
-            { ...entrada(c), papel: "meio" },
-            entrada(n),
-            { ...entrada(r), papel: "concluida" },
-        ]);
+        await gravar(projeto, [{ ...entrada(a), papel: "meio" }, entrada(f), { ...entrada(r), papel: "entrada" }, entrada(n), entrada(c)]);
         const antes = (await pool.query("SELECT count(*)::int AS n FROM tarefas WHERE projeto_codigo = $1", [projeto.codigo])).rows[0].n;
         await expect(
             factory
