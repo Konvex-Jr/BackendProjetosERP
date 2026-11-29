@@ -73,6 +73,11 @@ export const MENSAGENS_DE_ERRO = {
         DUPLICADA: "Já existe uma classe com esse nome.",
     },
 
+    SENIORIDADE: {
+        EM_USO: (n: number) =>
+            `Esta senioridade está em uso por ${n} ${n === 1 ? "pessoa" : "pessoas"}. Troque a senioridade delas em Pessoas antes de excluir.`,
+    },
+
     PRECIFICACAO: {
         REGRA_INVALIDA: (campo: string, minimo: number, maximo: number, inteiro: boolean) =>
             `A regra "${campo}" deve ser um número ${inteiro ? "inteiro " : ""}de ${minimo} a ${maximo}.`,

@@ -44,6 +44,10 @@ export default class SenioridadeRepositoryDatabase implements SenioridadeReposit
         return this.paraEntidade(linhas[0]);
     }
 
+    async excluir(codigo: string): Promise<void> {
+        await this.conexao.consultar("DELETE FROM senioridades WHERE codigo = $1", [codigo]);
+    }
+
     private paraEntidade(linha: any): SenioridadeUsuario {
         return new SenioridadeUsuario(linha.codigo, linha.nome, Number(linha.valor_hora), Number(linha.ordem ?? 0));
     }

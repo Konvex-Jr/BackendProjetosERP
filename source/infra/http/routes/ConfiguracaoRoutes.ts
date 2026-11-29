@@ -99,5 +99,10 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
             exigirPermissao(body.user, Permissao.CONFIG_ESTRUTURA, SO_DIRETOR);
             return new SalvarSenioridade(f).execute({ codigo: params.codigo, nome: body.nome, ordem: lerInteiro(body.ordem, "ordem") });
         });
+        this.http.route("delete", "/senioridades/:codigo", true, async (params: any, body: any) => {
+            exigirPermissao(body.user, Permissao.CONFIG_ESTRUTURA, SO_DIRETOR);
+            await new SalvarSenioridade(f).excluir(params.codigo);
+            return { ok: true };
+        });
     }
 }
