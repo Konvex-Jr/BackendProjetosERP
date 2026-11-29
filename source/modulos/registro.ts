@@ -181,13 +181,7 @@ export const MODULOS: Modulo[] = [
         chave: "config",
         nome: "Configurações",
         rotas: [ConfiguracaoRoutes],
-        permissoes: [
-            Permissao.CONFIGURACOES_VER,
-            Permissao.CONFIG_ESTRUTURA,
-            Permissao.CONFIG_DIFICULDADE,
-            Permissao.CONFIG_PRECIFICACAO,
-            Permissao.PERMISSOES_GERIR,
-        ],
+        permissoes: [Permissao.CONFIGURACOES_VER, Permissao.CONFIG_ESTRUTURA, Permissao.CONFIG_PRECIFICACAO, Permissao.PERMISSOES_GERIR],
         menu: [
             {
                 chave: "configuracoes",

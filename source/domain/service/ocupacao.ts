@@ -1,24 +1,29 @@
-import DificuldadeTarefa from "../enum/DificuldadeTarefa";
-import { TETO_SEM_CARGO } from "../entity/Cargo";
+import StatusTarefa from "../enum/StatusTarefa";
 
 const DIA = 24 * 60 * 60 * 1000;
 
-export interface TarefaParaOcupacao {
+/** Forma mínima da tarefa para a contagem (sessão 32b): sem dificuldade, sem teto, sem horas. */
+export interface TarefaParaContagem {
     codigo: string;
     dataInicio: Date;
     dataFim: Date;
-    concluida: boolean;
+    status: StatusTarefa;
     projetoAtivo: boolean;
-    dificuldade: DificuldadeTarefa | null;
     responsaveis: string[];
 }
 
-export interface OcupacaoPessoa {
+export interface ContagemPessoa {
     codigoUsuario: string;
-    horas: number;
-    teto: number;
-    percentual: number;
-    tarefas: Array<{ codigo: string; horas: number }>;
+    /** Responsável, não concluída nem em análise, projeto ativo, intervalo início–prazo cruza o período. */
+    abertas: number;
+    /** Das abertas, as com prazo dentro do período. */
+    vencem: number;
+    /** Não concluídas nem em análise, projeto ativo, prazo antes de hoje (independe do período). */
+    atrasadas: number;
+    /** Em análise (entregue, esperando o aceite; independe do período). */
+    emAnalise: number;
+    /** Projetos ativos (não gerais) em cuja equipe atual a pessoa está. */
+    projetos: number;
 }
 
 /**
@@ -36,81 +41,44 @@ export function segundaDaSemana(dia: Date): Date {
     return new Date(d.getTime() - deslocamento * DIA);
 }
 
-/** Dias úteis da semana (segunda) a partir de hoje, contando hoje; ao menos 1 (fim de semana conta como 1 dia). */
-function diasRestantesDaSemana(hoje: Date): number {
-    const diaSemana = hoje.getUTCDay();
-    if (diaSemana === 0 || diaSemana === 6) return 1;
-    return 6 - diaSemana;
+/** Em que grupos a tarefa entra para a pessoa no período `[de, ate]` (dias, inclusive). */
+export function tarefasDaContagem(t: TarefaParaContagem, codigoUsuario: string, de: Date, ate: Date, hoje: Date) {
+    const nada = { aberta: false, vence: false, atrasada: false, emAnalise: false };
+    if (!t.responsaveis.includes(codigoUsuario) || !t.projetoAtivo || t.status === StatusTarefa.CONCLUIDA) return nada;
+    if (t.status === StatusTarefa.ANALISE) return { ...nada, emAnalise: true };
+    const inicio = noDia(t.dataInicio).getTime();
+    const fim = noDia(t.dataFim).getTime();
+    const deMs = noDia(de).getTime();
+    const ateMs = noDia(ate).getTime();
+    const aberta = inicio <= ateMs && fim >= deMs;
+    return { aberta, vence: aberta && fim >= deMs && fim <= ateMs, atrasada: fim < noDia(hoje).getTime(), emAnalise: false };
 }
 
-/**
- * Dias úteis da tarefa que caem na semana que começa em `segunda` (desde 25/11 a dificuldade é % do dia, então a
- * ocupação conta dias, não um total de horas). Atrasada: os dias úteis que restam na semana atual. Tarefa só no
- * fim de semana: 1 dia, na semana da sexta anterior.
- */
-export function diasNaSemana(t: TarefaParaOcupacao, segundaInformada: Date, hojeInformado: Date): number {
-    if (t.concluida || !t.projetoAtivo || t.dificuldade === null) return 0;
-    const hoje = noDia(hojeInformado);
-    const segunda = segundaDaSemana(segundaInformada);
-    const dataInicio = noDia(t.dataInicio);
-    const dataFim = noDia(t.dataFim);
-    const semanaDeHoje = segundaDaSemana(hoje).getTime();
-    if (dataFim.getTime() < hoje.getTime()) {
-        return segunda.getTime() === semanaDeHoje ? diasRestantesDaSemana(hoje) : 0;
-    }
-    const inicio = segunda.getTime();
-    const fim = inicio + 4 * DIA;
-    let uteis = 0;
-    let dentro = 0;
-    for (let ms = dataInicio.getTime(); ms <= dataFim.getTime(); ms += DIA) {
-        const diaSemana = new Date(ms).getUTCDay();
-        if (diaSemana < 1 || diaSemana > 5) continue;
-        uteis++;
-        if (ms >= inicio && ms <= fim) dentro++;
-    }
-    if (uteis === 0) {
-        const diaInicio = dataInicio.getUTCDay();
-        const sexta = dataInicio.getTime() - (diaInicio === 0 ? 2 : diaInicio === 6 ? 1 : 0) * DIA;
-        return segundaDaSemana(new Date(sexta)).getTime() === segunda.getTime() ? 1 : 0;
-    }
-    return dentro;
-}
-
-const arredondar = (n: number) => Math.round(n * 10) / 10;
-
-/**
- * Ocupação de cada pessoa na semana. Cada nível de dificuldade é uma parte do dia da pessoa (`percentuais`, ex.:
- * Difícil = 100%); o dia vale o teto semanal ÷ 5. Horas de uma tarefa na semana = dias × % do nível × teto ÷ 5,
- * para cada responsável (cada um com o próprio teto).
- */
-export function calcularOcupacao(
-    tarefas: TarefaParaOcupacao[],
-    percentuais: Record<DificuldadeTarefa, number>,
-    tetos: Map<string, number>,
+/** Contagens de cada pessoa no período (spec 32b, seção 7.2). `projetosPorPessoa` já vem contado. */
+export function contarOcupacao(
+    tarefas: TarefaParaContagem[],
+    projetosPorPessoa: Map<string, number>,
     codigosUsuarios: string[],
-    segunda: Date,
+    de: Date,
+    ate: Date,
     hoje: Date,
-): OcupacaoPessoa[] {
-    const porPessoa = new Map<string, Array<{ codigo: string; horas: number }>>();
-    for (const c of codigosUsuarios) porPessoa.set(c, []);
-    const tetoDe = (c: string) => tetos.get(c) ?? TETO_SEM_CARGO;
-    for (const t of tarefas) {
-        if (t.dificuldade === null) continue;
-        const dias = diasNaSemana(t, segunda, hoje);
-        if (dias <= 0) continue;
-        const parteDoDia = percentuais[t.dificuldade] / 100;
-        for (const r of t.responsaveis) porPessoa.get(r)?.push({ codigo: t.codigo, horas: (dias * parteDoDia * tetoDe(r)) / 5 });
-    }
+): ContagemPessoa[] {
     return codigosUsuarios.map((codigoUsuario) => {
-        const itens = porPessoa.get(codigoUsuario) ?? [];
-        const soma = itens.reduce((s, i) => s + i.horas, 0);
-        const teto = tetoDe(codigoUsuario);
-        return {
+        const c: ContagemPessoa = {
             codigoUsuario,
-            horas: arredondar(soma),
-            teto,
-            percentual: Math.round((soma / teto) * 100),
-            tarefas: itens.map((i) => ({ codigo: i.codigo, horas: arredondar(i.horas) })),
+            abertas: 0,
+            vencem: 0,
+            atrasadas: 0,
+            emAnalise: 0,
+            projetos: projetosPorPessoa.get(codigoUsuario) ?? 0,
         };
+        for (const t of tarefas) {
+            const g = tarefasDaContagem(t, codigoUsuario, de, ate, hoje);
+            if (g.aberta) c.abertas++;
+            if (g.vence) c.vencem++;
+            if (g.atrasada) c.atrasadas++;
+            if (g.emAnalise) c.emAnalise++;
+        }
+        return c;
     });
 }

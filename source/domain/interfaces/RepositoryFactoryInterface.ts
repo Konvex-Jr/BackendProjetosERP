@@ -3,7 +3,6 @@ import AvisoRepositoryInterface from "./AvisoRepositoryInterface";
 import ReuniaoRepositoryInterface from "./ReuniaoRepositoryInterface";
 import LinkSenhaRepositoryInterface from "./LinkSenhaRepositoryInterface";
 import EnvioEmailInterface from "./EnvioEmailInterface";
-import HorasDificuldadeRepositoryInterface from "./HorasDificuldadeRepositoryInterface";
 import RegrasPrecificacaoRepositoryInterface from "./RegrasPrecificacaoRepositoryInterface";
 import UsuarioRepositoryInterface from "./UsuarioRepositoryInterface";
 import SenioridadeRepositoryInterface from "./SenioridadeRepositoryInterface";
@@ -46,7 +45,6 @@ export default interface RepositoryFactoryInterface {
     criarCargoRepository(): CargoRepositoryInterface;
     criarPermissoesRepository(): PermissoesRepositoryInterface;
     criarPeriodoAreaRepository(): PeriodoAreaRepositoryInterface;
-    criarHorasDificuldadeRepository(): HorasDificuldadeRepositoryInterface;
     criarRegrasPrecificacaoRepository(): RegrasPrecificacaoRepositoryInterface;
     criarRefreshTokenRepository(): RefreshTokenRepositoryInterface;
     criarLinkSenhaRepository(): LinkSenhaRepositoryInterface;

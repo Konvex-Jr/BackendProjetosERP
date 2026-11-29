@@ -14,7 +14,7 @@ const pessoa = (codigo: string, papel: "presidente" | "diretor" | "gerente"): Us
 const presidente = pessoa("pres", "presidente");
 const diretor = pessoa("dir", "diretor");
 const gerente = pessoa("ger", "gerente");
-const cargo = (posicao: number, nome = `Cargo ${posicao}`) => new Cargo(nome, true, `c-${nome}`, false, 10, posicao, PADRAO_MEMBRO);
+const cargo = (posicao: number, nome = `Cargo ${posicao}`) => new Cargo(nome, true, `c-${nome}`, false, posicao, PADRAO_MEMBRO);
 
 describe("hierarquia (sessão 31a)", () => {
     describe("exigirAlterarCargo", () => {

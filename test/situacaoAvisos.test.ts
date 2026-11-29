@@ -27,11 +27,8 @@ function capacitacao(codigo: string, data: string, inscritos: string[]): Capacit
     } as unknown as Capacitacao;
 }
 
-const calcular = (
-    tarefas: Tarefa[],
-    capacitacoes: Capacitacao[] = [],
-    ocupacao: { codigoUsuario: string; nome: string; percentual: number }[] | null = null,
-) => calcularSituacao({ codigoUsuario: "u1", hoje: HOJE, tarefas, capacitacoes, ocupacao });
+const calcular = (tarefas: Tarefa[], capacitacoes: Capacitacao[] = []) =>
+    calcularSituacao({ codigoUsuario: "u1", hoje: HOJE, tarefas, capacitacoes });
 
 describe("calcularSituacao", () => {
     it("separa atrasadas, a vencer (hoje e amanhã) e ignora depois", () => {
@@ -78,30 +75,11 @@ describe("calcularSituacao", () => {
         ]);
     });
 
-    it("sobrecarga só para gestão e só acima de 100%, do maior para o menor", () => {
-        const o = [
-            { codigoUsuario: "x", nome: "X", percentual: 100 },
-            { codigoUsuario: "y", nome: "Y", percentual: 130 },
-            { codigoUsuario: "z", nome: "Z", percentual: 150 },
-        ];
-        expect(calcular([], [], null)).toEqual([]);
-        expect(calcular([], [], o)).toEqual([
-            {
-                tipo: "sobrecarga",
-                pessoas: [
-                    { codigoUsuario: "z", nome: "Z", percentual: 150 },
-                    { codigoUsuario: "y", nome: "Y", percentual: 130 },
-                ],
-            },
-        ]);
-    });
-
-    it("ordem: atrasadas, a vencer, capacitações, sobrecarga", () => {
+    it("ordem: atrasadas, a vencer, capacitações", () => {
         const r = calcular(
             [tarefa("a", "2026-11-10T00:00:00Z"), tarefa("b", "2026-11-18T00:00:00Z")],
             [capacitacao("c", "2026-11-18T00:00:00Z", ["u1"])],
-            [{ codigoUsuario: "y", nome: "Y", percentual: 130 }],
         );
-        expect(r.map((i) => i.tipo)).toEqual(["tarefas_atrasadas", "tarefas_a_vencer", "capacitacao_proxima", "sobrecarga"]);
+        expect(r.map((i) => i.tipo)).toEqual(["tarefas_atrasadas", "tarefas_a_vencer", "capacitacao_proxima"]);
     });
 });

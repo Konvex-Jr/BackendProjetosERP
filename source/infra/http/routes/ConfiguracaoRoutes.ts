@@ -4,7 +4,6 @@ import ModelRoutes from "./ModelRoutes";
 import SalvarArea from "../../../useCases/config/SalvarArea";
 import GerirPermissoes from "../../../useCases/config/GerirPermissoes";
 import SalvarCargo from "../../../useCases/config/SalvarCargo";
-import SalvarHorasDificuldade from "../../../useCases/config/SalvarHorasDificuldade";
 import SalvarRegrasPrecificacao from "../../../useCases/config/SalvarRegrasPrecificacao";
 import SalvarSenioridade from "../../../useCases/config/SalvarSenioridade";
 import SalvarClasseProjeto from "../../../useCases/config/SalvarClasseProjeto";
@@ -51,7 +50,6 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
                 nome: body.nome,
                 ativo: body.ativo,
                 lideraArea: lerBooleano(body.lideraArea, "lideraArea"),
-                tetoSemanalHoras: lerInteiro(body.tetoSemanalHoras, "tetoSemanalHoras"),
                 posicao: lerInteiro(body.posicao, "posicao"),
                 quem,
             });
@@ -63,7 +61,6 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
                 nome: body.nome,
                 ativo: body.ativo,
                 lideraArea: lerBooleano(body.lideraArea, "lideraArea"),
-                tetoSemanalHoras: lerInteiro(body.tetoSemanalHoras, "tetoSemanalHoras"),
                 posicao: lerInteiro(body.posicao, "posicao"),
                 quem,
             });
@@ -74,12 +71,6 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
         this.http.route("put", "/permissoes/:chave", true, async (params: any, body: any) =>
             new GerirPermissoes(f).salvarColuna(body.user, params.chave, body.permissoes),
         );
-
-        this.http.route("get", "/config/horas-dificuldade", true, async () => f.criarHorasDificuldadeRepository().listar());
-        this.http.route("put", "/config/horas-dificuldade", true, async (_p: any, body: any) => {
-            const { user, ...horas } = body;
-            return new SalvarHorasDificuldade(f).execute({ horas, quem: user });
-        });
 
         this.http.route("get", "/config/precificacao", true, async (_p: any, body: any) =>
             new SalvarRegrasPrecificacao(f).obter(body.user),

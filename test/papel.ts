@@ -88,7 +88,7 @@ export async function darCargo(factory: RepositoryFactoryInterface, usuario: Usu
     const cargos = factory.criarCargoRepository();
     const cargo =
         (await cargos.listar()).find((c) => c.nome === NOMES_CARGO[papel]) ??
-        (await cargos.criar(new Cargo(NOMES_CARGO[papel], true, undefined, false, 10, POSICOES[papel], PERMISSOES[papel])));
+        (await cargos.criar(new Cargo(NOMES_CARGO[papel], true, undefined, false, POSICOES[papel], PERMISSOES[papel])));
     const areas = factory.criarAreaRepository();
     const area = (await areas.listar()).find((a) => a.nome === "Área de teste") ?? (await areas.criar(new Area("Área de teste")));
     await factory

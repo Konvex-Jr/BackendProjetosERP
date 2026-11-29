@@ -73,10 +73,6 @@ export const MENSAGENS_DE_ERRO = {
         DUPLICADA: "Já existe uma classe com esse nome.",
     },
 
-    HORAS_DIFICULDADE: {
-        INVALIDAS: (nivel: string) => `A % do dia do nível "${nivel}" deve ser um número inteiro de 5 a 100.`,
-    },
-
     PRECIFICACAO: {
         REGRA_INVALIDA: (campo: string, minimo: number, maximo: number, inteiro: boolean) =>
             `A regra "${campo}" deve ser um número ${inteiro ? "inteiro " : ""}de ${minimo} a ${maximo}.`,
@@ -101,7 +97,6 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     CARGO: {
-        TETO_INVALIDO: "O teto semanal do cargo (tetoSemanalHoras) deve ser um número inteiro de 1 a 40 horas.",
         COM_OCUPANTES: "Este cargo tem pessoas num período aberto: encerre ou troque os períodos antes de desativá-lo.",
         POSICAO_INVALIDA: "A posição do cargo (posicao) deve ser um número inteiro a partir de 1 (1 = presidente).",
         PERMISSOES_INVALIDAS: "As permissões (permissoes) devem ser uma lista.",
@@ -139,7 +134,6 @@ export const MENSAGENS_DE_ERRO = {
         COLUNA_OBRIGATORIA: "Informe a coluna de destino (campo codigoColuna).",
         ANTES_DE_INVALIDO: "O campo antesDe deve ser o código de uma tarefa ou nulo.",
         PROJETO_OBRIGATORIO: "Escolha o projeto da tarefa.",
-        DIFICULDADE_INVALIDA: "Dificuldade inválida. Use rapida, facil, media ou dificil.",
         SEM_PERMISSAO_EDITAR: "Só o líder, a gestão ou quem criou a tarefa podem fazer isso.",
         TAREFA_NAO_CONCLUIDA: "Só tarefas concluídas têm data de conclusão para corrigir.",
         DATA_CONCLUSAO_FUTURA: "A data de conclusão (dataConclusao) não pode ser no futuro.",
@@ -181,7 +175,10 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     OCUPACAO: {
-        SEMANA_INVALIDA: "A semana (semana) deve ser uma data no formato AAAA-MM-DD.",
+        PERIODO_INVALIDO: (campo: "de" | "ate" | "periodo") =>
+            campo === "periodo"
+                ? "O fim do período (ate) não pode ser antes do início (de)."
+                : `A data (${campo}) deve existir e estar no formato AAAA-MM-DD.`,
     },
 
     COLUNA: {

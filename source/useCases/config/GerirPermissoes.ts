@@ -68,9 +68,7 @@ export default class GerirPermissoes {
         if (!cargo) throw new ErroNaoEncontrado(MENSAGENS_DE_ERRO.PERMISSOES.COLUNA_NAO_ENCONTRADA);
         exigirAlterarCargo(quem, cargo);
         exigirConceder(quem, cargo.permissoes, lista);
-        const salvo = await repo.editar(
-            new Cargo(cargo.nome, cargo.ativo, cargo.codigo, cargo.lideraArea, cargo.tetoSemanalHoras, cargo.posicao, lista),
-        );
+        const salvo = await repo.editar(new Cargo(cargo.nome, cargo.ativo, cargo.codigo, cargo.lideraArea, cargo.posicao, lista));
         return { chave, nome: salvo.nome, posicao: salvo.posicao, permissoes: [...salvo.permissoes], podeAlterar: true };
     }
 }

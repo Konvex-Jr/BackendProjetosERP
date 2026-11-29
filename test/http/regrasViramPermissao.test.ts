@@ -57,7 +57,7 @@ describe("Regras fixas que viraram permissão (31a)", () => {
             .criarUsuarioRepository()
             .criar(new Usuario("Dora", "dora@konvex.com.br", true, "x", ctx.senioridade, "usr-dora"));
         const area = await ctx.factory.criarAreaRepository().criar(new Area("Presidência"));
-        const presidente = await ctx.factory.criarCargoRepository().criar(new Cargo("Presidente", true, "c-pres", true, 20, 1, []));
+        const presidente = await ctx.factory.criarCargoRepository().criar(new Cargo("Presidente", true, "c-pres", true, 1, []));
         await ctx.factory.criarPeriodoAreaRepository().criar(new PeriodoArea(diretor!.codigo, area, presidente, dataInicio, null, null));
         const corpo = (codigoLider: string) => ({
             nome: "Novo",
@@ -86,7 +86,7 @@ describe("Regras fixas que viraram permissão (31a)", () => {
     it("Capacitações: chamada com capacitacoes.presenca; criar só com capacitacoes.gerir; sem capacitacoes.ver, 403 e fora do menu", async () => {
         const area = await ctx.factory.criarAreaRepository().criar(new Area("Gente"));
         const soChamada = PADRAO_GERENTE.filter((p) => p !== Permissao.CAPACITACOES_GERIR);
-        const cargo = await ctx.factory.criarCargoRepository().criar(new Cargo("Assessor de gente", true, "c-ag", false, 10, 4, soChamada));
+        const cargo = await ctx.factory.criarCargoRepository().criar(new Cargo("Assessor de gente", true, "c-ag", false, 4, soChamada));
         await ctx.factory.criarPeriodoAreaRepository().criar(new PeriodoArea(membro.codigo, area, cargo, dataInicio, null, null));
         const chamada = await chamar("put", `/capacitacoes/${ctx.capacitacao.codigo}/presencas`, membro, { presentes: [] });
         expect(chamada.status).not.toBe(403);

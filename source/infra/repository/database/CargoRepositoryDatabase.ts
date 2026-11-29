@@ -5,7 +5,7 @@ import { violacaoDeUnicidade } from "../../database/conversoes";
 import { ErroConflito } from "../../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 
-const SELECT = `SELECT c.codigo, c.nome, c.ativo, c.lidera_area, c.teto_semanal_horas, c.posicao,
+const SELECT = `SELECT c.codigo, c.nome, c.ativo, c.lidera_area, c.posicao,
     ARRAY(SELECT cp.permissao FROM cargo_permissoes cp WHERE cp.cargo_codigo = c.codigo ORDER BY cp.permissao) AS permissoes
     FROM cargos c`;
 
@@ -24,11 +24,13 @@ export default class CargoRepositoryDatabase implements CargoRepositoryInterface
 
     async criar(cargo: Cargo): Promise<Cargo> {
         await this.conexao.transacao(async (conexao) => {
-            await this.executar(
-                conexao,
-                "INSERT INTO cargos (codigo, nome, ativo, lidera_area, teto_semanal_horas, posicao) VALUES ($1, $2, $3, $4, $5, $6)",
-                [cargo.codigo, cargo.nome, cargo.ativo, cargo.lideraArea, cargo.tetoSemanalHoras, cargo.posicao],
-            );
+            await this.executar(conexao, "INSERT INTO cargos (codigo, nome, ativo, lidera_area, posicao) VALUES ($1, $2, $3, $4, $5)", [
+                cargo.codigo,
+                cargo.nome,
+                cargo.ativo,
+                cargo.lideraArea,
+                cargo.posicao,
+            ]);
             await gravarPermissoes(conexao, cargo);
         });
         return cargo;
@@ -38,8 +40,8 @@ export default class CargoRepositoryDatabase implements CargoRepositoryInterface
         await this.conexao.transacao(async (conexao) => {
             const linhas = await this.executar(
                 conexao,
-                "UPDATE cargos SET nome = $2, ativo = $3, lidera_area = $4, teto_semanal_horas = $5, posicao = $6 WHERE codigo = $1 RETURNING codigo",
-                [cargo.codigo, cargo.nome, cargo.ativo, cargo.lideraArea, cargo.tetoSemanalHoras, cargo.posicao],
+                "UPDATE cargos SET nome = $2, ativo = $3, lidera_area = $4, posicao = $5 WHERE codigo = $1 RETURNING codigo",
+                [cargo.codigo, cargo.nome, cargo.ativo, cargo.lideraArea, cargo.posicao],
             );
             if (linhas.length === 0) throw new ErroNaoEncontrado("Cargo não encontrado.");
             await gravarPermissoes(conexao, cargo);
@@ -61,15 +63,7 @@ export default class CargoRepositoryDatabase implements CargoRepositoryInterface
 }
 
 function paraEntidade(linha: any): Cargo {
-    return new Cargo(
-        linha.nome,
-        linha.ativo,
-        linha.codigo,
-        linha.lidera_area,
-        linha.teto_semanal_horas,
-        linha.posicao,
-        linha.permissoes ?? [],
-    );
+    return new Cargo(linha.nome, linha.ativo, linha.codigo, linha.lidera_area, linha.posicao, linha.permissoes ?? []);
 }
 
 /** Regrava a lista do cargo (a do presidente é sempre todas, então também vai inteira). */

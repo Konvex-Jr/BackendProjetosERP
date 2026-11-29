@@ -2,7 +2,6 @@ import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
 import ReuniaoRepositoryMemory from "./memory/ReuniaoRepositoryMemory";
 import EnvioEmailMemoria from "../email/EnvioEmailMemoria";
-import HorasDificuldadeRepositoryMemory from "./memory/HorasDificuldadeRepositoryMemory";
 import RegrasPrecificacaoRepositoryMemory from "./memory/RegrasPrecificacaoRepositoryMemory";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
@@ -87,7 +86,6 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly areaRepository = new AreaRepositoryMemory();
     private readonly cargoRepository = new CargoRepositoryMemory();
     private readonly permissoesRepository = new PermissoesRepositoryMemory();
-    private readonly horasDificuldadeRepository = new HorasDificuldadeRepositoryMemory();
     private readonly classeProjetoRepository = new ClasseProjetoRepositoryMemory();
     private readonly regrasPrecificacaoRepository = new RegrasPrecificacaoRepositoryMemory();
     private readonly periodoAreaRepository = new PeriodoAreaRepositoryMemory();
@@ -142,10 +140,6 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarPermissoesRepository() {
         return this.permissoesRepository;
-    }
-
-    criarHorasDificuldadeRepository() {
-        return this.horasDificuldadeRepository;
     }
 
     criarClasseProjetoRepository() {

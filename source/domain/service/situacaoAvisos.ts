@@ -13,18 +13,10 @@ export interface TarefaDoAviso {
     projeto: { codigo: string; nome: string };
 }
 
-/** Forma mínima do resumo de ocupação (igual a `OcupacaoResumo`), para o domínio não depender dos casos de uso. */
-export interface OcupacaoDaPessoa {
-    codigoUsuario: string;
-    nome: string;
-    percentual: number;
-}
-
 export type ItemSituacao =
     | { tipo: "tarefas_atrasadas"; tarefas: TarefaDoAviso[] }
     | { tipo: "tarefas_a_vencer"; tarefas: TarefaDoAviso[] }
-    | { tipo: "capacitacao_proxima"; capacitacao: { codigo: string; titulo: string; data: string; hora: string } }
-    | { tipo: "sobrecarga"; pessoas: { codigoUsuario: string; nome: string; percentual: number }[] };
+    | { tipo: "capacitacao_proxima"; capacitacao: { codigo: string; titulo: string; data: string; hora: string } };
 
 const iso = (d: Date) => noDia(d).toISOString().slice(0, 10);
 
@@ -32,14 +24,8 @@ export function tarefaDoAviso(t: Tarefa): TarefaDoAviso {
     return { codigo: t.codigo, titulo: t.titulo, dataFim: iso(t.dataFim), projeto: { codigo: t.projeto.codigo, nome: t.projeto.nome } };
 }
 
-/** Situação da pessoa na leitura: atrasadas, a vencer (hoje e amanhã), capacitações (hoje e amanhã) e, para a gestão, sobrecarga. */
-export function calcularSituacao(e: {
-    codigoUsuario: string;
-    hoje: Date;
-    tarefas: Tarefa[];
-    capacitacoes: Capacitacao[];
-    ocupacao: OcupacaoDaPessoa[] | null;
-}): ItemSituacao[] {
+/** Situação da pessoa na leitura: atrasadas, a vencer (hoje e amanhã) e capacitações (hoje e amanhã). A sobrecarga saiu na 32b (volta na 32c). */
+export function calcularSituacao(e: { codigoUsuario: string; hoje: Date; tarefas: Tarefa[]; capacitacoes: Capacitacao[] }): ItemSituacao[] {
     const hojeDia = noDia(e.hoje).getTime();
     const amanha = hojeDia + DIA;
     const minhas = e.tarefas.filter(
@@ -63,13 +49,6 @@ export function calcularSituacao(e: {
         const dia = noDia(c.data).getTime();
         if (dia < hojeDia || dia > amanha || !c.inscricaoDe(e.codigoUsuario)) continue;
         itens.push({ tipo: "capacitacao_proxima", capacitacao: { codigo: c.codigo, titulo: c.titulo, data: iso(c.data), hora: c.hora } });
-    }
-    const sobrecarregadas = (e.ocupacao ?? []).filter((o) => o.percentual > 100).sort((a, b) => b.percentual - a.percentual);
-    if (sobrecarregadas.length) {
-        itens.push({
-            tipo: "sobrecarga",
-            pessoas: sobrecarregadas.map((o) => ({ codigoUsuario: o.codigoUsuario, nome: o.nome, percentual: o.percentual })),
-        });
     }
     return itens;
 }

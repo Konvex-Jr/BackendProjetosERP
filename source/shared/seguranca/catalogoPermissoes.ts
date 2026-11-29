@@ -32,7 +32,6 @@ export const Permissao = {
     AREAS_LIDERAR_TODAS: "areas.liderarTodas",
     CONFIGURACOES_VER: "configuracoes.ver",
     CONFIG_ESTRUTURA: "config.estrutura",
-    CONFIG_DIFICULDADE: "config.dificuldade",
     CONFIG_PRECIFICACAO: "config.precificacao",
     PERMISSOES_GERIR: "permissoes.gerir",
 } as const;
@@ -152,7 +151,7 @@ export const CATALOGO: readonly InfoPermissao[] = [
         chave: Permissao.GESTAO_VISOES,
         grupo: "Gestão",
         rotulo: "Visões da gestão",
-        descricao: "Alocação, Campinho, ocupação de todos, aviso de sobrecarga e passagens antigas no perfil.",
+        descricao: "Alocação, Campinho, ocupação de todos e passagens antigas no perfil.",
     },
     {
         chave: Permissao.AREAS_LIDERAR_TODAS,
@@ -166,12 +165,6 @@ export const CATALOGO: readonly InfoPermissao[] = [
         grupo: "Configurações",
         rotulo: "Áreas, cargos e senioridades",
         descricao: "Cria e edita áreas, cargos (abaixo do seu), senioridades e o projeto geral.",
-    },
-    {
-        chave: Permissao.CONFIG_DIFICULDADE,
-        grupo: "Configurações",
-        rotulo: "Dificuldade",
-        descricao: "Muda a % do dia de cada dificuldade.",
     },
     {
         chave: Permissao.CONFIG_PRECIFICACAO,
@@ -205,7 +198,6 @@ const SO_DIRETORIA: readonly Permissao[] = [
     P.AREAS_LIDERAR_TODAS,
     P.CONFIGURACOES_VER,
     P.CONFIG_ESTRUTURA,
-    P.CONFIG_DIFICULDADE,
     P.CONFIG_PRECIFICACAO,
     P.PERMISSOES_GERIR,
 ];

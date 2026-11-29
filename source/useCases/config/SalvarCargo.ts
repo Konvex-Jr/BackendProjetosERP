@@ -22,7 +22,6 @@ export default class SalvarCargo {
         nome: string;
         ativo?: boolean;
         lideraArea?: boolean;
-        tetoSemanalHoras?: number;
         posicao?: number;
         quem: UsuarioAutenticado;
     }): Promise<Cargo> {
@@ -45,15 +44,7 @@ export default class SalvarCargo {
         }
 
         const permissoes = atual ? atual.permissoes : PADRAO_MEMBRO.filter((p) => (input.quem.permissoes ?? []).includes(p));
-        const cargo = new Cargo(
-            input.nome,
-            ativo,
-            atual?.codigo,
-            input.lideraArea ?? atual?.lideraArea ?? false,
-            input.tetoSemanalHoras ?? atual?.tetoSemanalHoras,
-            posicao,
-            permissoes,
-        );
+        const cargo = new Cargo(input.nome, ativo, atual?.codigo, input.lideraArea ?? atual?.lideraArea ?? false, posicao, permissoes);
         return atual ? repo.editar(cargo) : repo.criar(cargo);
     }
 

@@ -12,10 +12,10 @@ import { efetivasDoPapel } from "./papel";
 async function contexto() {
     const f = new MemoryRepositoryFactory();
     const cargos = f.criarCargoRepository();
-    const presidente = await cargos.criar(new Cargo("Presidente", true, "c-pres", true, 20, 1, []));
-    const diretorCargo = await cargos.criar(new Cargo("Diretor de projetos", true, "c-dir", true, 20, 2, PADRAO_DIRETOR));
-    const gerenteCargo = await cargos.criar(new Cargo("Gerente de projetos", true, "c-ger", false, 20, 3, PADRAO_GERENTE));
-    const assessor = await cargos.criar(new Cargo("Assessor", true, "c-ass", false, 10, 4, PADRAO_MEMBRO));
+    const presidente = await cargos.criar(new Cargo("Presidente", true, "c-pres", true, 1, []));
+    const diretorCargo = await cargos.criar(new Cargo("Diretor de projetos", true, "c-dir", true, 2, PADRAO_DIRETOR));
+    const gerenteCargo = await cargos.criar(new Cargo("Gerente de projetos", true, "c-ger", false, 3, PADRAO_GERENTE));
+    const assessor = await cargos.criar(new Cargo("Assessor", true, "c-ass", false, 4, PADRAO_MEMBRO));
     const diretor = { codigo: "dir", ...efetivasDoPapel("diretor") };
     return { f, gerir: new GerirPermissoes(f), presidente, diretorCargo, gerenteCargo, assessor, diretor };
 }
@@ -88,9 +88,7 @@ describe("SalvarCargo com hierarquia (sessão 31a)", () => {
         const { f, diretor } = await contexto();
         const salvar = new SalvarCargo(f);
         await expect(salvar.execute({ codigo: "c-dir", nome: "Diretor X", quem: diretor })).rejects.toMatchObject({ codigoHttp: 403 });
-        expect((await salvar.execute({ codigo: "c-ger", nome: "Gerente de projetos", tetoSemanalHoras: 20, quem: diretor })).posicao).toBe(
-            3,
-        );
+        expect((await salvar.execute({ codigo: "c-ger", nome: "Gerente de projetos", quem: diretor })).posicao).toBe(3);
         await expect(salvar.execute({ codigo: "c-ger", nome: "Gerente de projetos", posicao: 2, quem: diretor })).rejects.toMatchObject({
             codigoHttp: 403,
         });

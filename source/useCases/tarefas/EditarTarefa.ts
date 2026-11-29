@@ -80,7 +80,6 @@ export default class EditarTarefa {
             concluida ? (atual.dataConclusao ? atual.concluidaPor : (input.quem ?? null)) : null,
             atual.criadaPor,
             coluna,
-            input.dificuldade === undefined ? atual.dificuldade : input.dificuldade,
         );
         editada.exigirConclusaoCoerente();
         // Corrigir a data só vale para quem pode mudar a situação, se a tarefa já era concluída, segue concluída

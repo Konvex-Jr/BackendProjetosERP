@@ -9,7 +9,7 @@ import { dataParaSql, dataParaSqlOuNulo } from "../../database/conversoes";
 const SELECT = `
     SELECT p.codigo, p.usuario_codigo, p.inicio, p.fim, p.registrado_por,
            a.codigo AS area_codigo, a.nome AS area_nome, a.area_pai_codigo, a.ativa AS area_ativa, a.tem_geral AS area_tem_geral,
-           c.codigo AS cargo_codigo, c.nome AS cargo_nome, c.ativo AS cargo_ativo, c.lidera_area AS cargo_lidera_area, c.teto_semanal_horas AS cargo_teto,
+           c.codigo AS cargo_codigo, c.nome AS cargo_nome, c.ativo AS cargo_ativo, c.lidera_area AS cargo_lidera_area,
            c.posicao AS cargo_posicao,
            ARRAY(SELECT cp.permissao FROM cargo_permissoes cp WHERE cp.cargo_codigo = c.codigo ORDER BY cp.permissao) AS cargo_permissoes
     FROM periodos_area p
@@ -27,15 +27,7 @@ function paraEntidade(l: any): PeriodoArea {
         l.usuario_codigo,
         new Area(l.area_nome, l.area_pai_codigo ?? null, l.area_ativa, l.area_codigo, l.area_tem_geral),
         l.cargo_codigo
-            ? new Cargo(
-                  l.cargo_nome,
-                  l.cargo_ativo,
-                  l.cargo_codigo,
-                  l.cargo_lidera_area,
-                  l.cargo_teto,
-                  l.cargo_posicao,
-                  l.cargo_permissoes ?? [],
-              )
+            ? new Cargo(l.cargo_nome, l.cargo_ativo, l.cargo_codigo, l.cargo_lidera_area, l.cargo_posicao, l.cargo_permissoes ?? [])
             : null,
         l.inicio,
         l.fim ?? null,

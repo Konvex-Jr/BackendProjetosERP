@@ -3,7 +3,6 @@ import { hoje } from "../../../shared/datas";
 import { lerDataObrigatoria } from "../../../shared/entradas";
 import RepositoryFactoryInterface from "../../../domain/interfaces/RepositoryFactoryInterface";
 import PrioridadeTarefa from "../../../domain/enum/PrioridadeTarefa";
-import DificuldadeTarefa from "../../../domain/enum/DificuldadeTarefa";
 import StatusTarefa from "../../../domain/enum/StatusTarefa";
 import Tarefa from "../../../domain/entity/Tarefa";
 import ComentarioTarefa from "../../../domain/entity/ComentarioTarefa";
@@ -29,16 +28,8 @@ import { papelNoProjeto, regrasTarefa, RegrasTarefa } from "../../../shared/segu
 import { contextosDasTarefas } from "../../../useCases/tarefas/contextoTarefa";
 import { carregarTarefa } from "../../../useCases/tarefas/carregarTarefa";
 import { avisarAprovacao, avisarTarefaRecebida } from "../../../useCases/avisos/registrarAvisos";
-import ConsultarOcupacao from "../../../useCases/tarefas/ConsultarOcupacao";
 
 const TAREFA_NAO_ENCONTRADA = "Tarefa não encontrada.";
-
-/** Ausente = undefined (mantém); null ou "" = null (limpa). Valor desconhecido o `Tarefa` recusa com 400 DIFICULDADE_INVALIDA. */
-function lerDificuldade(valor: unknown): DificuldadeTarefa | null | undefined {
-    if (valor === undefined) return undefined;
-    if (valor === null || valor === "") return null;
-    return valor as DificuldadeTarefa;
-}
 
 /** Itens do checklist do corpo (criar e editar). Ausente = undefined; o que não é lista ou item é 400, nunca 500. */
 function lerChecklist(valor: unknown) {
@@ -115,14 +106,9 @@ export default class TarefaRoutes implements ModelRoutes {
         return (await this.comAnexos([tarefa], usuario))[0];
     }
 
-    /** Resposta das gravações: a tarefa como antes, mais `avisosOcupacao` (responsáveis acima de 100% na semana; sessão 24a). */
-    private async comAvisos(usuario: UsuarioAutenticado, antes: Tarefa | null, depois: Tarefa) {
-        // A tarefa já foi gravada: falha no cálculo do aviso não pode virar 500.
-        const avisosOcupacao = await new ConsultarOcupacao(this.factory).avisos(antes, depois).catch((erro) => {
-            console.error("Aviso de ocupação não calculado:", erro?.message ?? erro);
-            return [];
-        });
-        return { ...(await this.comAnexosDe(depois, usuario)), avisosOcupacao };
+    /** Resposta das gravações: a tarefa como as listas a mostram (com anexos e `pode`). */
+    private async comAvisos(usuario: UsuarioAutenticado, _antes: Tarefa | null, depois: Tarefa) {
+        return this.comAnexosDe(depois, usuario);
     }
 
     private async usuarioAtual(usuario: UsuarioAutenticado) {
@@ -187,7 +173,6 @@ export default class TarefaRoutes implements ModelRoutes {
                     dataFim: lerDataObrigatoria(body.dataFim, "dataFim"),
                     prioridade: body.prioridade as PrioridadeTarefa,
                     codigoColuna,
-                    dificuldade: lerDificuldade(body.dificuldade) ?? null,
                     descricao: body.descricao ?? null,
                     codigosResponsaveis,
                     checklist: lerChecklist(body.checklist),
@@ -213,7 +198,6 @@ export default class TarefaRoutes implements ModelRoutes {
                     status: body.status as StatusTarefa,
                     prioridade: body.prioridade as PrioridadeTarefa,
                     codigoColuna: body.codigoColuna ?? null,
-                    dificuldade: lerDificuldade(body.dificuldade),
                     descricao: body.descricao ?? null,
                     codigosResponsaveis: body.codigosResponsaveis ?? [],
                     manterResponsaveis: !regras.organizar,

@@ -66,7 +66,7 @@ describe("Períodos por área (HTTP)", () => {
             const projetos = await ctx.factory
                 .criarAreaRepository()
                 .criar(new Area("Projetos (obrigatória)", null, true, undefined, true, true));
-            const gerente = await ctx.factory.criarCargoRepository().criar(new Cargo("Gerente", true, "c-ger", true, 10, 3));
+            const gerente = await ctx.factory.criarCargoRepository().criar(new Cargo("Gerente", true, "c-ger", true, 3));
             const aberto = await servidor.chamar("post", caminho(ctx.membro), {
                 usuario: diretora,
                 corpo: corpo({ codigoArea: projetos.codigo }),
@@ -181,8 +181,8 @@ describe("Períodos por área (HTTP)", () => {
     describe("hierarquia nos períodos (sessão 31a)", () => {
         it("gerente (posição 3) não dá cargo de posição 3; dá o de posição 4", async () => {
             const cargos = ctx.factory.criarCargoRepository();
-            const outroGerente = await cargos.criar(new Cargo("Gerente de inovação", true, "c-gi", false, 10, 3));
-            const assessorBaixo = await cargos.criar(new Cargo("Assessor de projetos", true, "c-ap", false, 10, 4));
+            const outroGerente = await cargos.criar(new Cargo("Gerente de inovação", true, "c-gi", false, 3));
+            const assessorBaixo = await cargos.criar(new Cargo("Assessor de projetos", true, "c-ap", false, 4));
             const alto = await servidor.chamar("post", caminho(ctx.membro), {
                 usuario: ctx.gerente,
                 corpo: corpo({ codigoCargo: outroGerente.codigo }),
@@ -197,7 +197,7 @@ describe("Períodos por área (HTTP)", () => {
 
         it("gerente não encerra nem exclui período com cargo do próprio nível", async () => {
             const cargos = ctx.factory.criarCargoRepository();
-            const outroGerente = await cargos.criar(new Cargo("Gerente de inovação", true, "c-gi", false, 10, 3));
+            const outroGerente = await cargos.criar(new Cargo("Gerente de inovação", true, "c-gi", false, 3));
             const presidente = comPapel(new Usuario("Pri", "pri@konvex.com.br", true, "x", ctx.senioridade, "usr-pri"), "presidente");
             await ctx.factory.criarUsuarioRepository().criar(presidente);
             const criado = await servidor.chamar("post", caminho(ctx.membro), {
@@ -210,7 +210,7 @@ describe("Períodos por área (HTTP)", () => {
         });
 
         it("o último período aberto no cargo de presidente não pode ser encerrado nem excluído: 400 PRESIDENTE_VAGO", async () => {
-            const cargoPres = await ctx.factory.criarCargoRepository().criar(new Cargo("Presidente", true, "c-pres", true, 20, 1, []));
+            const cargoPres = await ctx.factory.criarCargoRepository().criar(new Cargo("Presidente", true, "c-pres", true, 1, []));
             const presidente = comPapel(new Usuario("Pri", "pri@konvex.com.br", true, "x", ctx.senioridade, "usr-pri"), "presidente");
             await ctx.factory.criarUsuarioRepository().criar(presidente);
             const criado = await servidor.chamar("post", caminho(presidente), {
