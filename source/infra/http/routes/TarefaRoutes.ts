@@ -16,6 +16,7 @@ import AlterarStatusTarefa from "../../../useCases/tarefas/AlterarStatusTarefa";
 import CorrigirConclusao from "../../../useCases/tarefas/CorrigirConclusao";
 import MoverTarefa from "../../../useCases/tarefas/MoverTarefa";
 import MarcarItemChecklist from "../../../useCases/tarefas/MarcarItemChecklist";
+import { arquivada } from "../../../domain/service/arquivamento";
 import LixeiraTarefas from "../../../useCases/tarefas/LixeiraTarefas";
 import { exigirAutenticado, Permissao, temPermissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
 import { ErroProibido } from "../../../shared/erros/ErroProibido";
@@ -120,11 +121,14 @@ export default class TarefaRoutes implements ModelRoutes {
         this.http.route("get", "/tarefas", true, async (_params: any, body: any, query: any) => {
             const usuario = exigirAutenticado(body?.user);
             const minhas = query?.minhas === "true" || query?.minhas === "1";
-            const tarefas = await new ListarTarefas(this.factory).execute({
+            const lidas = await new ListarTarefas(this.factory).execute({
                 codigoProjeto: query?.codigoProjeto,
                 codigoResponsavel: minhas ? usuario.codigo : query?.codigoResponsavel,
                 status: query?.status,
             });
+            // Sessão 32b: concluídas há mais de 14 dias só com `arquivadas=incluir` (a tela liga "Mostrar arquivadas").
+            const dia = hoje();
+            const tarefas = query?.arquivadas === "incluir" ? lidas : lidas.filter((t) => !arquivada(t, dia));
             // Sessão 31a: todo projeto é fechado. Só vão tarefas de projetos que a pessoa abre (equipe atual ou
             // antiga, cargo, geral), pelo projeto de hoje, não o que veio junto da tarefa.
             const projetos = new Map((await this.factory.criarProjetoRepository().listar()).map((p) => [p.codigo, p]));

@@ -314,6 +314,12 @@ const swaggerSpecification = {
                 {
                     parameters: [
                         { name: "codigoProjeto", in: "query", schema: { type: "string" } },
+                        {
+                            name: "arquivadas",
+                            in: "query",
+                            schema: { type: "string", enum: ["incluir"] },
+                            description: "Sessão 32b: sem ele, concluídas há mais de 14 dias não vêm.",
+                        },
                         { name: "codigoResponsavel", in: "query", schema: { type: "string" } },
                         {
                             name: "minhas",
