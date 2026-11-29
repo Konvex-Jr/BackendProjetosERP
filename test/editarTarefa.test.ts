@@ -44,7 +44,7 @@ describe("colunas na edição", () => {
     it("codigoColuna vence status", async () => {
         const { factory, membro } = await criarContexto();
         const tarefa = await criarTarefa(factory, membro);
-        const revisando = tarefa.projeto!.colunas.find((c) => c.nome === "Revisando")!;
+        const revisando = tarefa.projeto!.colunas.find((c) => c.nome === "Fazendo")!;
         const t = await new EditarTarefa(factory).execute({
             codigo: tarefa.codigo,
             titulo: "Tarefa",
@@ -56,7 +56,7 @@ describe("colunas na edição", () => {
             codigosResponsaveis: [membro.codigo],
             quem: membro,
         });
-        expect(t.coluna!.nome).toBe("Revisando");
+        expect(t.coluna!.nome).toBe("Fazendo");
         expect(t.status).toBe(StatusTarefa.ANDAMENTO);
         expect(t.dataConclusao).toBeNull();
     });

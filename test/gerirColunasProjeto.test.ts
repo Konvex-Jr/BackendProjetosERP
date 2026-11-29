@@ -1,4 +1,5 @@
 import ColunaProjeto from "../source/domain/entity/ColunaProjeto";
+import { PapelColuna } from "../source/domain/enum/ColunaProjeto";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
@@ -58,9 +59,18 @@ describe("GerirColunasProjeto", () => {
 
     beforeEach(async () => {
         ctx = await criarContexto();
-        projeto = await ctx.factory
-            .criarProjetoRepository()
-            .criar(new Projeto("Projeto", "Descrição", dataInicio, dataFim, undefined, [ctx.membro], "proj-1"));
+        projeto = await ctx.factory.criarProjetoRepository().criar(
+            new Projeto("Projeto", "Descrição", dataInicio, dataFim, undefined, [ctx.membro], "proj-1", {
+                // Quadro de antes da 32a com a coluna "Revisando" (meio) e a "Em análise" que a migração 032 acrescentou.
+                colunas: [
+                    new ColunaProjeto("A fazer", "cinza", PapelColuna.ENTRADA),
+                    new ColunaProjeto("Fazendo", "azul", PapelColuna.MEIO),
+                    new ColunaProjeto("Revisando", "amarelo", PapelColuna.MEIO),
+                    new ColunaProjeto("Em análise", "laranja", PapelColuna.ANALISE),
+                    new ColunaProjeto("Concluído", "verde", PapelColuna.CONCLUIDA),
+                ],
+            }),
+        );
         casoDeUso = new GerirColunasProjeto(ctx.factory);
     });
 
@@ -68,15 +78,15 @@ describe("GerirColunasProjeto", () => {
         const lista = atuais();
         lista.splice(2, 0, { nome: "Testando", cor: "roxo", papel: "meio" });
         const gravadas = await executar(lista);
-        expect(gravadas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Testando", "Revisando", "Concluído"]);
+        expect(gravadas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Testando", "Revisando", "Em análise", "Concluído"]);
         expect(gravadas[2].codigo).toBeTruthy();
         expect((await projetoGravado()).colunas.map((c) => c.nome)).toEqual(gravadas.map((c) => c.nome));
     });
 
     it("renomeia, muda a cor e reordena mantendo os códigos", async () => {
-        const [a, f, r, c] = atuais();
-        const gravadas = await executar([c, { ...r, nome: "Em revisão", cor: "rosa" }, f, a]);
-        expect(gravadas.map((x) => x.nome)).toEqual(["Concluído", "Em revisão", "Fazendo", "A fazer"]);
+        const [a, f, r, n, c] = atuais();
+        const gravadas = await executar([f, { ...r, nome: "Em revisão", cor: "rosa" }, a, n, c]);
+        expect(gravadas.map((x) => x.nome)).toEqual(["Fazendo", "Em revisão", "A fazer", "Em análise", "Concluído"]);
         expect(gravadas[1]).toMatchObject({ codigo: r.codigo, cor: "rosa" });
     });
 
@@ -88,7 +98,7 @@ describe("GerirColunasProjeto", () => {
 
     it("exclui coluna vazia sem destino", async () => {
         const gravadas = await executar(atuais().filter((c) => c.nome !== "Revisando"));
-        expect(gravadas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Concluído"]);
+        expect(gravadas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Em análise", "Concluído"]);
     });
 
     it("exclui coluna com tarefas: exige destino", async () => {
@@ -123,70 +133,60 @@ describe("GerirColunasProjeto", () => {
         }
     });
 
-    it("mover tarefa para a coluna concluída registra data e autor", async () => {
+    it("tarefas da coluna excluída não vão para a concluída (32a: concluir passa pela aprovação)", async () => {
         const revisando = porNome("Revisando");
-        const t = await criarTarefa("T1", revisando);
-        await executar(
+        await criarTarefa("T1", revisando);
+        const r = executar(
             atuais().filter((c) => c.nome !== "Revisando"),
             { [revisando.codigo]: porNome("Concluído").codigo },
         );
-        const lida = (await ctx.factory.criarTarefaRepository().buscarPorCodigo(t.codigo))!;
-        expect(lida.status).toBe(StatusTarefa.CONCLUIDA);
-        expect(lida.dataConclusao).toEqual(hoje);
-        expect(lida.concluidaPor?.codigo).toBe(ctx.gerente.codigo);
+        expect(await erro(r)).toBe("DESTINO_COLUNA_INVALIDO");
     });
 
-    it("trocar a coluna concluída acompanha o status das tarefas", async () => {
-        const antiga = await criarTarefa("Pronta", porNome("Concluído"));
-        const emRevisao = await criarTarefa("Em revisão", porNome("Revisando"));
-        await executar(
-            atuais().map((c) => {
-                if (c.nome === "Concluído") return { ...c, papel: "meio" };
-                if (c.nome === "Revisando") return { ...c, papel: "concluida" };
-                return c;
-            }),
+    it("trocar a coluna concluída é recusado (32a: Em análise e Concluído são fixas)", async () => {
+        await criarTarefa("Pronta", porNome("Concluído"));
+        const r = executar(
+            [
+                porNome("A fazer"),
+                porNome("Fazendo"),
+                { ...entrada(porNome("Concluído")), papel: "meio" },
+                porNome("Em análise"),
+                { ...entrada(porNome("Revisando")), papel: "concluida" },
+            ].map((c) => (c instanceof ColunaProjeto ? entrada(c) : c)),
         );
-        const repo = ctx.factory.criarTarefaRepository();
-        const nova = (await repo.buscarPorCodigo(emRevisao.codigo))!;
-        expect(nova.status).toBe(StatusTarefa.CONCLUIDA);
-        expect(nova.dataConclusao).toEqual(hoje);
-        expect(nova.concluidaPor?.codigo).toBe(ctx.gerente.codigo);
-        const velha = (await repo.buscarPorCodigo(antiga.codigo))!;
-        expect(velha.status).toBe(StatusTarefa.ANDAMENTO);
-        expect(velha.dataConclusao).toBeNull();
-        expect(velha.concluidaPor).toBeNull();
+        expect(await erro(r)).toBe("COLUNA_FIXA");
     });
 
     it("erros do conjunto chegam como 400", async () => {
-        const [a, f, r, c] = atuais();
-        expect(await erro(executar([a]))).toBe("QUANTIDADE_COLUNAS_INVALIDA");
-        expect(await erro(executar([a, { ...f, nome: "a fazer" }, c]))).toBe("NOME_COLUNA_REPETIDO");
-        expect(await erro(executar([a, { ...f, papel: "entrada" }, r, c]))).toBe("COLUNA_ENTRADA_UNICA");
-        expect(await erro(executar([a, f, { ...r, papel: "concluida" }, c]))).toBe("COLUNA_CONCLUIDA_UNICA");
-        expect(await erro(executar([a, { ...f, nome: "  " }, c]))).toBe("NOME_COLUNA_INVALIDO");
-        expect(await erro(executar([a, { ...f, cor: "preto" }, c]))).toBe("COR_COLUNA_INVALIDA");
-        expect(await erro(executar([a, { ...f, papel: "x" }, c]))).toBe("PAPEL_COLUNA_INVALIDO");
+        const [a, f, r, n, c] = atuais();
+        expect(await erro(executar([a, c]))).toBe("QUANTIDADE_COLUNAS_INVALIDA");
+        expect(await erro(executar([a, { ...f, nome: "a fazer" }, n, c]))).toBe("NOME_COLUNA_REPETIDO");
+        expect(await erro(executar([a, { ...f, papel: "entrada" }, r, n, c]))).toBe("COLUNA_ENTRADA_UNICA");
+        expect(await erro(executar([a, f, { ...r, papel: "concluida" }, n, c]))).toBe("COLUNA_CONCLUIDA_UNICA");
+        expect(await erro(executar([a, { ...f, nome: "  " }, n, c]))).toBe("NOME_COLUNA_INVALIDO");
+        expect(await erro(executar([a, { ...f, cor: "preto" }, n, c]))).toBe("COR_COLUNA_INVALIDA");
+        expect(await erro(executar([a, { ...f, papel: "x" }, n, c]))).toBe("PAPEL_COLUNA_INVALIDO");
     });
 
     it("código que não é texto: COLUNAS_INVALIDAS", async () => {
-        const [a, f, , c] = atuais();
-        expect(await erro(executar([a, { ...f, codigo: 7 }, c]))).toBe("COLUNAS_INVALIDAS");
+        const [a, f, , n, c] = atuais();
+        expect(await erro(executar([a, { ...f, codigo: 7 }, n, c]))).toBe("COLUNAS_INVALIDAS");
     });
 
     it("código que não está mais nas colunas do projeto (excluída por outra pessoa, ou de outro projeto): 409 QUADRO_MUDOU", async () => {
         const outro = await ctx.factory
             .criarProjetoRepository()
             .criar(new Projeto("Outro", "Descrição", dataInicio, dataFim, undefined, [ctx.membro], "proj-2"));
-        const [a, f, r, c] = atuais();
+        const [a, f, r, n, c] = atuais();
         // Outra pessoa excluiu "Revisando"; quem editava ainda manda o código dela.
-        await executar([a, f, c]);
+        await executar([a, f, n, c]);
         for (const lista of [
-            [a, f, r, c],
-            [a, entrada(outro.colunas[1]), c],
+            [a, f, r, n, c],
+            [a, entrada(outro.colunas[1]), n, c],
         ]) {
             await expect(executar(lista)).rejects.toMatchObject({ codigo: "QUADRO_MUDOU", codigoHttp: 409 });
         }
-        expect((await projetoGravado()).colunas.map((x) => x.nome)).toEqual(["A fazer", "Fazendo", "Concluído"]);
+        expect((await projetoGravado()).colunas.map((x) => x.nome)).toEqual(["A fazer", "Fazendo", "Em análise", "Concluído"]);
     });
 
     it("entrada que não é lista, item que não é objeto ou destinos que não é objeto: COLUNAS_INVALIDAS", async () => {
@@ -199,7 +199,7 @@ describe("GerirColunasProjeto", () => {
     });
 
     it("código repetido na lista: COLUNAS_INVALIDAS", async () => {
-        const [a, f, , c] = atuais();
-        expect(await erro(executar([a, f, { ...f, nome: "Outra" }, c]))).toBe("COLUNAS_INVALIDAS");
+        const [a, f, , n, c] = atuais();
+        expect(await erro(executar([a, f, { ...f, nome: "Outra" }, n, c]))).toBe("COLUNAS_INVALIDAS");
     });
 });

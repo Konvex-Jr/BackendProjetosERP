@@ -793,6 +793,43 @@ SQL
 
 **Voltar:** a 031 apaga `projetos.cliente_nome`. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
 
+### Publicação da sessão 32a (quadro, aprovação e cargos por área): migração 032
+
+O que muda no banco: status `analise` e coluna **Em análise** em todo projeto (logo antes da concluída), `tarefas.posicao` (ordem no quadro), avisos da aprovação, `areas.obrigatoria` (Projetos), cargos **juntados** em Presidente, Diretor, Gerente e Assessor (pela posição; os antigos ficam inativos; as permissões dos genéricos voltam ao padrão do nível), período de **Assessor em Projetos** para quem está na EJ fora de Projetos e das subáreas, e a permissão `tarefas.aprovar` para diretores, gerentes e presidente. Back e front juntos.
+
+**Parte 0, consulta (antes de tudo; parar se a primeira não mostrar exatamente uma linha ativa):**
+
+```bash
+cd /docker/erp-konvex
+docker exec -i konvex-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB"' <<'SQL'
+-- 1) Precisa haver exatamente UMA área ativa chamada Projetos.
+SELECT nome, ativa FROM areas WHERE lower(btrim(nome)) = 'projetos';
+-- 2) Como os cargos vão ser juntados (posição 2 = Diretor, 3 = Gerente, 4 = Assessor) e quantos períodos abertos cada um tem.
+SELECT c.posicao, c.nome, c.ativo, count(p.codigo) FILTER (WHERE p.fim IS NULL) AS abertos
+  FROM cargos c LEFT JOIN periodos_area p ON p.cargo_codigo = c.codigo
+ GROUP BY c.codigo ORDER BY c.posicao, c.nome;
+-- 3) Quem vai ganhar o período de Assessor em Projetos (está na EJ e não tem período aberto em Projetos nem em subárea).
+WITH RECURSIVE arvore AS (
+    SELECT codigo FROM areas WHERE lower(btrim(nome)) = 'projetos' AND ativa
+    UNION SELECT a.codigo FROM areas a JOIN arvore ON a.area_pai_codigo = arvore.codigo)
+SELECT u.nome, u.status FROM usuarios u
+ WHERE u.status::text IN ('ativo', 'trainee')
+   AND NOT EXISTS (SELECT 1 FROM periodos_area p WHERE p.usuario_codigo = u.codigo AND p.fim IS NULL
+                      AND p.area_codigo IN (SELECT codigo FROM arvore))
+ ORDER BY u.nome;
+SQL
+```
+
+Se os cargos de posição 2, 3 ou 4 tinham permissões diferentes entre si (por exemplo, gerente de projetos e gerente de inovação), depois da migração todos ficam com o padrão do nível: o presidente ajusta na grade.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 032_quadro_aprovacao.sql`. Se aparecer `precisa de exatamente uma área ativa chamada "Projetos"`, nada foi aplicado: acertar as áreas em Configurações e subir de novo.
+
+**Parte 3, conferir pela tela:** Configurações → Cargos mostra Presidente, Diretor, Gerente e Assessor; Configurações → Permissões mostra "Aprovar tarefas" marcada para Diretor e Gerente; abrir um projeto e ver a coluna **Em análise**; em Pessoas, conferir os períodos (Áreas e cargos) de quem tem cargo em outra área e dar o cargo de Gerente/Diretor em Projetos onde faltar (botão **Trocar cargo** no período de Assessor, que guarda o histórico).
+
+**Voltar:** a 032 junta os cargos e cria períodos. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.

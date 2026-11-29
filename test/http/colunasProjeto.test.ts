@@ -52,7 +52,7 @@ describe("Colunas do projeto", () => {
         const nova = [...colunas, { nome: "Homologação", cor: "laranja", papel: "meio" }];
         const r = await gravar("proj-nor", quem(), { colunas: nova });
         expect(r.status).toBe(200);
-        expect(r.corpo.map((c: any) => c.nome)).toEqual(["A fazer", "Fazendo", "Revisando", "Concluído", "Homologação"]);
+        expect(r.corpo.map((c: any) => c.nome)).toEqual(["A fazer", "Fazendo", "Em análise", "Concluído", "Homologação"]);
         const lido = await servidor.chamar("get", "/projetos/proj-nor", { usuario: ctx.gerente });
         expect(lido.corpo.colunas).toHaveLength(5);
     });
@@ -88,6 +88,43 @@ describe("Colunas do projeto", () => {
         expect(duas.corpo.code ?? duas.corpo.codigo).toBe("COLUNA_ENTRADA_UNICA");
     });
 
+    it("Em análise e Concluído são fixas: não saem, não trocam de papel e nenhuma nova nasce fixa (400 COLUNA_FIXA)", async () => {
+        const codigo = (r: any) => r.corpo.code ?? r.corpo.codigo;
+        const semAnalise = colunas.filter((c) => c.papel !== "analise");
+        expect((await gravar("proj-nor", lider, { colunas: semAnalise })).status).toBe(400);
+        // Troca de papéis: a antiga concluída vira comum e a comum vira concluída.
+        const trocada = colunas.map((c) =>
+            c.papel === "concluida" ? { ...c, papel: "meio" } : c.papel === "meio" ? { ...c, papel: "concluida" } : c,
+        );
+        const [a, b, c, d] = trocada;
+        expect(codigo(await gravar("proj-nor", lider, { colunas: [a, d, c, b] }))).toBe("COLUNA_FIXA");
+        // Exclui a análise e cria outra com o mesmo papel.
+        const recriada = colunas.map((x) => (x.papel === "analise" ? { nome: "Revisão", cor: "rosa", papel: "analise" } : x));
+        expect(codigo(await gravar("proj-nor", lider, { colunas: recriada }))).toBe("COLUNA_FIXA");
+        // Renomear e mudar a cor das fixas continua valendo.
+        const renomeada = colunas.map((x) => (x.papel === "analise" ? { ...x, nome: "Revisão", cor: "rosa" } : x));
+        expect((await gravar("proj-nor", lider, { colunas: renomeada })).status).toBe(200);
+    });
+
+    it("tarefas de coluna excluída não vão para Em análise nem para Concluído (400)", async () => {
+        const tarefa = await servidor.chamar("post", "/tarefas", {
+            usuario: ctx.gerente,
+            corpo: { codigoProjeto: "proj-nor", titulo: "T", dataInicio, dataFim, codigosResponsaveis: [ctx.membro.codigo] },
+        });
+        const fazendo = colunas[1].codigo;
+        await servidor.chamar("patch", `/tarefas/${tarefa.corpo.codigo}/coluna`, {
+            usuario: ctx.gerente,
+            corpo: { codigoColuna: fazendo },
+        });
+        const sem = colunas.filter((c) => c.codigo !== fazendo);
+        for (const papel of ["analise", "concluida"]) {
+            const destino = colunas.find((c) => c.papel === papel)!.codigo;
+            const r = await gravar("proj-nor", lider, { colunas: sem, destinos: { [fazendo]: destino } });
+            expect(r.status).toBe(400);
+            expect(r.corpo.code ?? r.corpo.codigo).toBe("DESTINO_COLUNA_INVALIDO");
+        }
+    });
+
     it("excluir coluna com tarefa sem destino: 400; com destino: 200 e a tarefa muda de coluna", async () => {
         const tarefa = await servidor.chamar("post", "/tarefas", {
             usuario: ctx.gerente,
@@ -107,11 +144,11 @@ describe("Colunas do projeto", () => {
         const r = await gravar("proj-nor", lider, { colunas: sem });
         expect(r.status).toBe(400);
         expect(r.corpo.code ?? r.corpo.codigo).toBe("DESTINO_COLUNA_OBRIGATORIO");
-        const ok = await gravar("proj-nor", lider, { colunas: sem, destinos: { [fazendo]: colunas[2].codigo } });
+        const ok = await gravar("proj-nor", lider, { colunas: sem, destinos: { [fazendo]: colunas[0].codigo } });
         expect(ok.status).toBe(200);
         const lista = await servidor.chamar("get", "/tarefas", { usuario: ctx.gerente });
         const lida = lista.corpo.find((t: any) => t.codigo === tarefa.corpo.codigo);
-        expect(lida.coluna.nome).toBe("Revisando");
+        expect(lida.coluna.nome).toBe("A fazer");
     });
 
     it("GET traz colunas na versão completa e não no cartão do sigiloso", async () => {
@@ -138,7 +175,7 @@ describe("Colunas do projeto", () => {
         expect(r.corpo.colunas.map((c: any) => [c.nome, c.papel])).toEqual([
             ["A fazer", "entrada"],
             ["Fazendo", "meio"],
-            ["Revisando", "meio"],
+            ["Em análise", "analise"],
             ["Concluído", "concluida"],
         ]);
     });

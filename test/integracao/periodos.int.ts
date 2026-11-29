@@ -15,6 +15,7 @@ import PeriodoArea from "../../source/domain/entity/PeriodoArea";
 import { ErroValidacao } from "../../source/shared/erros/ErroValidacao";
 import { preencherAreasAtuais } from "../../source/useCases/pessoas/areasAtuais";
 import ListarUsuarios from "../../source/useCases/pessoas/ListarUsuarios";
+import GerirPeriodosArea from "../../source/useCases/pessoas/GerirPeriodosArea";
 import { comPapel } from "../papel";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
@@ -61,6 +62,31 @@ descrever("períodos nas áreas contra PostgreSQL", () => {
         expect((await cargos.buscarPorCodigo(assessor.codigo))!.lideraArea).toBe(false);
         await cargos.editar(new Cargo("Assessor", true, assessor.codigo, true));
         expect((await cargos.buscarPorCodigo(assessor.codigo))!.lideraArea).toBe(true);
+    });
+
+    test("trocar o cargo (32a): encerra e abre na mesma data numa transação, sem esbarrar no EXCLUDE", async () => {
+        const rui = await novaPessoa("Rui");
+        const assessor = await factory.criarCargoRepository().criar(new Cargo("Assessor da troca"));
+        const atual = await factory
+            .criarPeriodoAreaRepository()
+            .criar(new PeriodoArea(rui.codigo, projetos, assessor, dia("2026-01-10"), null, null));
+        const novo = await new GerirPeriodosArea(factory).trocarCargo(
+            rui.codigo,
+            atual.codigo,
+            { codigoCargo: gerente.codigo, data: dia("2026-06-01") },
+            rui.codigo,
+        );
+        const lidos = await factory.criarPeriodoAreaRepository().listarDe(rui.codigo);
+        const linhas = lidos.map((p) => [p.cargo?.codigo, p.inicio.toISOString().slice(0, 10), p.fim?.toISOString().slice(0, 10) ?? null]);
+        expect(linhas.sort()).toEqual(
+            [
+                [assessor.codigo, "2026-01-10", "2026-06-01"],
+                [gerente.codigo, "2026-06-01", null],
+            ].sort(),
+        );
+        expect(novo.aberto).toBe(true);
+        // Não deixa o Rui nas áreas atuais dos testes seguintes.
+        for (const p of lidos) await factory.criarPeriodoAreaRepository().excluir(p.codigo);
     });
 
     test("cria, lista e edita períodos; a pessoa lida traz as áreas atuais", async () => {

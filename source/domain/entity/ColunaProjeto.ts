@@ -4,7 +4,7 @@ import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { CORES_COLUNA, CorColuna, PapelColuna } from "../enum/ColunaProjeto";
 
 export const MAX_NOME_COLUNA = 40;
-export const MIN_COLUNAS = 2;
+export const MIN_COLUNAS = 3;
 export const MAX_COLUNAS = 12;
 
 /**
@@ -43,7 +43,7 @@ export function colunasPadrao(): ColunaProjeto[] {
     return [
         new ColunaProjeto("A fazer", "cinza", PapelColuna.ENTRADA),
         new ColunaProjeto("Fazendo", "azul", PapelColuna.MEIO),
-        new ColunaProjeto("Revisando", "amarelo", PapelColuna.MEIO),
+        new ColunaProjeto("Em análise", "amarelo", PapelColuna.ANALISE),
         new ColunaProjeto("Concluído", "verde", PapelColuna.CONCLUIDA),
     ];
 }
@@ -68,5 +68,14 @@ export function validarColunas(colunas: ColunaProjeto[]): void {
     }
     if (colunas.filter((c) => c.papel === PapelColuna.CONCLUIDA).length !== 1) {
         throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.CONCLUIDA_UNICA, "COLUNA_CONCLUIDA_UNICA");
+    }
+    // Sessão 32a: "Em análise" é fixa e fica logo antes da concluída (a concluída não precisa ser a última: quadros antigos).
+    const analises = colunas.filter((c) => c.papel === PapelColuna.ANALISE);
+    if (analises.length !== 1) {
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.ANALISE_UNICA, "COLUNA_ANALISE_UNICA");
+    }
+    const posConcluida = colunas.findIndex((c) => c.papel === PapelColuna.CONCLUIDA);
+    if (colunas[posConcluida - 1] !== analises[0]) {
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.ANALISE_FORA_DO_LUGAR(analises[0].nome), "COLUNA_ANALISE_FORA_DO_LUGAR");
     }
 }

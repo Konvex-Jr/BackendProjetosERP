@@ -27,6 +27,10 @@ export default class SalvarArea {
         if (input.codigo && !atual) throw new ErroNaoEncontrado("Área não encontrada.");
 
         const codigoAreaPai = input.codigoAreaPai || null;
+        // Sessão 32a: a área obrigatória (Projetos) segue ativa e no topo; nome e geral podem mudar.
+        if (atual?.obrigatoria && (input.ativa === false || codigoAreaPai)) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.AREA.OBRIGATORIA_FIXA(atual.nome), "AREA_OBRIGATORIA_FIXA");
+        }
         if (codigoAreaPai) {
             const todas = await repo.listar();
             if (!todas.some((a) => a.codigo === codigoAreaPai)) throw new ErroNaoEncontrado("Área superior não encontrada.");
@@ -43,7 +47,7 @@ export default class SalvarArea {
         }
 
         const temGeral = input.temGeral ?? atual?.temGeral ?? true;
-        const area = new Area(input.nome, codigoAreaPai, input.ativa ?? atual?.ativa ?? true, atual?.codigo, temGeral);
+        const area = new Area(input.nome, codigoAreaPai, input.ativa ?? atual?.ativa ?? true, atual?.codigo, temGeral, atual?.obrigatoria);
         return this.factory.emTransacao(async (tx) => {
             const geral = !temGeral && atual ? await this.geralSemTarefas(tx, atual.codigo) : null;
             const areas = tx.criarAreaRepository();

@@ -1,5 +1,6 @@
 import ColunaProjeto, { validarColunas } from "../../domain/entity/ColunaProjeto";
 import Usuario from "../../domain/entity/Usuario";
+import { PapelColuna } from "../../domain/enum/ColunaProjeto";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import { hoje as hojeNoFuso } from "../../shared/datas";
 import { ErroConflito } from "../../shared/erros/ErroConflito";
@@ -13,6 +14,9 @@ export interface EntradaColuna {
     cor: string;
     papel: string;
 }
+
+/** Em análise e Concluído (32a): a aprovação depende das duas, então não saem nem trocam de papel. */
+const ehFixa = (papel: string) => papel === PapelColuna.ANALISE || papel === PapelColuna.CONCLUIDA;
 
 const ehObjeto = (valor: unknown): valor is Record<string, unknown> => typeof valor === "object" && valor !== null && !Array.isArray(valor);
 
@@ -64,8 +68,26 @@ export default class GerirColunasProjeto {
         });
         validarColunas(finais);
 
-        const hoje = input.hoje ?? hojeNoFuso();
+        // Sessão 32a: as fixas continuam as mesmas (mesmo código e papel); nenhuma comum vira fixa e nenhuma nova nasce fixa.
+        // Sem isso, trocar papéis pela API concluía os pedidos de revisão sem aprovação.
         const finalPorCodigo = new Map(finais.map((c) => [c.codigo, c]));
+        for (const antiga of projeto.colunas) {
+            if (!ehFixa(antiga.papel)) continue;
+            const final = finalPorCodigo.get(antiga.codigo);
+            if (!final || final.papel !== antiga.papel) {
+                throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.FIXA(antiga.nome), "COLUNA_FIXA");
+            }
+        }
+        for (const final of finais) {
+            if (!ehFixa(final.papel)) continue;
+            const antiga = atuais.get(final.codigo);
+            if (!antiga || antiga.papel !== final.papel) {
+                if (antiga) throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.FIXA(antiga.nome), "COLUNA_FIXA");
+                throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.FIXA_NOVA, "COLUNA_FIXA");
+            }
+        }
+
+        const hoje = input.hoje ?? hojeNoFuso();
         const tarefas = await this.factory.criarTarefaRepository().listarPorProjeto(input.codigoProjeto);
         const destinosGravar = new Map<string, string>();
 
@@ -83,6 +105,10 @@ export default class GerirColunasProjeto {
             const destino = typeof pedido === "string" ? finalPorCodigo.get(pedido) : undefined;
             if (!destino || !atuais.has(destino.codigo)) {
                 throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.DESTINO_INVALIDO(antiga.nome), "DESTINO_COLUNA_INVALIDO");
+            }
+            // Levar tarefas para Em análise ou Concluído por aqui pularia o pedido e a aprovação.
+            if (ehFixa(destino.papel)) {
+                throw new ErroValidacao(MENSAGENS_DE_ERRO.COLUNA.DESTINO_FIXO(antiga.nome), "DESTINO_COLUNA_INVALIDO");
             }
             destinosGravar.set(antiga.codigo, destino.codigo);
         }

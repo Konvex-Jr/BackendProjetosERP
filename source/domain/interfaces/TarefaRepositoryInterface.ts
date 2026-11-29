@@ -24,5 +24,17 @@ export default interface TarefaRepositoryInterface {
     /** Marca ou desmarca um item do checklist sem regravar a tarefa. Falso se o item não é dessa tarefa. */
     marcarItem(codigoTarefa: string, codigoItem: string, feito: boolean): Promise<boolean>;
     excluir(codigo: string): Promise<void>;
+    /**
+     * Sessão 32a: põe a tarefa antes de `antesDe` (ou no fim, se nulo) dentro da coluna em que ela está e renumera
+     * a coluna. `antesDe` que não está nessa coluna: 409 QUADRO_MUDOU. Tarefa nova e tarefa que muda de coluna
+     * entram no fim sozinhas (criar/editar). As listas saem na ordem da posição.
+     */
+    posicionar(codigo: string, antesDe: string | null): Promise<void>;
+    /**
+     * Trava a coluna de destino para renumerar (projeto FOR KEY SHARE → coluna FOR NO KEY UPDATE) antes de mudar a
+     * tarefa de coluna e posicionar na mesma transação. Sem isso, dois cartões levados à mesma coluna ao mesmo tempo
+     * seguravam o FOR SHARE da gravação e esperavam um pelo outro no `posicionar` (40P01). Na memória não faz nada.
+     */
+    reservarColuna(codigoProjeto: string, codigoColuna: string): Promise<void>;
     excluirPorProjeto(codigoProjeto: string): Promise<void>;
 }

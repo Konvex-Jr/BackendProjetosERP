@@ -108,26 +108,36 @@ export const MENSAGENS_DE_ERRO = {
         PERMISSAO_INVALIDA: (valor: string) => `Permissão desconhecida (permissoes): "${valor}".`,
     },
 
+    AREA: {
+        OBRIGATORIA_FIXA: (nome: string) => `A área "${nome}" é a de todos: não pode ser desativada nem ficar abaixo de outra área.`,
+    },
+
     PERIODO: {
+        SEMPRE_EM_PROJETOS:
+            "Todos ficam sempre na área Projetos (ou numa subárea dela). Abra o período na outra área de Projetos antes de encerrar este.",
         INICIO_NO_FUTURO: "O início do período na área não pode ser no futuro.",
         FIM_NO_FUTURO: "O fim do período na área não pode ser no futuro.",
         FIM_NAO_DEPOIS_DO_INICIO: "O fim do período na área deve ser depois do início.",
         SOBREPOSTO: (inicio: string, fim: string | null) =>
             `Já existe um período nesta área que se sobrepõe a este (de ${inicio} ${fim ? `até ${fim}` : "em aberto"}).`,
         SOBREPOSTO_SEM_DATAS: "Já existe um período nesta área que se sobrepõe a este.",
-        CARGO_SIMULTANEO: (area: string) => `A pessoa já tem cargo no período de ${area} nessas datas. Só um período com cargo por vez.`,
         AREA_INATIVA: "A área informada está inativa.",
         AREA_INATIVA_NAO_REABRE: "A área deste período está inativa: o período não pode ser reaberto. Informe a data de fim.",
         AREA_OBRIGATORIA: "Informe a área do período (campo codigoArea).",
         CARGO_INATIVO: "O cargo informado está inativo.",
         PESSOA_FORA_DA_EJ: "Só pessoas Ativas ou Trainees têm período em aberto; informe a data de fim.",
         FIM_DEPOIS_DA_SAIDA: "O fim do período na área não pode ser depois da saída da pessoa.",
+        TROCA_SO_ABERTO: "Só dá para trocar o cargo de um período em aberto.",
+        TROCA_MESMO_CARGO: "Escolha um cargo diferente do atual (campo codigoCargo).",
+        TROCA_DATA: (inicio: string) => `A data da troca (campo data) deve ser depois do início do período atual (${inicio}).`,
     },
 
     TAREFA: {
         TITULO_OBRIGATORIO: "O título da tarefa é obrigatório.",
         PRIORIDADE_INVALIDA: "Prioridade inválida. Use P1, P2, P3 ou P4.",
-        STATUS_INVALIDO: "Situação inválida. Use pendente, andamento ou concluida.",
+        STATUS_INVALIDO: "Situação inválida. Use pendente, andamento, analise ou concluida.",
+        COLUNA_OBRIGATORIA: "Informe a coluna de destino (campo codigoColuna).",
+        ANTES_DE_INVALIDO: "O campo antesDe deve ser o código de uma tarefa ou nulo.",
         PROJETO_OBRIGATORIO: "Escolha o projeto da tarefa.",
         DIFICULDADE_INVALIDA: "Dificuldade inválida. Use rapida, facil, media ou dificil.",
         SEM_PERMISSAO_EDITAR: "Só o líder, a gestão ou quem criou a tarefa podem fazer isso.",
@@ -140,6 +150,8 @@ export const MENSAGENS_DE_ERRO = {
         FEITO_INVALIDO: "O campo feito deve ser verdadeiro ou falso.",
         ITEM_NAO_ENCONTRADO: "Item do checklist não encontrado.",
         SEM_PERMISSAO_MOVER: "Só o responsável pela tarefa, o líder do projeto e a gestão podem mover a tarefa.",
+        SO_QUEM_APROVA: "Só o líder do projeto ou a gestão de projetos aprovam a tarefa em análise.",
+        SO_QUEM_APROVA_REABRE: "Só o líder do projeto ou a gestão de projetos reabrem uma tarefa concluída.",
     },
 
     REUNIAO: {
@@ -179,12 +191,19 @@ export const MENSAGENS_DE_ERRO = {
                 : "O nome da coluna é obrigatório e deve ter de 1 a 40 caracteres.",
         COR_INVALIDA: (nome: string) =>
             `A cor da coluna "${nome}" é inválida. Use cinza, azul, verde, amarelo, laranja, vermelho, roxo ou rosa.`,
-        PAPEL_INVALIDO: (nome: string) => `O papel da coluna "${nome}" é inválido. Use entrada, meio ou concluida.`,
-        QUANTIDADE_INVALIDA: (quantidade: number) => `O projeto deve ter de 2 a 12 colunas (recebeu ${quantidade}).`,
+        PAPEL_INVALIDO: (nome: string) => `O papel da coluna "${nome}" é inválido. Use entrada, meio, analise ou concluida.`,
+        FIXA: (nome: string) =>
+            `A coluna "${nome}" é fixa (em análise ou concluída): dá para mudar o nome e a cor, mas não excluir nem trocar o papel.`,
+        FIXA_NOVA: "Não dá para criar outra coluna em análise ou concluída: o quadro já tem as duas.",
+        DESTINO_FIXO: (nome: string) =>
+            `As tarefas da coluna "${nome}" só podem ir para a entrada ou uma coluna comum (concluir passa pela aprovação).`,
+        QUANTIDADE_INVALIDA: (quantidade: number) => `O projeto deve ter de 3 a 12 colunas (recebeu ${quantidade}).`,
         NOME_REPETIDO: (nome: string) =>
             `Já existe uma coluna chamada "${nome}" neste projeto (maiúsculas e minúsculas contam como iguais).`,
         ENTRADA_UNICA: "O projeto deve ter exatamente uma coluna de entrada.",
         CONCLUIDA_UNICA: "O projeto deve ter exatamente uma coluna concluída.",
+        ANALISE_UNICA: "O projeto deve ter exatamente uma coluna de análise (Em análise).",
+        ANALISE_FORA_DO_LUGAR: (nome: string) => `A coluna "${nome}" (em análise) deve ficar logo antes da coluna concluída.`,
         COLUNAS_INVALIDAS:
             "As colunas (colunas) devem ser uma lista de objetos { codigo?, nome, cor, papel } e os destinos (destinos), se enviados, um objeto { codigoDaColunaExcluida: codigoDoDestino }.",
         NAO_EXISTE_MAIS: "A coluna não existe mais neste projeto. Recarregue o quadro.",

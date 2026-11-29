@@ -1,6 +1,7 @@
 import Projeto from "../../domain/entity/Projeto";
 import Tarefa from "../../domain/entity/Tarefa";
-import { Permissao, temPermissao, UsuarioAutenticado } from "./permissoes";
+import Area from "../../domain/entity/Area";
+import { cargoNosProjetos, Permissao, temPermissao, UsuarioAutenticado } from "./permissoes";
 import { acessoAoProjeto } from "./visibilidadeProjetos";
 
 /**
@@ -23,11 +24,57 @@ export type PapelProjeto = "gestao" | "lider" | "participante" | "nenhum";
 
 export interface RegrasTarefa {
     ver: boolean;
+    /** Troca responsáveis. Desde a 32a é o mesmo que `editar` (todos da equipe criam com responsáveis). */
     organizar: boolean;
-    /** Edita e exclui: quem organiza, ou o participante da equipe atual que criou a tarefa (24b). */
+    /** Edita e exclui (32a): quem criou (na equipe atual ou gestão) ou quem está acima de quem criou e abre o projeto. */
     editar: boolean;
     mudarStatus: boolean;
     comentar: boolean;
+    /** Sessão 32a: mudar a posição do cartão dentro da mesma coluna (toda a equipe atual e a gestão). */
+    reordenar: boolean;
+    /** Sessão 32a: aceitar ou devolver a tarefa em análise. */
+    aprovar: boolean;
+    /** Sessão 32a: concluir sem passar por "Em análise". */
+    concluiDireto: boolean;
+    /** Sessão 32a: tirar o próprio pedido de "Em análise" sem aprovar (responsável da equipe atual). */
+    retirar: boolean;
+}
+
+/** Contexto que a regra não tira da tarefa: a posição do cargo de quem criou e se o projeto é da Inovação. */
+export interface ContextoTarefa {
+    /** Posição do cargo em Projetos de quem criou (último cargo se saiu). Ausente = 4 (assessor). */
+    posicaoCriador?: number | null;
+    /** Projeto de área Inovação ou subárea dela (o líder do projeto não aprova). */
+    daInovacao?: boolean;
+}
+
+/** Nível no projeto (menor = mais alto): posição do cargo (1 a 3), líder do projeto 3,5, assessor 4. */
+export function nivelNoProjeto(posicaoCargo: number | null | undefined, ehLiderDoProjeto: boolean): number {
+    const pelaPosicao = Math.min(posicaoCargo ?? 4, 4);
+    return ehLiderDoProjeto ? Math.min(pelaPosicao, 3.5) : pelaPosicao;
+}
+
+const normalizar = (nome: string) =>
+    nome
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .trim()
+        .toLowerCase();
+
+/** A área chamada "Inovação" e todas as subáreas dela (sessão 32a: ali o líder do projeto não aprova). */
+export function areasDaInovacao(areas: readonly Area[]): Set<string> {
+    const resultado = new Set(areas.filter((a) => normalizar(a.nome) === "inovacao").map((a) => a.codigo));
+    let cresceu = resultado.size > 0;
+    while (cresceu) {
+        cresceu = false;
+        for (const a of areas) {
+            if (a.codigoAreaPai && resultado.has(a.codigoAreaPai) && !resultado.has(a.codigo)) {
+                resultado.add(a.codigo);
+                cresceu = true;
+            }
+        }
+    }
+    return resultado;
 }
 
 /**
@@ -44,26 +91,62 @@ export function papelNoProjeto(usuario: UsuarioAutenticado, projeto: Projeto | n
     return "nenhum";
 }
 
+const NADA: RegrasTarefa = {
+    ver: false,
+    organizar: false,
+    editar: false,
+    mudarStatus: false,
+    comentar: false,
+    reordenar: false,
+    aprovar: false,
+    concluiDireto: false,
+    retirar: false,
+};
+
 /**
  * Regras do usuário numa tarefa. `projeto` é o projeto atual (com equipe e líder) da tarefa;
  * nulo só se o projeto sumiu (aí ninguém além do responsável e da gestão vê).
+ *
+ * Sessão 32a (spec 2026-11-27-tarefas-32a-design.md, seções 5 e 6):
+ * - editar/excluir/trocar responsáveis: quem criou (na equipe atual ou gestão) ou quem está acima de quem criou,
+ *   pelo nível no projeto (cargo em Projetos; líder entre gerente e assessor);
+ * - aprovar: `tarefas.aprovar` ou o líder do projeto comum (fora do geral e da Inovação) que não é responsável;
+ * - concluir direto: quem aprova aquela tarefa; o resto vai para "Em análise".
  */
-export function regrasTarefa(usuario: UsuarioAutenticado, tarefa: Tarefa, projeto: Projeto | null): RegrasTarefa {
+export function regrasTarefa(
+    usuario: UsuarioAutenticado,
+    tarefa: Tarefa,
+    projeto: Projeto | null,
+    contexto: ContextoTarefa = {},
+): RegrasTarefa {
     const responsavel = tarefa.responsaveis.some((r) => r.codigo === usuario.codigo);
 
-    if (projeto && acessoAoProjeto(usuario, projeto) !== "completo") {
-        return { ver: false, organizar: false, editar: false, mudarStatus: false, comentar: false };
-    }
+    if (projeto && acessoAoProjeto(usuario, projeto) !== "completo") return { ...NADA };
     const papel = papelNoProjeto(usuario, projeto);
-    const organizar = papel === "gestao" || papel === "lider";
     // Chegar aqui com projeto já é ter acesso completo a ele.
     const verProjeto = projeto !== null;
+    const ehLider = !!projeto && projeto.ehLider(usuario.codigo);
+    const presidente = usuario.cargo?.posicao === 1;
+    const nivel = presidente ? 1 : nivelNoProjeto(cargoNosProjetos(usuario)?.posicao, ehLider);
+    const criador = tarefa.criadaPor;
+    const criadorLidera = !!criador && !!projeto && projeto.ehLider(criador.codigo);
+    const nivelCriador = nivelNoProjeto(contexto.posicaoCriador ?? null, criadorLidera);
+    const criou = !!criador && criador.codigo === usuario.codigo;
+
+    const editar = papel !== "nenhum" && (criou || nivel < nivelCriador);
+    const comumOuDaArea = !!projeto && !projeto.geralDaArea && !contexto.daInovacao;
+    const liderAprova = ehLider && comumOuDaArea && !responsavel;
+    const aprovar = verProjeto && (temPermissao(usuario, Permissao.TAREFAS_APROVAR) || liderAprova);
     return {
-        ver: organizar || responsavel || verProjeto,
-        organizar,
-        editar: organizar || (papel === "participante" && tarefa.criadaPor?.codigo === usuario.codigo),
-        mudarStatus: organizar || (papel === "participante" && responsavel),
+        ver: papel !== "nenhum" || responsavel || verProjeto,
+        organizar: editar,
+        editar,
+        mudarStatus: editar || (papel !== "nenhum" && responsavel),
         // Comentar exige estar na equipe atual: quem só participou no passado continua lendo, mas não comenta.
         comentar: papel !== "nenhum",
+        reordenar: papel !== "nenhum",
+        aprovar,
+        concluiDireto: aprovar,
+        retirar: papel !== "nenhum" && responsavel,
     };
 }

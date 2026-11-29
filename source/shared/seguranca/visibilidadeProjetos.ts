@@ -1,7 +1,7 @@
 import { ErroAplicacao } from "../erros/ErroAplicacao";
 import { ErroValidacao } from "../erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../erros/mensagensDeErro";
-import { exigirAutenticado, Permissao, temPermissao, UsuarioAutenticado } from "./permissoes";
+import { cargoNosProjetos, exigirAutenticado, Permissao, temPermissao, UsuarioAutenticado } from "./permissoes";
 
 /** Só o que a regra precisa (tipo estrutural), para não depender da entidade Projeto inteira. */
 interface ProjetoComEquipe {
@@ -20,7 +20,7 @@ export interface ProjetoParaAcesso {
     area?: { codigo: string } | null;
     /** Projeto geral (sessão 23b): quem lidera a área vê tudo, mesmo sem estar na equipe. */
     lideresDaArea?: readonly string[];
-    /** Projeto geral da área: desde 25/11 todo logado vê completo. */
+    /** Projeto geral da área. Desde a 32a abre como os outros: a equipe é quem tem período aberto na área. */
     geralDaArea?: boolean;
 }
 
@@ -28,18 +28,17 @@ export interface ProjetoParaAcesso {
 export type AcessoProjeto = "completo" | "cartao";
 
 /**
- * Sessão 31a: todo projeto é fechado. Abre por inteiro: o projeto geral (todo logado); quem está ou esteve na
+ * Sessão 31a: todo projeto é fechado. Abre por inteiro (32a: o geral também, sem exceção): quem está ou esteve na
  * equipe (quem sai não perde o acesso); quem lidera a área do geral; `projetos.abrirTodos`; e `projetos.abrirDaArea`
  * quando a área do projeto é a área do período com cargo da pessoa (só a própria área, sem as subáreas).
  * Os demais veem o cartão.
  */
 export function acessoAoProjeto(usuario: UsuarioAutenticado, projeto: ProjetoParaAcesso): AcessoProjeto {
-    if (projeto.geralDaArea) return "completo";
     if (participaOuParticipou(usuario.codigo, projeto)) return "completo";
     if (projeto.lideresDaArea?.includes(usuario.codigo)) return "completo";
     if (temPermissao(usuario, Permissao.PROJETOS_ABRIR_TODOS)) return "completo";
     const codigoArea = projeto.area?.codigo ?? null;
-    if (codigoArea && temPermissao(usuario, Permissao.PROJETOS_ABRIR_DA_AREA) && usuario.cargo?.codigoArea === codigoArea)
+    if (codigoArea && temPermissao(usuario, Permissao.PROJETOS_ABRIR_DA_AREA) && cargoNosProjetos(usuario)?.codigoArea === codigoArea)
         return "completo";
     return "cartao";
 }

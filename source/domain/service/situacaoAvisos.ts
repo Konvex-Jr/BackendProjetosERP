@@ -45,6 +45,8 @@ export function calcularSituacao(e: {
     const minhas = e.tarefas.filter(
         (t) =>
             t.status !== StatusTarefa.CONCLUIDA &&
+            // Em análise (32a): o trabalho foi entregue; não é atrasada nem a vencer.
+            t.status !== StatusTarefa.ANALISE &&
             t.projeto.status !== StatusProjeto.CONCLUIDO &&
             t.projeto.status !== StatusProjeto.ARQUIVADO &&
             t.responsaveis.some((r) => r.codigo === e.codigoUsuario),

@@ -29,6 +29,8 @@ export default class Router {
             return {
                 permissoes: usuario.permissoes ?? [],
                 cargo: usuario.cargo ?? null,
+                cargoEmProjetos: usuario.cargoEmProjetos ?? usuario.cargo ?? null,
+                cargoExibido: usuario.cargoExibido ?? null,
                 modulos: menuDoUsuario(usuario, this.modulos),
                 menu: menuOrdenado(usuario, this.modulos),
             };

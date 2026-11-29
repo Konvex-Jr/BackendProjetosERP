@@ -1,4 +1,6 @@
+import { arvoreObrigatoria } from "../../domain/entity/Area";
 import PeriodoArea, { validarNovoPeriodo } from "../../domain/entity/PeriodoArea";
+import { STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
 import Usuario from "../../domain/entity/Usuario";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
@@ -40,14 +42,82 @@ export default class GerirPeriodosArea {
         const periodo = anterior.copiar({ area, cargo, inicio: entrada.inicio, fim: entrada.fim ?? null });
         const repositorio = this.factory.criarPeriodoAreaRepository();
         if (!(periodo.aberto && periodo.cargo?.codigo === anterior.cargo?.codigo)) await this.exigirPresidenteNaoVago(anterior);
-        validarNovoPeriodo(periodo, await repositorio.listarDe(codigoUsuario), anterior, pessoa);
+        const todos = await repositorio.listarDe(codigoUsuario);
+        validarNovoPeriodo(periodo, todos, anterior, pessoa);
+        await this.exigirAreaObrigatoria(
+            pessoa,
+            todos.map((p) => (p.codigo === periodo.codigo ? periodo : p)),
+        );
         return repositorio.editar(periodo);
     }
 
+    /**
+     * Sessão 32a: troca o cargo de um período aberto guardando o histórico (promoção). Numa gravação só, o período
+     * atual termina em `data` e outro, na mesma área com o cargo novo, começa em `data` (o fim é exclusivo, como
+     * na sobreposição). Sem isso, a área obrigatória e o um-por-área impediam encerrar e abrir.
+     */
+    async trocarCargo(
+        codigoUsuario: string,
+        codigoPeriodo: string,
+        entrada: { codigoCargo: string | null; data: Date },
+        codigoAutor: string,
+    ): Promise<PeriodoArea> {
+        const pessoa = await this.pessoa(codigoUsuario);
+        const anterior = await this.periodoDa(codigoUsuario, codigoPeriodo);
+        const M = MENSAGENS_DE_ERRO.PERIODO;
+        if (!anterior.aberto) throw new ErroValidacao(M.TROCA_SO_ABERTO, "TROCA_SO_ABERTO");
+        const { area, cargo } = await this.areaECargo({
+            codigoArea: anterior.area.codigo,
+            codigoCargo: entrada.codigoCargo,
+            inicio: entrada.data,
+        });
+        if ((cargo?.codigo ?? null) === (anterior.cargo?.codigo ?? null)) throw new ErroValidacao(M.TROCA_MESMO_CARGO, "TROCA_MESMO_CARGO");
+        if (entrada.data.getTime() <= anterior.inicio.getTime()) {
+            throw new ErroValidacao(M.TROCA_DATA(anterior.inicio.toISOString().slice(0, 10).split("-").reverse().join("/")), "TROCA_DATA");
+        }
+        await this.exigirPresidenteNaoVago(anterior);
+        const encerrado = anterior.copiar({ fim: entrada.data });
+        const novo = new PeriodoArea(codigoUsuario, area, cargo, entrada.data, null, codigoAutor);
+        const repositorio = this.factory.criarPeriodoAreaRepository();
+        const todos = await repositorio.listarDe(codigoUsuario);
+        validarNovoPeriodo(encerrado, todos, anterior, pessoa);
+        validarNovoPeriodo(
+            novo,
+            todos.map((p) => (p.codigo === encerrado.codigo ? encerrado : p)),
+            null,
+            pessoa,
+        );
+        return this.factory.emTransacao(async (tx) => {
+            const periodos = tx.criarPeriodoAreaRepository();
+            await periodos.editar(encerrado);
+            return periodos.criar(novo);
+        });
+    }
+
     async excluir(codigoUsuario: string, codigoPeriodo: string): Promise<void> {
-        await this.pessoa(codigoUsuario);
+        const pessoa = await this.pessoa(codigoUsuario);
         await this.exigirPresidenteNaoVago(await this.periodoDa(codigoUsuario, codigoPeriodo));
+        const restantes = (await this.factory.criarPeriodoAreaRepository().listarDe(codigoUsuario)).filter(
+            (p) => p.codigo !== codigoPeriodo,
+        );
+        await this.exigirAreaObrigatoria(pessoa, restantes);
         await this.factory.criarPeriodoAreaRepository().excluir(codigoPeriodo);
+    }
+
+    /**
+     * Sessão 32a: quem está na EJ fica sempre com um período aberto em Projetos ou numa subárea dela. Só barra
+     * quando a pessoa tinha e deixaria de ter (dado antigo sem o período continua editável). Sair da EJ encerra
+     * tudo por outro caminho (AlterarStatusPessoa).
+     */
+    private async exigirAreaObrigatoria(pessoa: Usuario, depois: PeriodoArea[]): Promise<void> {
+        if (!STATUS_NA_EJ.includes(pessoa.status)) return;
+        const arvore = arvoreObrigatoria(await this.factory.criarAreaRepository().listar());
+        if (!arvore.size) return;
+        const antes = await this.factory.criarPeriodoAreaRepository().listarDe(pessoa.codigo);
+        const temAberto = (lista: PeriodoArea[]) => lista.some((p) => p.aberto && arvore.has(p.area.codigo));
+        if (temAberto(antes) && !temAberto(depois)) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.PERIODO.SEMPRE_EM_PROJETOS, "PERIODO_AREA_OBRIGATORIA");
+        }
     }
 
     /**

@@ -1,4 +1,4 @@
-export type TipoAviso = "tarefa_recebida" | "capacitacao_nova";
+export type TipoAviso = "tarefa_recebida" | "capacitacao_nova" | "tarefa_para_aprovar" | "tarefa_aprovada" | "tarefa_devolvida";
 
 export interface NovoAviso {
     codigoUsuario: string;

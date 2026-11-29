@@ -5,7 +5,7 @@ import { violacaoDeUnicidade } from "../../database/conversoes";
 import { ErroConflito } from "../../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 
-const SELECT = "SELECT codigo, nome, area_pai_codigo, ativa, tem_geral FROM areas";
+const SELECT = "SELECT codigo, nome, area_pai_codigo, ativa, tem_geral, obrigatoria FROM areas";
 
 export default class AreaRepositoryDatabase implements AreaRepositoryInterface {
     constructor(private readonly conexao: ConexaoBanco) {}
@@ -51,5 +51,5 @@ export default class AreaRepositoryDatabase implements AreaRepositoryInterface {
 }
 
 function paraEntidade(linha: any): Area {
-    return new Area(linha.nome, linha.area_pai_codigo, linha.ativa, linha.codigo, linha.tem_geral);
+    return new Area(linha.nome, linha.area_pai_codigo, linha.ativa, linha.codigo, linha.tem_geral, linha.obrigatoria === true);
 }

@@ -86,10 +86,10 @@ describe("Tarefas no projeto geral da área", () => {
 
     afterEach(async () => servidor.fechar());
 
-    it("membro da área cria e fica como responsável, comenta a de outra pessoa, mas não a move", async () => {
+    it("membro da área cria (sem escolher, fica responsável), comenta a de outra pessoa, mas não a move", async () => {
         const criada = await servidor.chamar("post", "/tarefas", {
             usuario: ana,
-            corpo: corpo({ codigosResponsaveis: [eva.codigo] }),
+            corpo: corpo({ codigosResponsaveis: [] }),
         });
         expect(criada.status).toBe(200);
         expect(criada.corpo.responsaveis.map((r: any) => r.codigo)).toEqual([ana.codigo]);
@@ -140,10 +140,10 @@ describe("Tarefas no projeto geral da área", () => {
         expect(r.corpo.codigo).toBe("RESPONSAVEL_FORA_DO_PROJETO");
     });
 
-    it("geral aberto a todos (25/11): quem não está na área vê as tarefas, mas não comenta", async () => {
+    it("geral só da área (32a): quem não está na área não vê as tarefas nem comenta", async () => {
         const daAna = await tarefaDe(ana, "tarefa-ana");
         const ids = async (u: Usuario) => (await servidor.chamar("get", "/tarefas", { usuario: u })).corpo.map((t: any) => t.codigo);
-        // A lista geral de Tarefas fica com os projetos da pessoa; a do projeto geral abre para todos.
+        // A lista geral de Tarefas fica com os projetos da pessoa; a do geral, só com quem é da área.
         expect(await ids(caio)).toEqual([daAna.codigo]);
         expect(await ids(bia)).toEqual([]);
         expect(await ids(duda)).toEqual([]);
@@ -151,13 +151,15 @@ describe("Tarefas no projeto geral da área", () => {
             (await servidor.chamar("get", `/tarefas?codigoProjeto=${daAna.projeto.codigo}`, { usuario: u })).corpo.map(
                 (t: any) => t.codigo,
             );
-        expect(await doGeral(bia)).toEqual([daAna.codigo]);
-        expect(await doGeral(duda)).toEqual([daAna.codigo]);
+        expect(await doGeral(bia)).toEqual([]);
+        expect(await doGeral(duda)).toEqual([]);
+        expect(await doGeral(caio)).toEqual([daAna.codigo]);
         const comentario = await servidor.chamar("post", `/tarefas/${daAna.codigo}/comentarios`, {
             usuario: bia,
             corpo: { texto: "Oi" },
         });
-        expect(comentario.status).toBe(403);
+        // Tarefa de projeto que a pessoa não abre: 404, como nos outros projetos (27a).
+        expect(comentario.status).toBe(404);
     });
 
     it("avulsa migrada com responsável de fora da área: editar só o título mantém o responsável", async () => {

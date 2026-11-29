@@ -4,6 +4,8 @@ import StatusTarefa from "./StatusTarefa";
 export enum PapelColuna {
     ENTRADA = "entrada",
     MEIO = "meio",
+    /** Sessão 32a: fixa, logo antes da concluída; recebe os pedidos de revisão. */
+    ANALISE = "analise",
     CONCLUIDA = "concluida",
 }
 
@@ -12,6 +14,7 @@ export type CorColuna = (typeof CORES_COLUNA)[number];
 
 export function statusDoPapel(papel: PapelColuna): StatusTarefa {
     if (papel === PapelColuna.CONCLUIDA) return StatusTarefa.CONCLUIDA;
+    if (papel === PapelColuna.ANALISE) return StatusTarefa.ANALISE;
     if (papel === PapelColuna.MEIO) return StatusTarefa.ANDAMENTO;
     return StatusTarefa.PENDENTE;
 }

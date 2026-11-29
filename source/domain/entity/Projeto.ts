@@ -128,9 +128,19 @@ export default class Projeto {
         return this.colunas.find((c) => c.papel === PapelColuna.CONCLUIDA) ?? this.colunas[this.colunas.length - 1];
     }
 
+    /** Coluna dos pedidos de revisão (sessão 32a); sem ela (dado estranho), a de meio ou a de entrada. */
+    get colunaEmAnalise(): ColunaProjeto {
+        return (
+            this.colunas.find((c) => c.papel === PapelColuna.ANALISE) ??
+            this.colunas.find((c) => c.papel === PapelColuna.MEIO) ??
+            this.colunaDeEntrada
+        );
+    }
+
     /** Coluna que corresponde a um status, preferindo a coluna `atual` se ela já serve. */
     colunaParaStatus(status: StatusTarefa, atual: ColunaProjeto | null = null): ColunaProjeto {
         if (status === StatusTarefa.CONCLUIDA) return this.colunaConcluida;
+        if (status === StatusTarefa.ANALISE) return this.colunaEmAnalise;
         if (status === StatusTarefa.PENDENTE) return this.colunaDeEntrada;
         if (atual && atual.papel === PapelColuna.MEIO) return atual;
         return this.colunas.find((c) => c.papel === PapelColuna.MEIO) ?? this.colunaDeEntrada;

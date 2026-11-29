@@ -8,12 +8,14 @@ import { PapelColuna } from "../../domain/enum/ColunaProjeto";
 import { hoje } from "../../shared/datas";
 import { colunaDoProjeto } from "./colunaDoProjeto";
 import { limparResponsaveisQueSairam, montarChecklist } from "./montarChecklist";
+import { destinoNoQuadro, EfeitoNoQuadro } from "./destinoNoQuadro";
+import { avisarAprovacao } from "../avisos/registrarAvisos";
 
 export default class EditarTarefa {
     private readonly tarefas;
     private readonly usuarios;
     private readonly projetos;
-    constructor(factory: RepositoryFactoryInterface) {
+    constructor(private readonly factory: RepositoryFactoryInterface) {
         this.tarefas = factory.criarTarefaRepository();
         this.usuarios = factory.criarUsuarioRepository();
         this.projetos = factory.criarProjetoRepository();
@@ -50,6 +52,11 @@ export default class EditarTarefa {
         const codigoColuna = input.manterSituacao ? (atual.coluna?.codigo ?? null) : input.codigoColuna;
         if (codigoColuna) coluna = colunaDoProjeto(projeto, codigoColuna);
         else if (Object.values(StatusTarefa).includes(status)) coluna = projeto.colunaParaStatus(status, atual.coluna);
+        // Sessão 32a: só quando a coluna muda (dado antigo não trava a edição do resto).
+        let efeito: EfeitoNoQuadro = null;
+        if (input.regras && coluna && coluna.codigo !== atual.coluna.codigo) {
+            ({ destino: coluna, efeito } = destinoNoQuadro(projeto, atual.coluna, coluna, input.regras));
+        }
         const concluida = coluna ? coluna.papel === PapelColuna.CONCLUIDA : status === "concluida";
         const sairam = new Set([...jaEram].filter((c) => !responsaveis.some((r) => r.codigo === c)));
         const checklist =
@@ -85,7 +92,9 @@ export default class EditarTarefa {
             atual.status === StatusTarefa.CONCLUIDA &&
             input.dataConclusao &&
             input.dataConclusao.getTime() !== atual.dataConclusao?.getTime();
-        return this.tarefas.editar(corrigir ? editada.comDataConclusao(input.dataConclusao as Date, hoje()) : editada);
+        const gravada = await this.tarefas.editar(corrigir ? editada.comDataConclusao(input.dataConclusao as Date, hoje()) : editada);
+        if (efeito) await avisarAprovacao(this.factory, efeito, gravada, projeto, input.quem?.codigo ?? null);
+        return gravada;
     }
     private async criaCiclo(codigoAtual: string, codigoPredecessora: string): Promise<boolean> {
         let atual = await this.tarefas.buscarPorCodigo(codigoPredecessora);

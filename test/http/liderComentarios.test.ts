@@ -77,7 +77,8 @@ describe("Líder e comentários pela API", () => {
         const codigo = await tarefaDoColega();
         const editada = await servidor.chamar("put", `/tarefas/${codigo}`, {
             usuario: lider,
-            corpo: { ...corpoTarefa(), titulo: "Novo", status: "pendente", codigosResponsaveis: [lider.codigo] },
+            // Sessão 32a: o líder conclui direto a tarefa de outra pessoa (a própria iria para análise).
+            corpo: { ...corpoTarefa(), titulo: "Novo", status: "pendente", codigosResponsaveis: [colega.codigo] },
         });
         expect(editada.status).toBe(200);
         const concluida = await servidor.chamar("patch", `/tarefas/${codigo}/status`, { usuario: lider, corpo: { status: "concluida" } });
@@ -87,15 +88,17 @@ describe("Líder e comentários pela API", () => {
         expect((await servidor.chamar("delete", `/tarefas/${codigo}`, { usuario: lider })).status).toBeLessThan(300);
     });
 
-    it("participante cria (vira responsável), conclui/reabre as suas, mas não edita nem exclui", async () => {
+    it("participante cria (escolhe responsável da equipe, 32a), conclui/reabre as suas, mas não edita nem exclui", async () => {
         const criada = await servidor.chamar("post", "/tarefas", {
             usuario: colega,
             corpo: corpoTarefa({ codigosResponsaveis: [lider.codigo] }),
         });
-        expect(criada.corpo.responsaveis.map((r: any) => r.codigo)).toEqual([colega.codigo]);
+        expect(criada.corpo.responsaveis.map((r: any) => r.codigo)).toEqual([lider.codigo]);
         const codigo = await tarefaDoColega();
+        // Sessão 32a: o participante pede a conclusão (Em análise); retirar o pedido volta a tarefa.
         const concluida = await servidor.chamar("patch", `/tarefas/${codigo}/status`, { usuario: colega, corpo: { status: "concluida" } });
-        expect(concluida.corpo.concluidaPor.codigo).toBe(colega.codigo);
+        expect(concluida.corpo.status).toBe("analise");
+        expect(concluida.corpo.concluidaPor).toBeNull();
         const reaberta = await servidor.chamar("patch", `/tarefas/${codigo}/status`, { usuario: colega, corpo: { status: "pendente" } });
         expect(reaberta.corpo.concluidaPor).toBeNull();
         expect(reaberta.corpo.dataConclusao).toBeNull();

@@ -73,8 +73,8 @@ describe("acessoAoProjeto (sessão 31a: todo projeto fechado; abre pela equipe o
         expect(acessoAoProjeto(semCargo, deProjetos)).toBe("cartao");
     });
 
-    test("projeto geral: todo logado vê completo; quem lidera a área também", () => {
-        expect(acessoAoProjeto(fora, geral)).toBe("completo");
+    test("projeto geral (32a): quem não está na área vê o cartão; quem lidera a área abre", () => {
+        expect(acessoAoProjeto(fora, geral)).toBe("cartao");
         expect(acessoAoProjeto(liderDaArea, geral)).toBe("completo");
     });
 });

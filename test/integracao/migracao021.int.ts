@@ -8,12 +8,15 @@ import { tmpdir } from "os";
 import path from "path";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
+import { pastaAte } from "./pastaMigracoes";
 import LinkSenhaRepositoryDatabase from "../../source/infra/repository/database/LinkSenhaRepositoryDatabase";
 import PgConexao from "../../source/infra/database/PgConexao";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
 const PASTA = path.resolve(__dirname, "../../migrations");
+// Só até a 031: a 032 junta os cargos e cria períodos (ver pastaMigracoes.ts).
+const ATE_031 = pastaAte("032");
 const silencio = () => undefined;
 
 descrever("migração 021 sobre a 020", () => {
@@ -42,7 +45,7 @@ descrever("migração 021 sobre a 020", () => {
             `INSERT INTO refresh_tokens (usuario_codigo, token_hash, expira_em, revogado_em) VALUES ($1, 'usado', now() + interval '1 day', now())`,
             [pessoa],
         );
-        await aplicarMigracoes(pool, PASTA, silencio);
+        await aplicarMigracoes(pool, ATE_031, silencio);
     }, 60000);
 
     afterAll(async () => {

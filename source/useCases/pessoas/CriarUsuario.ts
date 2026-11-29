@@ -1,3 +1,4 @@
+import PeriodoArea from "../../domain/entity/PeriodoArea";
 import { ErroConflito } from "../../shared/erros/ErroConflito";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
@@ -59,8 +60,21 @@ export default class CriarUsuario {
         if (!criado) {
             throw new ErroConflito(MENSAGENS_DE_ERRO.USUARIO.EMAIL_JA_CADASTRADO, "EMAIL_JA_CADASTRADO");
         }
-        // Área e cargo são períodos, abertos depois pela gestão (sessão 23a): a pessoa nasce sem áreas.
+        // Área e cargo são períodos (sessão 23a). Desde a 32a a pessoa nasce como Assessor na área obrigatória (Projetos);
+        // as outras áreas a gestão abre depois.
+        await abrirPeriodoObrigatorio(this.repositoryFactory, usuario);
         const conviteEnviado = usuario.ativo ? await new GerirLinkSenha(this.repositoryFactory).emitir(usuario, "convite") : false;
         return { usuario, conviteEnviado };
     }
+}
+
+/** Período de Assessor (cargo ativo de posição 4 chamado "Assessor"; sem ele, sem cargo) na área obrigatória. */
+async function abrirPeriodoObrigatorio(f: RepositoryFactoryInterface, usuario: Usuario): Promise<void> {
+    if (!STATUS_NA_EJ.includes(usuario.status)) return;
+    const area = (await f.criarAreaRepository().listar()).find((a) => a.obrigatoria && a.ativa);
+    if (!area) return;
+    const assessor =
+        (await f.criarCargoRepository().listar()).find((c) => c.ativo && c.posicao === 4 && c.nome.toLowerCase() === "assessor") ?? null;
+    const inicio = usuario.dataEntrada ?? hoje();
+    await f.criarPeriodoAreaRepository().criar(new PeriodoArea(usuario.codigo, area, assessor, inicio, null, null));
 }

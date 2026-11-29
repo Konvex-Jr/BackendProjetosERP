@@ -18,24 +18,34 @@ import {
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
-const PASTA = path.resolve(__dirname, "../../migrations");
+const PASTA_TODAS = path.resolve(__dirname, "../../migrations");
 const silencio = () => undefined;
 const ordenar = (l: readonly string[]) => [...l].sort();
+
+// "tarefas.aprovar" entrou no catálogo na 032 (este teste para na 031).
+const semDa032 = (lista: readonly string[]) => lista.filter((p) => p !== "tarefas.aprovar");
 
 descrever("migração 030 sobre a 029", () => {
     let pool: Pool;
     let antigas: string;
+    // Até a 031: a 032 junta os cargos nos genéricos e exige a área Projetos (testada em migracao032.int.ts).
+    let PASTA: string;
 
     beforeAll(() => {
         pool = new Pool({ connectionString: URL_TESTE });
         antigas = mkdtempSync(path.join(tmpdir(), "migracoes-"));
-        for (const arquivo of readdirSync(PASTA).filter((a) => a.endsWith(".sql") && a < "030")) {
-            copyFileSync(path.join(PASTA, arquivo), path.join(antigas, arquivo));
+        PASTA = mkdtempSync(path.join(tmpdir(), "migracoes-ate031-"));
+        for (const arquivo of readdirSync(PASTA_TODAS).filter((a) => a.endsWith(".sql") && a < "032")) {
+            copyFileSync(path.join(PASTA_TODAS, arquivo), path.join(PASTA, arquivo));
+        }
+        for (const arquivo of readdirSync(PASTA_TODAS).filter((a) => a.endsWith(".sql") && a < "030")) {
+            copyFileSync(path.join(PASTA_TODAS, arquivo), path.join(antigas, arquivo));
         }
     });
 
     afterAll(async () => {
         rmSync(antigas, { recursive: true, force: true });
+        rmSync(PASTA, { recursive: true, force: true });
         await pool?.end();
     });
 
@@ -98,11 +108,11 @@ descrever("migração 030 sobre a 029", () => {
         await aplicarMigracoes(pool, PASTA, silencio);
 
         expect(await posicaoDo(presidente)).toBe(1);
-        expect(ordenar(await permissoesDo(presidente))).toEqual(ordenar(TODAS_AS_PERMISSOES));
+        expect(ordenar(await permissoesDo(presidente))).toEqual(ordenar(semDa032(TODAS_AS_PERMISSOES)));
         expect(await posicaoDo(diretor)).toBe(2);
-        expect(ordenar(await permissoesDo(diretor))).toEqual(ordenar(PADRAO_DIRETOR));
+        expect(ordenar(await permissoesDo(diretor))).toEqual(ordenar(semDa032(PADRAO_DIRETOR)));
         expect(await posicaoDo(misto)).toBe(3);
-        expect(ordenar(await permissoesDo(misto))).toEqual(ordenar(PADRAO_GERENTE));
+        expect(ordenar(await permissoesDo(misto))).toEqual(ordenar(semDa032(PADRAO_GERENTE)));
         expect(await posicaoDo(assessor)).toBe(4);
         expect(ordenar(await permissoesDo(assessor))).toEqual(ordenar(PADRAO_MEMBRO));
         expect(await posicaoDo(encerrado)).toBe(4);

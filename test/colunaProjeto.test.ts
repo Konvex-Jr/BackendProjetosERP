@@ -39,7 +39,7 @@ describe("ColunaProjeto", () => {
         expect(colunasPadrao().map((c) => [c.nome, c.cor, c.papel])).toEqual([
             ["A fazer", "cinza", "entrada"],
             ["Fazendo", "azul", "meio"],
-            ["Revisando", "amarelo", "meio"],
+            ["Em análise", "amarelo", "analise"],
             ["Concluído", "verde", "concluida"],
         ]);
     });
@@ -63,44 +63,59 @@ describe("ColunaProjeto", () => {
 describe("validarColunas", () => {
     const entrada = () => new ColunaProjeto("Entrada", "cinza", PapelColuna.ENTRADA);
     const concluida = () => new ColunaProjeto("Fim", "verde", PapelColuna.CONCLUIDA);
+    const analise = () => new ColunaProjeto("Em análise", "amarelo", PapelColuna.ANALISE);
     const meio = (nome: string) => new ColunaProjeto(nome, "azul", PapelColuna.MEIO);
 
-    it("aceita as colunas padrão e o mínimo de duas", () => {
+    it("aceita as colunas padrão e o mínimo de três", () => {
         expect(() => validarColunas(colunasPadrao())).not.toThrow();
-        expect(() => validarColunas([entrada(), concluida()])).not.toThrow();
+        expect(() => validarColunas([entrada(), analise(), concluida()])).not.toThrow();
     });
 
-    it("exige de 2 a 12 colunas", () => {
-        expect(codigoDoErro(() => validarColunas([entrada()]))).toBe("QUANTIDADE_COLUNAS_INVALIDA");
-        const treze = [entrada(), concluida(), ...Array.from({ length: 11 }, (_, i) => meio(`Meio ${i}`))];
+    it("exige de 3 a 12 colunas", () => {
+        expect(codigoDoErro(() => validarColunas([entrada(), concluida()]))).toBe("QUANTIDADE_COLUNAS_INVALIDA");
+        const treze = [entrada(), ...Array.from({ length: 10 }, (_, i) => meio(`Meio ${i}`)), analise(), concluida()];
         expect(codigoDoErro(() => validarColunas(treze))).toBe("QUANTIDADE_COLUNAS_INVALIDA");
     });
 
     it("não aceita nomes iguais sem diferenciar maiúsculas", () => {
-        expect(codigoDoErro(() => validarColunas([entrada(), meio("Fazendo"), meio("fazendo"), concluida()]))).toBe("NOME_COLUNA_REPETIDO");
+        expect(codigoDoErro(() => validarColunas([entrada(), meio("Fazendo"), meio("fazendo"), analise(), concluida()]))).toBe(
+            "NOME_COLUNA_REPETIDO",
+        );
     });
 
     it("exige exatamente uma entrada e uma concluída", () => {
         const outraEntrada = new ColunaProjeto("Outra", "rosa", PapelColuna.ENTRADA);
         const outraConcluida = new ColunaProjeto("Outra", "rosa", PapelColuna.CONCLUIDA);
-        expect(codigoDoErro(() => validarColunas([entrada(), outraEntrada, concluida()]))).toBe("COLUNA_ENTRADA_UNICA");
-        expect(codigoDoErro(() => validarColunas([meio("A"), concluida()]))).toBe("COLUNA_ENTRADA_UNICA");
-        expect(codigoDoErro(() => validarColunas([entrada(), concluida(), outraConcluida]))).toBe("COLUNA_CONCLUIDA_UNICA");
-        expect(codigoDoErro(() => validarColunas([entrada(), meio("A")]))).toBe("COLUNA_CONCLUIDA_UNICA");
+        expect(codigoDoErro(() => validarColunas([entrada(), outraEntrada, analise(), concluida()]))).toBe("COLUNA_ENTRADA_UNICA");
+        expect(codigoDoErro(() => validarColunas([meio("A"), analise(), concluida()]))).toBe("COLUNA_ENTRADA_UNICA");
+        expect(codigoDoErro(() => validarColunas([entrada(), analise(), concluida(), outraConcluida]))).toBe("COLUNA_CONCLUIDA_UNICA");
+        expect(codigoDoErro(() => validarColunas([entrada(), meio("A"), analise()]))).toBe("COLUNA_CONCLUIDA_UNICA");
+    });
+
+    it("exige uma coluna em análise, logo antes da concluída", () => {
+        const outraAnalise = new ColunaProjeto("Revisão 2", "rosa", PapelColuna.ANALISE);
+        expect(codigoDoErro(() => validarColunas([entrada(), meio("A"), concluida()]))).toBe("COLUNA_ANALISE_UNICA");
+        expect(codigoDoErro(() => validarColunas([entrada(), analise(), outraAnalise, concluida()]))).toBe("COLUNA_ANALISE_UNICA");
+        expect(codigoDoErro(() => validarColunas([entrada(), analise(), meio("A"), concluida()]))).toBe("COLUNA_ANALISE_FORA_DO_LUGAR");
+        expect(() =>
+            validarColunas([entrada(), meio("A"), new ColunaProjeto("Revisão", "rosa", PapelColuna.ANALISE), concluida()]),
+        ).not.toThrow();
     });
 });
 
 describe("Projeto com colunas", () => {
     it("sem colunas nos detalhes tem as quatro padrão", () => {
-        expect(projetoPadrao().colunas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Revisando", "Concluído"]);
+        expect(projetoPadrao().colunas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Em análise", "Concluído"]);
     });
 
     it("colunaParaStatus segue a regra de cada status", () => {
         const p = projetoPadrao();
-        const [aFazer, fazendo, revisando, concluido] = p.colunas;
+        const [aFazer, fazendo, emAnalise, concluido] = p.colunas;
         expect(p.colunaParaStatus(StatusTarefa.CONCLUIDA)).toBe(concluido);
-        expect(p.colunaParaStatus(StatusTarefa.PENDENTE, revisando)).toBe(aFazer);
-        expect(p.colunaParaStatus(StatusTarefa.ANDAMENTO, revisando)).toBe(revisando);
+        expect(p.colunaParaStatus(StatusTarefa.ANALISE)).toBe(emAnalise);
+        expect(p.colunaEmAnalise).toBe(emAnalise);
+        expect(p.colunaParaStatus(StatusTarefa.PENDENTE, fazendo)).toBe(aFazer);
+        expect(p.colunaParaStatus(StatusTarefa.ANDAMENTO, fazendo)).toBe(fazendo);
         expect(p.colunaParaStatus(StatusTarefa.ANDAMENTO, aFazer)).toBe(fazendo);
         expect(p.colunaParaStatus(StatusTarefa.ANDAMENTO)).toBe(fazendo);
 
@@ -126,9 +141,10 @@ describe("Tarefa com coluna", () => {
 
     it("o status vem do papel da coluna", () => {
         const p = projetoPadrao();
-        const t = tarefaDe(p, StatusTarefa.PENDENTE, p.colunas[2]);
-        expect(t.coluna?.nome).toBe("Revisando");
+        const t = tarefaDe(p, StatusTarefa.PENDENTE, p.colunas[1]);
+        expect(t.coluna?.nome).toBe("Fazendo");
         expect(t.status).toBe(StatusTarefa.ANDAMENTO);
+        expect(tarefaDe(p, StatusTarefa.PENDENTE, p.colunas[2]).status).toBe(StatusTarefa.ANALISE);
     });
 
     it("status inválido sem coluna continua dando erro", () => {
@@ -159,6 +175,14 @@ describe("Tarefa com coluna", () => {
         expect(t.dataConclusao).toBe(antes);
     });
 
+    it("naColuna: em análise tem status analise e não registra conclusão", () => {
+        const p = projetoPadrao();
+        const t = tarefaDe(p).naColuna(p.colunaEmAnalise, hoje, comPapel(new Usuario("Ana", "ana@x.com", true, "senha123"), "membro"));
+        expect(t.status).toBe(StatusTarefa.ANALISE);
+        expect(t.dataConclusao).toBeNull();
+        expect(t.concluidaPor).toBeNull();
+    });
+
     it("naColuna: sair da concluída apaga data e autor", () => {
         const p = projetoPadrao();
         const t = tarefaDe(p, StatusTarefa.CONCLUIDA, null, hoje).naColuna(p.colunas[1], hoje, null);
@@ -168,7 +192,11 @@ describe("Tarefa com coluna", () => {
     });
 
     it("comStatus mantém a coluna quando ela serve ao status", () => {
-        const p = projetoPadrao();
+        const p = projetoPadrao([
+            ...colunasPadrao().slice(0, 2),
+            new ColunaProjeto("Revisando", "rosa", PapelColuna.MEIO),
+            ...colunasPadrao().slice(2),
+        ]);
         const t = tarefaDe(p, StatusTarefa.PENDENTE, p.colunas[2]).comStatus(StatusTarefa.ANDAMENTO, null, null);
         expect(t.coluna?.nome).toBe("Revisando");
     });
@@ -183,7 +211,7 @@ describe("Tarefa com coluna", () => {
 describe("Projeto: colunas recebidas", () => {
     it("lista vazia volta às quatro padrão", () => {
         const p = projetoPadrao([]);
-        expect(p.colunas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Revisando", "Concluído"]);
+        expect(p.colunas.map((c) => c.nome)).toEqual(["A fazer", "Fazendo", "Em análise", "Concluído"]);
         expect(tarefaDe(p).coluna?.nome).toBe("A fazer");
     });
 

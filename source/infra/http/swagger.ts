@@ -726,6 +726,13 @@ const rotasFase1: Record<string, Record<string, object>> = {
         put: operation(["Usuários"], "Corrigir período: área, cargo e datas (gestores)", { ...periodo, ...json }),
         delete: operation(["Usuários"], "Excluir período (gestores)", periodo),
     },
+    "/usuarios/{codigo}/periodos/{codigoPeriodo}/troca": {
+        post: operation(
+            ["Usuários"],
+            "Trocar o cargo de um período aberto, guardando o histórico (sessão 32a; gestores): { codigoCargo, data }. O período atual termina em data e outro, na mesma área com o cargo novo, começa em data. 400 TROCA_SO_ABERTO, TROCA_MESMO_CARGO, TROCA_DATA",
+            { ...periodo, ...json },
+        ),
+    },
     "/usuarios/{codigo}/status": {
         patch: operation(
             ["Usuários"],

@@ -1,3 +1,4 @@
+import { cargoExibido } from "../../shared/seguranca/permissoesEfetivas";
 import Usuario, { AreaAtual } from "../../domain/entity/Usuario";
 import { STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
@@ -13,6 +14,7 @@ export async function preencherAreasAtuais(factory: RepositoryFactoryInterface, 
     const naEj = usuarios.filter((u) => STATUS_NA_EJ.includes(u.status)).map((u) => u.codigo);
     const abertos = naEj.length ? await factory.criarPeriodoAreaRepository().listarAbertosDe(naEj) : [];
 
+    const todasAreas = naEj.length ? await factory.criarAreaRepository().listar() : [];
     const porPessoa = new Map<string, AreaAtual[]>();
     for (const p of abertos) {
         const lista = porPessoa.get(p.codigoUsuario) ?? [];
@@ -21,8 +23,15 @@ export async function preencherAreasAtuais(factory: RepositoryFactoryInterface, 
     }
 
     return usuarios.map((u) => {
-        const areas = STATUS_NA_EJ.includes(u.status) ? (porPessoa.get(u.codigo) ?? []) : [];
-        return u.copiar({ areas });
+        const naEjAgora = STATUS_NA_EJ.includes(u.status);
+        const areas = naEjAgora ? (porPessoa.get(u.codigo) ?? []) : [];
+        const cargo = naEjAgora
+            ? cargoExibido(
+                  abertos.filter((p) => p.codigoUsuario === u.codigo),
+                  todasAreas,
+              )
+            : null;
+        return u.copiar({ areas, cargoExibido: cargo });
     });
 }
 

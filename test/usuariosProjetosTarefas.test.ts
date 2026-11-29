@@ -1,4 +1,4 @@
-import { obrigatoriosDoProjeto } from "./fixtures";
+import { obrigatoriosDoProjeto, PODE_TUDO } from "./fixtures";
 import MemoryRepositoryFactory from "../source/infra/repository/MemoryRepositoryFactory";
 import Usuario from "../source/domain/entity/Usuario";
 import SenioridadeUsuario from "../source/domain/entity/SenioridadeUsuario";
@@ -110,6 +110,7 @@ describe("Casos de uso de usuários, projetos e tarefas", () => {
         const concluida = await new AlterarStatusTarefa(factory).execute(
             tarefa.codigo,
             StatusTarefa.CONCLUIDA,
+            PODE_TUDO,
             new Date("2026-10-20T00:00:00.000Z"),
         );
         expect(concluida.status).toBe(StatusTarefa.CONCLUIDA);
