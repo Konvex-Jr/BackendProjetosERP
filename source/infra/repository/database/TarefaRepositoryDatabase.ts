@@ -78,8 +78,11 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         );
     }
 
-    async listarCodigosPorProjeto(codigoProjeto: string): Promise<string[]> {
-        const linhas = await this.conexao.consultar("SELECT codigo FROM tarefas WHERE projeto_codigo = $1", [codigoProjeto]);
+    async listarCodigosPorProjeto(codigoProjeto: string, opcoes: { ativas?: boolean } = {}): Promise<string[]> {
+        const linhas = await this.conexao.consultar(
+            "SELECT codigo FROM tarefas WHERE projeto_codigo = $1 AND (excluida_em IS NULL OR NOT $2)",
+            [codigoProjeto, opcoes.ativas === true],
+        );
         return linhas.map((l) => l.codigo);
     }
 

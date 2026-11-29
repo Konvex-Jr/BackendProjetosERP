@@ -55,8 +55,10 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         return this.ordenadas(base.filter((t) => t.projeto?.codigo === codigoProjeto));
     }
 
-    async listarCodigosPorProjeto(codigoProjeto: string): Promise<string[]> {
-        return this.tarefas.filter((t) => t.projeto?.codigo === codigoProjeto).map((t) => t.codigo);
+    async listarCodigosPorProjeto(codigoProjeto: string, opcoes: { ativas?: boolean } = {}): Promise<string[]> {
+        return this.tarefas
+            .filter((t) => t.projeto?.codigo === codigoProjeto && !(opcoes.ativas && this.lixeira.has(t.codigo)))
+            .map((t) => t.codigo);
     }
 
     async contarPorProjetos(codigosProjetos: string[], hoje: Date): Promise<Map<string, ContagemTarefas>> {

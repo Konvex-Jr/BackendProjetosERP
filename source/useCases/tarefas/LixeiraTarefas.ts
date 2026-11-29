@@ -52,7 +52,11 @@ export default class LixeiraTarefas {
         const projeto = await this.factory.criarProjetoRepository().buscarPorCodigo(codigoProjeto);
         if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
         exigirAcessoCompleto(usuario, projeto);
-        const itens = await this.factory.criarTarefaRepository().listarLixeira(codigoProjeto);
+        // Passado o prazo, a tarefa já não está na lixeira para ninguém (a limpeza diária só a apaga depois).
+        const agora = Date.now();
+        const itens = (await this.factory.criarTarefaRepository().listarLixeira(codigoProjeto)).filter(
+            (i) => ate(i.excluidaEm).getTime() > agora,
+        );
         const nomes = new Map((await this.factory.criarUsuarioRepository().listar()).map((u) => [u.codigo, u.nome]));
         const contexto = await contextosDasTarefas(
             this.factory,
@@ -73,7 +77,7 @@ export default class LixeiraTarefas {
     async restaurar(usuario: UsuarioAutenticado, codigo: string): Promise<Tarefa> {
         const repo = this.factory.criarTarefaRepository();
         const item = await repo.buscarNaLixeira(codigo);
-        if (!item) throw new ErroNaoEncontrado("Tarefa não encontrada na lixeira.");
+        if (!item || ate(item.excluidaEm).getTime() <= Date.now()) throw new ErroNaoEncontrado("Tarefa não encontrada na lixeira.");
         const projeto = await this.factory.criarProjetoRepository().buscarPorCodigo(item.tarefa.projeto.codigo);
         if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
         exigirAcessoCompleto(usuario, projeto);
@@ -89,6 +93,45 @@ export default class LixeiraTarefas {
     }
 
     /**
+     * Esvaziar a lixeira do projeto (usuário, 29/11): apaga de vez, na hora, as que a pessoa pode restaurar (as que ela
+     * excluiu ou as que ela pode editar); as outras ficam. Quem não abre o projeto: 403.
+     */
+    async esvaziar(usuario: UsuarioAutenticado, codigoProjeto: string): Promise<{ apagadas: number; mantidas: number }> {
+        const projeto = await this.factory.criarProjetoRepository().buscarPorCodigo(codigoProjeto);
+        if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
+        exigirAcessoCompleto(usuario, projeto);
+        const itens = await this.factory.criarTarefaRepository().listarLixeira(codigoProjeto);
+        const contexto = await contextosDasTarefas(
+            this.factory,
+            itens.map((i) => i.tarefa),
+        );
+        let apagadas = 0;
+        let mantidas = 0;
+        // Tudo que está na lixeira agora (limite um instante à frente) e ainda estiver lá ao travar.
+        const limite = new Date(Date.now() + 1);
+        for (const i of itens) {
+            const pode =
+                i.codigoExcluidaPor === usuario.codigo || regrasTarefa(usuario, i.tarefa, projeto, contexto(i.tarefa, projeto)).editar;
+            if (!pode) {
+                mantidas++;
+                continue;
+            }
+            if (await this.apagarDeVez(i.tarefa.codigo, limite)) apagadas++;
+        }
+        return { apagadas, mantidas };
+    }
+
+    /** Apaga de vez numa transação, se ainda estiver na lixeira desde antes de `limite`; arquivos só depois do COMMIT. */
+    private async apagarDeVez(codigo: string, limite: Date): Promise<boolean> {
+        return this.factory.emTransacao(async (tx) => {
+            if (!(await tx.criarTarefaRepository().travarNaLixeiraAntesDe(codigo, limite))) return false;
+            await new GerirAnexos(tx).excluirDosDonos(DonoAnexo.TAREFA, [codigo]);
+            await tx.criarTarefaRepository().excluir(codigo);
+            return true;
+        });
+    }
+
+    /**
      * Apaga de vez o que está na lixeira há mais de 7 dias, uma tarefa por transação: anexos (arquivos só depois do
      * COMMIT, pela exclusão adiada da fábrica da transação), comentários e checklist em cascata; o histórico fica.
      * Falha numa tarefa vai para o log e não para as outras.
@@ -101,13 +144,7 @@ export default class LixeiraTarefas {
         for (const codigo of codigos) {
             try {
                 // Restaurada depois da lista: confere de novo, travando a linha, antes de apagar qualquer coisa.
-                const apagou = await this.factory.emTransacao(async (tx) => {
-                    if (!(await tx.criarTarefaRepository().travarNaLixeiraAntesDe(codigo, limite))) return false;
-                    await new GerirAnexos(tx).excluirDosDonos(DonoAnexo.TAREFA, [codigo]);
-                    await tx.criarTarefaRepository().excluir(codigo);
-                    return true;
-                });
-                if (apagou) apagadas++;
+                if (await this.apagarDeVez(codigo, limite)) apagadas++;
             } catch (erro: any) {
                 falhas++;
                 log(`Lixeira: tarefa ${codigo} não foi apagada: ${erro?.message ?? erro}`);

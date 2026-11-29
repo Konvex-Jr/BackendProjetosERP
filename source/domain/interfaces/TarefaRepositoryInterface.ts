@@ -22,8 +22,11 @@ export default interface TarefaRepositoryInterface {
     listar(): Promise<Tarefa[]>;
     /** `comLixeira`: inclui as da lixeira (só para mudar colunas do quadro, que valem para elas também). */
     listarPorProjeto(codigoProjeto: string, opcoes?: { comLixeira?: boolean }): Promise<Tarefa[]>;
-    /** Só os códigos das tarefas do projeto, inclusive as da lixeira, sem montar entidades (não revalida as tarefas). */
-    listarCodigosPorProjeto(codigoProjeto: string): Promise<string[]>;
+    /**
+     * Só os códigos das tarefas do projeto, sem montar entidades (não revalida as tarefas). Inclui as da lixeira,
+     * salvo com `ativas` (contar o que a tela mostra).
+     */
+    listarCodigosPorProjeto(codigoProjeto: string, opcoes?: { ativas?: boolean }): Promise<string[]>;
     /** Contagens por projeto (sem permissão: o progresso é igual para quem vê o projeto). `hoje` é o dia de São Paulo. */
     contarPorProjetos(codigosProjetos: string[], hoje: Date): Promise<Map<string, ContagemTarefas>>;
     listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]>;

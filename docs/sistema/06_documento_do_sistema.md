@@ -230,7 +230,8 @@ Dashboard e o próprio perfil ficam sempre abertos. A API cobra o "ver" só onde
 | Criar tarefa (sempre num projeto; sem projeto: 400 `PROJETO_OBRIGATORIO`) | ✅ | ✅ | se é da equipe atual, com responsáveis da equipe (32a) | `tarefas.gerirTodas` / `papelNoProjeto` |
 | Editar, atribuir, excluir tarefa de projeto (32a: pela hierarquia de quem criou; 32b: excluir = lixeira de 7 dias, concluída nunca, 409 `TAREFA_CONCLUIDA_NAO_EXCLUI`) | acima de gerente, líder e membro | acima de líder e membro | a que criou; o líder, as de membros | `regrasTarefa().editar` / `nivelNoProjeto` / `LixeiraTarefas.excluir` |
 | Ver a lixeira de tarefas do projeto (32b) | quem abre o projeto | quem abre o projeto | quem abre o projeto | `GET /projetos/:codigo/lixeira` / `exigirAcessoCompleto` |
-| Restaurar tarefa da lixeira (32b) | quem excluiu ou quem edita a tarefa | idem | idem | `POST /tarefas/:codigo/restaurar` / `LixeiraTarefas.restaurar` |
+| Restaurar tarefa da lixeira (32b; só dentro dos 7 dias) | quem excluiu ou quem edita a tarefa | idem | idem | `POST /tarefas/:codigo/restaurar` / `LixeiraTarefas.restaurar` |
+| Esvaziar a lixeira do projeto (apaga de vez só as que a pessoa restauraria) | idem | idem | idem | `DELETE /projetos/:codigo/lixeira` / `LixeiraTarefas.esvaziar` |
 | Ver o histórico da tarefa (32b) | quem vê a tarefa | quem vê a tarefa | quem vê a tarefa (senão 404) | `GET /tarefas/:codigo/historico` / `regrasTarefa().ver` |
 | Corrigir a data de conclusão de tarefa concluída (não futura, não antes do início; quem concluiu não muda) | ✅ | ✅ | se é líder, ou participante e responsável, ou participante que criou a tarefa | `PATCH /tarefas/:codigo/conclusao` / `regrasTarefa().mudarStatus` ou `editar` |
 | Marcar item do checklist (grava na hora; qualquer item da tarefa) | ✅ | ✅ | se é líder, ou participante e responsável, ou participante que criou a tarefa | `PATCH /tarefas/:codigo/checklist/:item` / `regrasTarefa().mudarStatus` ou `editar` |

@@ -803,6 +803,11 @@ const rotasFase1: Record<string, Record<string, object>> = {
             "Lixeira de tarefas do projeto (sessão 32b): [{ codigo, titulo, excluidaEm, excluidaPor, ate, podeRestaurar }]; 403 PROJETO_SEM_ACESSO",
             comCodigo(),
         ),
+        delete: operation(
+            ["Tarefas"],
+            "Esvaziar a lixeira: apaga de vez as que a pessoa pode restaurar; devolve { apagadas, mantidas }; 403 PROJETO_SEM_ACESSO",
+            comCodigo(),
+        ),
     },
     "/tarefas/{codigo}/restaurar": {
         post: operation(["Tarefas"], "Tirar a tarefa da lixeira (quem excluiu ou quem pode editar; 404 fora da lixeira)", comCodigo()),

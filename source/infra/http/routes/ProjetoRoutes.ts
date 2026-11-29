@@ -135,6 +135,10 @@ export default class ProjetoRoutes implements ModelRoutes {
         this.http.route("get", "/projetos/:codigo/lixeira", true, async (params: any, body: any) =>
             new LixeiraTarefas(f).listar(exigirAutenticado(body?.user), params.codigo),
         );
+        // Esvaziar (29/11): apaga de vez as que a pessoa pode restaurar; devolve { apagadas, mantidas }.
+        this.http.route("delete", "/projetos/:codigo/lixeira", true, async (params: any, body: any) =>
+            new LixeiraTarefas(f).esvaziar(exigirAutenticado(body?.user), params.codigo),
+        );
 
         this.http.route("get", "/projetos/:codigo", true, async (params: any, body: any) => {
             const usuario = exigirAutenticado(body?.user);

@@ -230,6 +230,20 @@ describe("Projetos internos e geral da área", () => {
             expect((await geralDa(juridico.codigo))?.codigo).toBe(geral.codigo);
         });
 
+        it("geral só com tarefas na lixeira desliga (as da lixeira saem junto)", async () => {
+            const geral = (await geralDa(juridico.codigo))!;
+            const t = await novaTarefa(geral.codigo, "Na lixeira");
+            expect(t.status).toBe(200);
+            await ctx.factory.criarTarefaRepository().moverParaLixeira(t.corpo.codigo, diretor.codigo, new Date());
+            const r = await servidor.chamar("put", `/areas/${juridico.codigo}`, {
+                usuario: diretor,
+                corpo: { nome: "Jurídico", temGeral: false },
+            });
+            expect(r.status).toBe(200);
+            expect(await geralDa(juridico.codigo)).toBeNull();
+            expect(await ctx.factory.criarTarefaRepository().buscarNaLixeira(t.corpo.codigo)).toBeNull();
+        });
+
         it("religar cria um geral novo e vazio", async () => {
             const antigo = (await geralDa(juridico.codigo))!;
             await desligar();

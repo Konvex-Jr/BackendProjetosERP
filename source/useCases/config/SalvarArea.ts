@@ -64,7 +64,8 @@ export default class SalvarArea {
         const geral = await projetos.buscarGeralDaArea(codigoArea);
         if (!geral) return null;
         await projetos.travar(geral.codigo);
-        const tarefas = await tx.criarTarefaRepository().listarCodigosPorProjeto(geral.codigo);
+        // Só as que a tela mostra (32b): as da lixeira saem junto com o geral (excluirDadosDoProjeto).
+        const tarefas = await tx.criarTarefaRepository().listarCodigosPorProjeto(geral.codigo, { ativas: true });
         if (tarefas.length > 0) {
             throw new ErroConflito(MENSAGENS_DE_ERRO.PROJETO.GERAL_COM_TAREFAS(tarefas.length), "GERAL_COM_TAREFAS");
         }

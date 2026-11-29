@@ -161,4 +161,28 @@ describe("Lixeira de tarefas (HTTP)", () => {
         const restaurada = await servidor.chamar("post", `/tarefas/${t.codigo}/restaurar`, { usuario: ctx.membro });
         expect(restaurada.corpo.coluna.codigo).toBe(col["A fazer"]);
     });
+
+    it("esvaziar: apaga de vez só as que a pessoa pode restaurar; as outras ficam", async () => {
+        const daBia = await criar(bia);
+        const doMembro = await criar();
+        await excluir(daBia.codigo, bia);
+        await excluir(doMembro.codigo);
+        const r = await servidor.chamar("delete", "/projetos/proj-time/lixeira", { usuario: bia });
+        expect(r.status).toBe(200);
+        expect(r.corpo).toEqual({ apagadas: 1, mantidas: 1 });
+        expect((await lixeira()).corpo.map((i: any) => i.codigo)).toEqual([doMembro.codigo]);
+        expect((await servidor.chamar("post", `/tarefas/${daBia.codigo}/restaurar`, { usuario: bia })).status).toBe(404);
+        const fora = comPapel(new Usuario("Fê", "fe@konvex.com.br", true, "x", ctx.senioridade, "usr-fe"), "membro");
+        await ctx.factory.criarUsuarioRepository().criar(fora);
+        expect((await servidor.chamar("delete", "/projetos/proj-time/lixeira", { usuario: fora })).status).toBe(403);
+    });
+
+    it("passado o prazo de 7 dias, some da lixeira e não restaura mais (mesmo antes da limpeza)", async () => {
+        const t = await criar();
+        await excluir(t.codigo);
+        await ctx.factory.criarTarefaRepository().restaurar(t.codigo);
+        await ctx.factory.criarTarefaRepository().moverParaLixeira(t.codigo, ctx.membro.codigo, new Date(Date.now() - 8 * 86_400_000));
+        expect((await lixeira()).corpo).toEqual([]);
+        expect((await servidor.chamar("post", `/tarefas/${t.codigo}/restaurar`, { usuario: ctx.membro })).status).toBe(404);
+    });
 });
