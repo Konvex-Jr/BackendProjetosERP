@@ -242,9 +242,11 @@ descrever("migração 032 sobre a 031", () => {
             )
         ).rows;
         const hoje = (await um("SELECT current_date AS d")).d;
+        // DATE vira meia-noite no fuso do processo: compara com uma data lida do próprio banco (o CI roda com e sem TZ).
+        const marco = (await um("SELECT DATE '2025-03-01' AS d")).d;
         expect(emProjetos).toEqual([
             { nome: "Gil", cargo: "Gerente", inicio: expect.any(Date) },
-            { nome: "Mara", cargo: "Assessor", inicio: new Date("2025-03-01T03:00:00.000Z") },
+            { nome: "Mara", cargo: "Assessor", inicio: marco },
             { nome: "Pres", cargo: "Assessor", inicio: expect.any(Date) },
             { nome: "Sem", cargo: "Assessor", inicio: hoje },
         ]);
