@@ -54,17 +54,20 @@ function eventosDoChecklist(antes: Tarefa, depois: Tarefa): NovoEvento[] {
  */
 export function eventosDaMudanca(antes: Tarefa | null, depois: Tarefa, efeito: Efeito): NovoEvento[] {
     if (!antes) {
-        return [
-            {
-                tipo: "criada",
-                dados: {
-                    coluna: depois.coluna.codigo,
-                    responsaveis: codigos(depois),
-                    dataInicio: dia(depois.dataInicio),
-                    dataFim: dia(depois.dataFim),
-                },
+        const criada: NovoEvento = {
+            tipo: "criada",
+            dados: {
+                coluna: depois.coluna.codigo,
+                responsaveis: codigos(depois),
+                dataInicio: dia(depois.dataInicio),
+                dataFim: dia(depois.dataFim),
             },
-        ];
+        };
+        // Nasceu em Em análise (pedido) ou em Concluído (quem aprova): os relatórios contam esse segundo evento.
+        const papel = depois.coluna.papel;
+        if (papel === PapelColuna.ANALISE) return [criada, { tipo: "enviada_analise", dados: { colunaPara: depois.coluna.codigo } }];
+        if (papel === PapelColuna.CONCLUIDA) return [criada, { tipo: "concluida", dados: { colunaPara: depois.coluna.codigo } }];
+        return [criada];
     }
     const eventos: NovoEvento[] = [];
     const coluna = eventoDeColuna(antes, depois, efeito);

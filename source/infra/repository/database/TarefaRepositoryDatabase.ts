@@ -126,7 +126,11 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
             const linhas = await conexao.consultar(
                 `UPDATE tarefas
                  SET titulo = $2, descricao = $3, data_inicio = $4, data_fim = $5,
-                     status = $6, prioridade = $7, data_conclusao = $8, depende_de_codigo = $9,
+                     status = $6, prioridade = $7, data_conclusao = $8,
+                     -- Sessão 32b: predecessora na lixeira chega como nula; o vínculo fica para quando ela voltar.
+                     depende_de_codigo = CASE WHEN $9::uuid IS NULL AND EXISTS (
+                         SELECT 1 FROM tarefas d WHERE d.codigo = tarefas.depende_de_codigo AND d.excluida_em IS NOT NULL
+                     ) THEN depende_de_codigo ELSE $9::uuid END,
                      concluida_por_codigo = $10, coluna_codigo = $11,
                      -- Mudou de coluna: entra no fim da nova (sessão 32a).
                      posicao = CASE WHEN coluna_codigo IS NOT DISTINCT FROM $11::uuid THEN posicao
@@ -247,6 +251,14 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
     async listarCodigosNaLixeiraAntesDe(limite: Date): Promise<string[]> {
         const linhas = await this.conexao.consultar("SELECT codigo FROM tarefas WHERE excluida_em < $1 ORDER BY excluida_em", [limite]);
         return linhas.map((l: any) => l.codigo);
+    }
+
+    async travarNaLixeiraAntesDe(codigo: string, limite: Date): Promise<boolean> {
+        const linhas = await this.conexao.consultar("SELECT 1 FROM tarefas WHERE codigo = $1 AND excluida_em < $2 FOR UPDATE", [
+            codigo,
+            limite,
+        ]);
+        return linhas.length > 0;
     }
 
     private async naLixeira(linhas: any[]): Promise<TarefaNaLixeira[]> {

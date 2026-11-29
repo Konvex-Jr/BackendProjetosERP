@@ -41,6 +41,11 @@ export default interface TarefaRepositoryInterface {
     buscarNaLixeira(codigo: string): Promise<TarefaNaLixeira | null>;
     listarCodigosNaLixeiraAntesDe(limite: Date): Promise<string[]>;
     /**
+     * Trava a tarefa até o fim da transação se ela ainda está na lixeira desde antes de `limite` (FOR UPDATE).
+     * Falso se foi restaurada nesse meio-tempo: a rotina não apaga tarefa viva.
+     */
+    travarNaLixeiraAntesDe(codigo: string, limite: Date): Promise<boolean>;
+    /**
      * Sessão 32a: põe a tarefa antes de `antesDe` (ou no fim, se nulo) dentro da coluna em que ela está e renumera
      * a coluna. `antesDe` que não está nessa coluna: 409 QUADRO_MUDOU. Tarefa nova e tarefa que muda de coluna
      * entram no fim sozinhas (criar/editar). As listas saem na ordem da posição.

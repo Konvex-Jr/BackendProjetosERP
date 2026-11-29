@@ -18,9 +18,13 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         this.tarefas = [];
     }
 
-    /** Tarefas fora da lixeira: tudo o que as leituras veem. */
+    /** Tarefas fora da lixeira: tudo o que as leituras veem (predecessora na lixeira é ignorada, como no banco). */
     private get ativas(): Tarefa[] {
-        return this.tarefas.filter((t) => !this.lixeira.has(t.codigo));
+        return this.tarefas.filter((t) => !this.lixeira.has(t.codigo)).map((t) => this.semDependenciaNaLixeira(t));
+    }
+
+    private semDependenciaNaLixeira(t: Tarefa): Tarefa {
+        return t.dependeDe && this.lixeira.has(t.dependeDe.codigo) ? t.semDependencia() : t;
     }
 
     private fimDa(codigoColuna: string | undefined): number {
@@ -91,9 +95,11 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
             throw new ErroNaoEncontrado("Tarefa não encontrada.");
         }
 
-        if (this.tarefas[indice].coluna?.codigo !== tarefa.coluna?.codigo)
-            this.posicoes.set(tarefa.codigo, this.fimDa(tarefa.coluna?.codigo));
-        this.tarefas[indice] = tarefa;
+        const anterior = this.tarefas[indice];
+        if (anterior.coluna?.codigo !== tarefa.coluna?.codigo) this.posicoes.set(tarefa.codigo, this.fimDa(tarefa.coluna?.codigo));
+        // Predecessora na lixeira chega como nula: o vínculo fica para quando ela voltar (como no banco).
+        const manter = !tarefa.dependeDe && anterior.dependeDe && this.lixeira.has(anterior.dependeDe.codigo);
+        this.tarefas[indice] = manter ? tarefa.comDependencia(anterior.dependeDe) : tarefa;
         return tarefa;
     }
 
@@ -162,6 +168,11 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
 
     async listarCodigosNaLixeiraAntesDe(limite: Date): Promise<string[]> {
         return [...this.lixeira.entries()].filter(([, l]) => l.em.getTime() < limite.getTime()).map(([codigo]) => codigo);
+    }
+
+    async travarNaLixeiraAntesDe(codigo: string, limite: Date): Promise<boolean> {
+        const l = this.lixeira.get(codigo);
+        return !!l && l.em.getTime() < limite.getTime();
     }
 
     async excluirPorProjeto(codigoProjeto: string): Promise<void> {

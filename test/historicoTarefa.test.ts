@@ -60,6 +60,12 @@ describe("eventosDaMudanca (sessão 32b)", () => {
         });
     });
 
+    it("tarefa nova já em Em análise ou Concluído grava também enviada_analise ou concluida", async () => {
+        const { tarefa, em } = await preparar();
+        expect(eventosDaMudanca(null, em(tarefa, "Em análise"), "pedido").map((e) => e.tipo)).toEqual(["criada", "enviada_analise"]);
+        expect(eventosDaMudanca(null, em(tarefa, "Concluído"), null).map((e) => e.tipo)).toEqual(["criada", "concluida"]);
+    });
+
     it("pedido de revisão vira enviada_analise com a coluna de origem", async () => {
         const { tarefa, coluna, em } = await preparar();
         const depois = em(tarefa, "Em análise");

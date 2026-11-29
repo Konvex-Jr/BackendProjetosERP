@@ -197,6 +197,11 @@ export default class Tarefa {
 
     /** Cópia sem a predecessora (quando ela é excluída). */
     semDependencia(): Tarefa {
+        return this.comDependencia(null);
+    }
+
+    /** Cópia com outra predecessora (ou nenhuma). */
+    comDependencia(dependeDe: Tarefa | null): Tarefa {
         return new Tarefa(
             this.projeto,
             this.titulo,
@@ -206,7 +211,7 @@ export default class Tarefa {
             this.prioridade,
             this.descricao,
             this.dataConclusao,
-            null,
+            dependeDe,
             this.responsaveis,
             this.checklist,
             this.codigo,

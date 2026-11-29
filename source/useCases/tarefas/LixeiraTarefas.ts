@@ -100,11 +100,14 @@ export default class LixeiraTarefas {
         let falhas = 0;
         for (const codigo of codigos) {
             try {
-                await this.factory.emTransacao(async (tx) => {
+                // Restaurada depois da lista: confere de novo, travando a linha, antes de apagar qualquer coisa.
+                const apagou = await this.factory.emTransacao(async (tx) => {
+                    if (!(await tx.criarTarefaRepository().travarNaLixeiraAntesDe(codigo, limite))) return false;
                     await new GerirAnexos(tx).excluirDosDonos(DonoAnexo.TAREFA, [codigo]);
                     await tx.criarTarefaRepository().excluir(codigo);
+                    return true;
                 });
-                apagadas++;
+                if (apagou) apagadas++;
             } catch (erro: any) {
                 falhas++;
                 log(`Lixeira: tarefa ${codigo} não foi apagada: ${erro?.message ?? erro}`);

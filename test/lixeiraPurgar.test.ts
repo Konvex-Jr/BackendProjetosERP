@@ -50,6 +50,18 @@ describe("LixeiraTarefas.purgar", () => {
         expect(await factory.criarArmazenamentoAnexos().ler(a.arquivo)).toBeNull();
     });
 
+    it("tarefa restaurada entre a lista e a transação não é apagada", async () => {
+        const { factory, velha, repo } = await preparar();
+        const listar = repo.listarCodigosNaLixeiraAntesDe.bind(repo);
+        repo.listarCodigosNaLixeiraAntesDe = async (limite: Date) => {
+            const codigos = await listar(limite);
+            await repo.restaurar(velha.codigo);
+            return codigos;
+        };
+        expect(await new LixeiraTarefas(factory).purgar(AGORA)).toEqual({ apagadas: 0, falhas: 0 });
+        expect(await repo.buscarPorCodigo(velha.codigo)).not.toBeNull();
+    });
+
     it("falha numa tarefa vai para o log e não para as outras", async () => {
         const { factory, repo, membro, velha } = await preparar();
         const outra = await criarTarefa(factory, membro, velha.projeto, "t-outra");

@@ -171,6 +171,31 @@ descrever("tarefas contra PostgreSQL", () => {
         expect(await repo.buscarNaLixeira(a.codigo)).toBeNull();
     });
 
+    test("sessão 32b: gravar com a predecessora na lixeira mantém o vínculo no banco", async () => {
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Dependência", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const repo = factory.criarTarefaRepository();
+        const nova = (titulo: string) =>
+            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+        const a = await nova("A");
+        const b = await nova("B");
+        await repo.editar(b.comDependencia(a));
+        const pessoa = comPapel(
+            new Usuario("Quem exclui 2", `${crypto.randomUUID()}@teste.com`, true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75)),
+            "membro",
+        );
+        await factory.criarUsuarioRepository().criar(pessoa);
+        await repo.moverParaLixeira(a.codigo, pessoa.codigo, new Date());
+        const lida = (await repo.buscarPorCodigo(b.codigo))!;
+        expect(lida.dependeDe).toBeNull();
+        await repo.editar(lida);
+        await repo.restaurar(a.codigo);
+        expect((await repo.buscarPorCodigo(b.codigo))!.dependeDe?.codigo).toBe(a.codigo);
+    });
+
     test("checklist: responsável do item grava e lê; marcar na hora; PUT não desfaz a marcação", async () => {
         const inicio = new Date("2026-10-12T00:00:00.000Z");
         const fim = new Date("2026-10-30T00:00:00.000Z");

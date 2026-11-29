@@ -51,11 +51,11 @@ describe("Histórico das tarefas (HTTP)", () => {
         expect(r.corpo[0].dados.responsaveis).toEqual([{ codigo: bia.codigo, nome: "Bia" }]);
     });
 
-    it("criar já em Concluído por quem não aprova vira só criada, na coluna Em análise", async () => {
+    it("criar já em Concluído por quem não aprova grava criada e enviada_analise, na coluna Em análise", async () => {
         const t = (await servidor.chamar("post", "/tarefas", { usuario: ctx.membro, corpo: corpo({ codigoColuna: col["Concluído"] }) }))
             .corpo;
         const r = await historico(t.codigo);
-        expect(r.corpo.map((e: any) => e.tipo)).toEqual(["criada"]);
+        expect(r.corpo.map((e: any) => e.tipo)).toEqual(["criada", "enviada_analise"]);
         expect(r.corpo[0].dados.coluna.nome).toBe("Em análise");
     });
 
