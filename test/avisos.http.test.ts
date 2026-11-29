@@ -4,7 +4,6 @@ import PeriodoArea from "../source/domain/entity/PeriodoArea";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import Usuario from "../source/domain/entity/Usuario";
-import DificuldadeTarefa from "../source/domain/enum/DificuldadeTarefa";
 import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
@@ -15,7 +14,7 @@ import { Papel, comPapel } from "./papel";
 
 const UM_DIA = 86_400_000;
 
-/** Sessão 26a: GET /avisos e PATCH /avisos/lidos, com sigilo, corte de 30, limpeza e sobrecarga só para a gestão. */
+/** Sessão 26a: GET /avisos e PATCH /avisos/lidos, com sigilo, corte de 30 e limpeza. */
 describe("Avisos (HTTP)", () => {
     let ctx: Awaited<ReturnType<typeof criarContexto>>;
     let servidor: Awaited<ReturnType<typeof subirServidor>>;
@@ -26,13 +25,7 @@ describe("Avisos (HTTP)", () => {
     let sigiloso: Projeto;
     const dia = hoje();
 
-    const tarefa = (
-        projeto: Projeto,
-        titulo: string,
-        codigo: string,
-        responsaveis: Usuario[],
-        dificuldade: DificuldadeTarefa | null = null,
-    ) =>
+    const tarefa = (projeto: Projeto, titulo: string, codigo: string, responsaveis: Usuario[]) =>
         new Tarefa(
             projeto,
             titulo,
@@ -49,7 +42,6 @@ describe("Avisos (HTTP)", () => {
             null,
             null,
             null,
-            dificuldade,
         );
     const avisar = (codigoUsuario: string, codigoTarefa: string) =>
         ctx.factory
@@ -73,7 +65,7 @@ describe("Avisos (HTTP)", () => {
         sobrecarregado = await novo("Sol Sobrecarga", "membro", "usr-sol");
 
         const area = await ctx.factory.criarAreaRepository().criar(new Area("Projetos"));
-        const cargo = await ctx.factory.criarCargoRepository().criar(new Cargo("Assessor", true, undefined, false, 10));
+        const cargo = await ctx.factory.criarCargoRepository().criar(new Cargo("Assessor", true, undefined, false));
         await ctx.factory
             .criarPeriodoAreaRepository()
             .criar(new PeriodoArea(sobrecarregado.codigo, area, cargo, new Date("2026-01-01T00:00:00.000Z"), null, null));
@@ -181,7 +173,7 @@ describe("Avisos (HTTP)", () => {
         expect(r.status).toBe(200);
         expect(r.corpo.naoLidos).toBe(0);
         expect(r.corpo.gravados).toEqual([]);
-        expect(r.corpo.situacao.find((i: any) => i.tipo !== "sobrecarga")).toBeUndefined();
+        expect(r.corpo.situacao.find((i: any) => i.tipo === "tarefas_atrasadas" || i.tipo === "tarefas_a_vencer")).toBeUndefined();
         expect(JSON.stringify(r.corpo)).not.toContain("Título secreto");
     });
 
@@ -218,52 +210,11 @@ describe("Avisos (HTTP)", () => {
         expect(registros()).toHaveLength(1);
     });
 
-    describe("sobrecarga na situação", () => {
-        beforeEach(async () => {
-            const repo = ctx.factory.criarTarefaRepository();
-            // Seis Difíceis de hoje: cada uma vale 1 dia inteiro (2 h com teto de 10 h), em qualquer dia da semana.
-            // 6 × 2 h = 12 h sobre o teto de 10 h = 120%.
-            for (const [titulo, codigo, nivel] of ["a", "b", "c", "d", "e", "f"].map(
-                (x) => [`Pesada ${x}`, `t-${x}`, DificuldadeTarefa.DIFICIL] as const,
-            )) {
-                const t = tarefa(normal, titulo, codigo, [sobrecarregado], nivel);
-                await repo.criar(
-                    new Tarefa(
-                        normal,
-                        titulo,
-                        dia,
-                        dia,
-                        t.status,
-                        t.prioridade,
-                        null,
-                        null,
-                        null,
-                        [sobrecarregado],
-                        [],
-                        codigo,
-                        null,
-                        null,
-                        null,
-                        nivel,
-                    ),
-                );
-            }
-        });
-
-        it("diretor e gerente recebem", async () => {
-            for (const u of [diretor, ctx.gerente]) {
-                const r = await servidor.chamar("get", "/avisos", { usuario: u });
-                const item = r.corpo.situacao.find((i: any) => i.tipo === "sobrecarga");
-                expect(item.pessoas).toEqual([{ codigoUsuario: sobrecarregado.codigo, nome: "Sol Sobrecarga", percentual: 120 }]);
-            }
-        });
-
-        it("membro e trainee não recebem, mesmo com alguém acima de 100%", async () => {
-            for (const u of [ctx.membro, trainee]) {
-                const r = await servidor.chamar("get", "/avisos", { usuario: u });
-                expect(r.corpo.situacao.find((i: any) => i.tipo === "sobrecarga")).toBeUndefined();
-            }
-        });
+    it("sobrecarga saiu do sininho (sessão 32b; volta na 32c)", async () => {
+        for (const u of [diretor, ctx.gerente, ctx.membro]) {
+            const r = await servidor.chamar("get", "/avisos", { usuario: u });
+            expect(r.corpo.situacao.find((i: any) => i.tipo === "sobrecarga")).toBeUndefined();
+        }
     });
 
     describe("PATCH /avisos/lidos", () => {

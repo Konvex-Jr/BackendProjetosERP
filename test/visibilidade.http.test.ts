@@ -2,7 +2,6 @@ import Area from "../source/domain/entity/Area";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import Usuario from "../source/domain/entity/Usuario";
-import DificuldadeTarefa from "../source/domain/enum/DificuldadeTarefa";
 import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
@@ -50,7 +49,6 @@ describe("Visibilidade de projetos (HTTP)", () => {
             null,
             null,
             null,
-            DificuldadeTarefa.MEDIA,
         );
 
     beforeEach(async () => {
@@ -246,9 +244,17 @@ describe("Visibilidade de projetos (HTTP)", () => {
         it("gerente de outra área e membro: linha do projeto com o nome (sessão 27b)", async () => {
             const gerente = await servidor.chamar("get", `/ocupacao/${m2.codigo}`, { usuario: g });
             expect(gerente.status).toBe(200);
-            expect(gerente.corpo.itens).toContainEqual({ tipo: "projeto", projeto: { codigo: "p-s", nome: "Sigiloso Beta" }, horas: 1.5 });
+            expect(gerente.corpo.itens).toContainEqual({
+                tipo: "projeto",
+                projeto: { codigo: "p-s", nome: "Sigiloso Beta" },
+                quantidade: 1,
+            });
             const membro = await servidor.chamar("get", `/ocupacao/${m2.codigo}`, { usuario: m });
-            expect(membro.corpo.itens).toContainEqual({ tipo: "projeto", projeto: { codigo: "p-s", nome: "Sigiloso Beta" }, horas: 1.5 });
+            expect(membro.corpo.itens).toContainEqual({
+                tipo: "projeto",
+                projeto: { codigo: "p-s", nome: "Sigiloso Beta" },
+                quantidade: 1,
+            });
             expect(membro.corpo.itens.some((i: any) => i.tipo === "outras")).toBe(false);
         });
     });

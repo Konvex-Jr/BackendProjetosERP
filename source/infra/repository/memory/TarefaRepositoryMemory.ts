@@ -2,7 +2,7 @@ import StatusTarefa from "../../../domain/enum/StatusTarefa";
 import ItemChecklistTarefa from "../../../domain/entity/ItemChecklistTarefa";
 import Tarefa from "../../../domain/entity/Tarefa";
 import { fimDaSemana } from "../../../shared/datas";
-import TarefaRepositoryInterface, { ContagemTarefas } from "../../../domain/interfaces/TarefaRepositoryInterface";
+import TarefaRepositoryInterface, { ContagemTarefas, TarefaNaLixeira } from "../../../domain/interfaces/TarefaRepositoryInterface";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { reposicionar } from "../database/TarefaRepositoryDatabase";
 
@@ -10,9 +10,21 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     private tarefas: Tarefa[];
     /** Posição na coluna (sessão 32a), como a coluna `posicao` do banco. */
     private readonly posicoes = new Map<string, number>();
+    /** Lixeira (sessão 32b), como `excluida_em`/`excluida_por` do banco. */
+    private readonly lixeira = new Map<string, { em: Date; por: string | null }>();
 
-    constructor() {
+    /** `aoExcluir`: avisado de cada tarefa apagada de vez (o histórico imita o `ON DELETE SET NULL` do banco). */
+    constructor(private readonly aoExcluir: (codigo: string) => void = () => undefined) {
         this.tarefas = [];
+    }
+
+    /** Tarefas fora da lixeira: tudo o que as leituras veem (predecessora na lixeira é ignorada, como no banco). */
+    private get ativas(): Tarefa[] {
+        return this.tarefas.filter((t) => !this.lixeira.has(t.codigo)).map((t) => this.semDependenciaNaLixeira(t));
+    }
+
+    private semDependenciaNaLixeira(t: Tarefa): Tarefa {
+        return t.dependeDe && this.lixeira.has(t.dependeDe.codigo) ? t.semDependencia() : t;
     }
 
     private fimDa(codigoColuna: string | undefined): number {
@@ -35,15 +47,18 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     }
 
     async listar(): Promise<Tarefa[]> {
-        return this.ordenadas([...this.tarefas]);
+        return this.ordenadas(this.ativas);
     }
 
-    async listarPorProjeto(codigoProjeto: string): Promise<Tarefa[]> {
-        return this.ordenadas(this.tarefas.filter((t) => t.projeto?.codigo === codigoProjeto));
+    async listarPorProjeto(codigoProjeto: string, opcoes: { comLixeira?: boolean } = {}): Promise<Tarefa[]> {
+        const base = opcoes.comLixeira ? this.tarefas : this.ativas;
+        return this.ordenadas(base.filter((t) => t.projeto?.codigo === codigoProjeto));
     }
 
-    async listarCodigosPorProjeto(codigoProjeto: string): Promise<string[]> {
-        return this.tarefas.filter((t) => t.projeto?.codigo === codigoProjeto).map((t) => t.codigo);
+    async listarCodigosPorProjeto(codigoProjeto: string, opcoes: { ativas?: boolean } = {}): Promise<string[]> {
+        return this.tarefas
+            .filter((t) => t.projeto?.codigo === codigoProjeto && !(opcoes.ativas && this.lixeira.has(t.codigo)))
+            .map((t) => t.codigo);
     }
 
     async contarPorProjetos(codigosProjetos: string[], hoje: Date): Promise<Map<string, ContagemTarefas>> {
@@ -51,7 +66,7 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
             codigosProjetos.map((c) => [c, { total: 0, concluidas: 0, atrasadas: 0, semana: 0 }]),
         );
         const domingo = fimDaSemana(hoje);
-        for (const t of this.tarefas) {
+        for (const t of this.ativas) {
             const contagem = t.projeto ? mapa.get(t.projeto.codigo) : undefined;
             if (!contagem) continue;
             contagem.total++;
@@ -68,11 +83,11 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     }
 
     async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
-        return this.ordenadas(this.tarefas.filter((t) => t.responsaveis.some((r) => r.codigo === codigoUsuario)));
+        return this.ordenadas(this.ativas.filter((t) => t.responsaveis.some((r) => r.codigo === codigoUsuario)));
     }
 
     async buscarPorCodigo(codigo: string): Promise<Tarefa | null> {
-        return this.tarefas.find((t) => t.codigo === codigo) ?? null;
+        return this.ativas.find((t) => t.codigo === codigo) ?? null;
     }
 
     async editar(tarefa: Tarefa): Promise<Tarefa> {
@@ -82,9 +97,11 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
             throw new ErroNaoEncontrado("Tarefa não encontrada.");
         }
 
-        if (this.tarefas[indice].coluna?.codigo !== tarefa.coluna?.codigo)
-            this.posicoes.set(tarefa.codigo, this.fimDa(tarefa.coluna?.codigo));
-        this.tarefas[indice] = tarefa;
+        const anterior = this.tarefas[indice];
+        if (anterior.coluna?.codigo !== tarefa.coluna?.codigo) this.posicoes.set(tarefa.codigo, this.fimDa(tarefa.coluna?.codigo));
+        // Predecessora na lixeira chega como nula: o vínculo fica para quando ela voltar (como no banco).
+        const manter = !tarefa.dependeDe && anterior.dependeDe && this.lixeira.has(anterior.dependeDe.codigo);
+        this.tarefas[indice] = manter ? tarefa.comDependencia(anterior.dependeDe) : tarefa;
         return tarefa;
     }
 
@@ -93,13 +110,13 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     async posicionar(codigo: string, antesDe: string | null): Promise<void> {
         const tarefa = this.tarefas.find((t) => t.codigo === codigo);
         if (!tarefa) throw new ErroNaoEncontrado("Tarefa não encontrada.");
-        const ordem = this.ordenadas(this.tarefas.filter((t) => t.coluna?.codigo === tarefa.coluna?.codigo)).map((t) => t.codigo);
+        const ordem = this.ordenadas(this.ativas.filter((t) => t.coluna?.codigo === tarefa.coluna?.codigo)).map((t) => t.codigo);
         reposicionar(ordem, codigo, antesDe).forEach((c, i) => this.posicoes.set(c, i));
     }
 
     async marcarItem(codigoTarefa: string, codigoItem: string, feito: boolean): Promise<boolean> {
         const indice = this.tarefas.findIndex((t) => t.codigo === codigoTarefa);
-        if (indice === -1) return false;
+        if (indice === -1 || this.lixeira.has(codigoTarefa)) return false;
         const tarefa = this.tarefas[indice];
         if (!tarefa.checklist.some((i) => i.codigo === codigoItem)) return false;
         this.tarefas[indice] = tarefa.comChecklist(
@@ -116,10 +133,52 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         }
 
         this.tarefas.splice(indice, 1);
+        this.lixeira.delete(codigo);
+        this.aoExcluir(codigo);
         this.tarefas = this.tarefas.map((t) => (t.dependeDe?.codigo === codigo ? t.semDependencia() : t));
     }
 
+    async moverParaLixeira(codigo: string, codigoUsuario: string, em: Date): Promise<void> {
+        if (!this.ativas.some((t) => t.codigo === codigo)) throw new ErroNaoEncontrado("Tarefa não encontrada.");
+        this.lixeira.set(codigo, { em, por: codigoUsuario });
+    }
+
+    async restaurar(codigo: string): Promise<void> {
+        const tarefa = this.tarefas.find((t) => t.codigo === codigo);
+        if (!tarefa || !this.lixeira.has(codigo)) throw new ErroNaoEncontrado("Tarefa não encontrada.");
+        this.lixeira.delete(codigo);
+        this.posicoes.set(codigo, -1);
+        this.posicoes.set(codigo, this.fimDa(tarefa.coluna?.codigo));
+    }
+
+    private naLixeira(t: Tarefa): TarefaNaLixeira {
+        const l = this.lixeira.get(t.codigo)!;
+        return { tarefa: t, excluidaEm: l.em, codigoExcluidaPor: l.por };
+    }
+
+    async listarLixeira(codigoProjeto: string): Promise<TarefaNaLixeira[]> {
+        return this.tarefas
+            .filter((t) => this.lixeira.has(t.codigo) && t.projeto?.codigo === codigoProjeto)
+            .map((t) => this.naLixeira(t))
+            .sort((a, b) => b.excluidaEm.getTime() - a.excluidaEm.getTime());
+    }
+
+    async buscarNaLixeira(codigo: string): Promise<TarefaNaLixeira | null> {
+        const t = this.tarefas.find((x) => x.codigo === codigo);
+        return t && this.lixeira.has(codigo) ? this.naLixeira(t) : null;
+    }
+
+    async listarCodigosNaLixeiraAntesDe(limite: Date): Promise<string[]> {
+        return [...this.lixeira.entries()].filter(([, l]) => l.em.getTime() < limite.getTime()).map(([codigo]) => codigo);
+    }
+
+    async travarNaLixeiraAntesDe(codigo: string, limite: Date): Promise<boolean> {
+        const l = this.lixeira.get(codigo);
+        return !!l && l.em.getTime() < limite.getTime();
+    }
+
     async excluirPorProjeto(codigoProjeto: string): Promise<void> {
+        for (const t of this.tarefas) if (t.projeto?.codigo === codigoProjeto) this.aoExcluir(t.codigo);
         this.tarefas = this.tarefas.filter((t) => t.projeto?.codigo !== codigoProjeto);
     }
 }

@@ -2,8 +2,6 @@ import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactor
 import Projeto from "../../domain/entity/Projeto";
 import Usuario from "../../domain/entity/Usuario";
 import ConsultarOcupacao, { OcupacaoDetalhe } from "../tarefas/ConsultarOcupacao";
-import { segundaDaSemana } from "../../domain/service/ocupacao";
-import { hoje } from "../../shared/datas";
 import PeriodoArea from "../../domain/entity/PeriodoArea";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
@@ -117,8 +115,8 @@ export default class ObterPerfilPessoa {
             projetosAnteriores,
             periodos,
             capacitacoes: { proximas, realizadas, horasCumpridas },
-            // As horas contam tudo; os itens seguem o acesso de quem lê (projeto sem acesso vira "outras").
-            ocupacao: await new ConsultarOcupacao(this.factory).dePessoa(quemPede, codigo, segundaDaSemana(hoje())),
+            // Contagens da semana (sessão 32b): os números contam tudo; os itens seguem o acesso de quem lê.
+            ocupacao: await new ConsultarOcupacao(this.factory).dePessoa(quemPede, codigo),
         };
     }
 }

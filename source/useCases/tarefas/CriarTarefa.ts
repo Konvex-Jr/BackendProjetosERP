@@ -1,3 +1,4 @@
+import { registrarMudanca } from "./HistoricoTarefa";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Tarefa from "../../domain/entity/Tarefa";
 import Projeto from "../../domain/entity/Projeto";
@@ -13,7 +14,7 @@ export default class CriarTarefa {
     private readonly tarefas;
     private readonly projetos;
     private readonly usuarios;
-    constructor(factory: RepositoryFactoryInterface) {
+    constructor(private readonly factory: RepositoryFactoryInterface) {
         this.tarefas = factory.criarTarefaRepository();
         this.projetos = factory.criarProjetoRepository();
         this.usuarios = factory.criarUsuarioRepository();
@@ -51,9 +52,10 @@ export default class CriarTarefa {
             nasceConcluida ? (input.criadaPor ?? null) : null,
             input.criadaPor ?? null,
             coluna,
-            input.dificuldade ?? null,
         );
         tarefa.exigirConclusaoCoerente();
-        return this.tarefas.criar(tarefa);
+        const criada = await this.tarefas.criar(tarefa);
+        await registrarMudanca(this.factory, null, criada, input.criadaPor?.codigo ?? null);
+        return criada;
     }
 }

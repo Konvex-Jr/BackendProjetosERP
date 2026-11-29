@@ -24,7 +24,7 @@ async function contexto(status: StatusPessoa = StatusPessoa.ATIVO) {
     const inovacao = await f.criarAreaRepository().criar(new Area("Inovação"));
     const gerenteInovacao = await f
         .criarCargoRepository()
-        .criar(new Cargo("Gerente de inovação", true, "cargo-gi", true, 20, 3, PADRAO_GERENTE));
+        .criar(new Cargo("Gerente de inovação", true, "cargo-gi", true, 3, PADRAO_GERENTE));
     const darPeriodo = (cargo: Cargo | null, fim: Date | null = null) =>
         f.criarPeriodoAreaRepository().criar(new PeriodoArea(pessoa.codigo, inovacao, cargo, dia("2026-01-01"), fim, null));
     return { f, pessoa, inovacao, gerenteInovacao, darPeriodo };
@@ -50,7 +50,7 @@ describe("permissoesEfetivas (sessão 31a)", () => {
         const { f, pessoa, gerenteInovacao, darPeriodo } = await contexto();
         await darPeriodo(gerenteInovacao);
         const semRelatorios = PADRAO_GERENTE.filter((p) => p !== Permissao.ESTRATEGIA_VER);
-        await f.criarCargoRepository().editar(new Cargo("Gerente de inovação", true, "cargo-gi", true, 20, 3, semRelatorios));
+        await f.criarCargoRepository().editar(new Cargo("Gerente de inovação", true, "cargo-gi", true, 3, semRelatorios));
         expect((await permissoesEfetivas(pessoa, f)).permissoes).not.toContain(Permissao.ESTRATEGIA_VER);
     });
 
@@ -69,7 +69,7 @@ describe("permissoesEfetivas (sessão 31a)", () => {
 
     test("cargo de presidente pode tudo, mesmo com a lista gravada vazia", async () => {
         const { f, pessoa, darPeriodo } = await contexto();
-        const presidente = await f.criarCargoRepository().criar(new Cargo("Presidente", true, "cargo-pres", true, 20, 1, []));
+        const presidente = await f.criarCargoRepository().criar(new Cargo("Presidente", true, "cargo-pres", true, 1, []));
         await darPeriodo(presidente);
         expect(ordenar((await permissoesEfetivas(pessoa, f)).permissoes)).toEqual(ordenar(TODAS_AS_PERMISSOES));
     });

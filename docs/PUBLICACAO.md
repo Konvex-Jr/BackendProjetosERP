@@ -830,6 +830,26 @@ Se os cargos de posição 2, 3 ou 4 tinham permissões diferentes entre si (por 
 
 **Voltar:** a 032 junta os cargos e cria períodos. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
 
+### Publicação da sessão 32b (histórico, lixeira e ocupação por contagem): migração 033
+
+O que muda no banco: tabela `tarefa_eventos` (histórico; a migração carrega "criada" e "concluída" das tarefas que já existem), `tarefas.excluida_em` e `excluida_por` (lixeira de 7 dias), e **apaga** `tarefas.dificuldade`, a tabela `horas_dificuldade`, `cargos.teto_semanal_horas` e a permissão `config.dificuldade`. A API passa a ter uma rotina diária (sobe 30 s depois do container e roda a cada 24 h) que apaga de vez as tarefas há mais de 7 dias na lixeira. Back e front juntos.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos). A 033 apaga dados de dificuldade e teto.
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 033_historico_lixeira.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/projetos/x/lixeira       # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/tarefas/x/historico      # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/config/horas-dificuldade # 404
+```
+
+**Parte 4, pela tela:** abrir uma tarefa e ver a seção **Histórico** (tarefas antigas mostram "criada" e, se concluídas, "concluída"); Configurações não tem mais Dificuldade nem Teto; Pessoas mostra a coluna "Abertas (semana)".
+
+**Voltar:** a 033 apaga colunas. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.
@@ -851,7 +871,7 @@ Para acessar do seu computador (DBeaver, pgAdmin), use um túnel SSH: `ssh -L 54
 - `ANEXOS_DIR=/app/anexos`: pasta dos arquivos anexados (montada como volume; ver seção 0). Sem ela, o backend usa `./anexos` dentro do container.
 - `NODE_ENV=production` desliga o Swagger (`SWAGGER_ENABLED=true` liga).
 - Conta (sessão 25a): `COOKIE_CAMINHO` (cookie "Manter conectado"; padrão `/auth`, produção `/api/auth`), `EMAIL_DOMINIO` (e-mails de pessoas têm de terminar nele; vazio = não confere), `APP_URL` (base dos links dos e-mails) e `SMTP_HOST`, `SMTP_PORTA`, `SMTP_USUARIO`, `SMTP_SENHA`, `EMAIL_REMETENTE` (sem `SMTP_HOST` o envio falha em produção) e `SMTP_NOME` (nome no EHLO; padrão: domínio do `APP_URL`).
-- Opcionais: `JWT_ACCESS_TTL` (padrão 15m), `REFRESH_TOKEN_DIAS` (padrão 7), `PORT` (padrão 5001).
+- Opcionais: `JWT_ACCESS_TTL` (padrão 15m), `REFRESH_TOKEN_DIAS` (padrão 7), `PORT` (padrão 5001), `AGENDADOR=desligado` (desliga a rotina diária da lixeira; sessão 32b).
 - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` só servem para `npm run seed:admin` (criar o primeiro diretor num banco vazio). Estão no `.env` da VPS, mas o compose não os repassa ao container. Duas formas de rodar:
   - Na hora, sem mexer no compose:
     ```bash

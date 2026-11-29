@@ -1,10 +1,9 @@
 import Tarefa from "../../../domain/entity/Tarefa";
 import ItemChecklistTarefa from "../../../domain/entity/ItemChecklistTarefa";
 import StatusTarefa from "../../../domain/enum/StatusTarefa";
-import DificuldadeTarefa from "../../../domain/enum/DificuldadeTarefa";
 import PrioridadeTarefa from "../../../domain/enum/PrioridadeTarefa";
 import { fimDaSemana } from "../../../shared/datas";
-import TarefaRepositoryInterface, { ContagemTarefas } from "../../../domain/interfaces/TarefaRepositoryInterface";
+import TarefaRepositoryInterface, { ContagemTarefas, TarefaNaLixeira } from "../../../domain/interfaces/TarefaRepositoryInterface";
 import ConexaoBanco from "../../database/ConexaoBanco";
 import { dataParaSql, dataParaSqlOuNulo } from "../../database/conversoes";
 import { carregarProjetos, carregarUsuarios } from "./carregadores";
@@ -15,7 +14,7 @@ import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 const SELECT_TAREFA = `
     SELECT codigo, projeto_codigo, titulo, descricao, data_inicio, data_fim,
            status, prioridade, data_conclusao, depende_de_codigo, concluida_por_codigo,
-           criada_por_codigo, coluna_codigo, dificuldade
+           criada_por_codigo, coluna_codigo
     FROM tarefas
 `;
 
@@ -36,8 +35,8 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
             await conexao.consultar(
                 `INSERT INTO tarefas (codigo, projeto_codigo, titulo, descricao, data_inicio,
                                       data_fim, status, prioridade, data_conclusao, depende_de_codigo,
-                                      concluida_por_codigo, criada_por_codigo, coluna_codigo, dificuldade, posicao)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14,
+                                      concluida_por_codigo, criada_por_codigo, coluna_codigo, posicao)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
                          (SELECT COALESCE(MAX(posicao) + 1, 0) FROM tarefas WHERE coluna_codigo = $13))`,
                 [
                     tarefa.codigo,
@@ -53,7 +52,6 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
                     tarefa.concluidaPor?.codigo ?? null,
                     tarefa.criadaPor?.codigo ?? null,
                     tarefa.coluna.codigo,
-                    tarefa.dificuldade,
                 ],
             );
             await this.gravarRelacionamentos(conexao, tarefa);
@@ -63,20 +61,28 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
     }
 
     async listar(): Promise<Tarefa[]> {
-        const linhas = await this.conexao.consultar("SELECT codigo FROM tarefas ORDER BY posicao, data_fim, prioridade");
-        return this.carregar(linhas.map((l) => l.codigo));
-    }
-
-    async listarPorProjeto(codigoProjeto: string): Promise<Tarefa[]> {
         const linhas = await this.conexao.consultar(
-            "SELECT codigo FROM tarefas WHERE projeto_codigo = $1 ORDER BY posicao, data_fim, prioridade",
-            [codigoProjeto],
+            "SELECT codigo FROM tarefas WHERE excluida_em IS NULL ORDER BY posicao, data_fim, prioridade",
         );
         return this.carregar(linhas.map((l) => l.codigo));
     }
 
-    async listarCodigosPorProjeto(codigoProjeto: string): Promise<string[]> {
-        const linhas = await this.conexao.consultar("SELECT codigo FROM tarefas WHERE projeto_codigo = $1", [codigoProjeto]);
+    async listarPorProjeto(codigoProjeto: string, opcoes: { comLixeira?: boolean } = {}): Promise<Tarefa[]> {
+        const linhas = await this.conexao.consultar(
+            "SELECT codigo FROM tarefas WHERE projeto_codigo = $1 AND (excluida_em IS NULL OR $2) ORDER BY posicao, data_fim, prioridade",
+            [codigoProjeto, opcoes.comLixeira === true],
+        );
+        return this.carregar(
+            linhas.map((l) => l.codigo),
+            opcoes.comLixeira === true,
+        );
+    }
+
+    async listarCodigosPorProjeto(codigoProjeto: string, opcoes: { ativas?: boolean } = {}): Promise<string[]> {
+        const linhas = await this.conexao.consultar(
+            "SELECT codigo FROM tarefas WHERE projeto_codigo = $1 AND (excluida_em IS NULL OR NOT $2)",
+            [codigoProjeto, opcoes.ativas === true],
+        );
         return linhas.map((l) => l.codigo);
     }
 
@@ -90,7 +96,7 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
                     count(*) FILTER (WHERE status = 'concluida')::int AS concluidas,
                     count(*) FILTER (WHERE status::text NOT IN ('concluida', 'analise') AND data_fim < $2::date)::int AS atrasadas,
                     count(*) FILTER (WHERE status::text NOT IN ('concluida', 'analise') AND data_fim >= $2::date AND data_fim <= $3::date)::int AS semana
-             FROM tarefas WHERE projeto_codigo::text = ANY($1::text[])
+             FROM tarefas WHERE projeto_codigo::text = ANY($1::text[]) AND excluida_em IS NULL
              GROUP BY projeto_codigo`,
             [codigosProjetos, dataParaSql(hoje), dataParaSql(fimDaSemana(hoje))],
         );
@@ -105,7 +111,7 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
             `SELECT t.codigo
              FROM tarefas t
              JOIN tarefa_responsaveis tr ON tr.tarefa_codigo = t.codigo
-             WHERE tr.usuario_codigo = $1
+             WHERE tr.usuario_codigo = $1 AND t.excluida_em IS NULL
              ORDER BY t.posicao, t.data_fim, t.prioridade`,
             [codigoUsuario],
         );
@@ -123,8 +129,12 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
             const linhas = await conexao.consultar(
                 `UPDATE tarefas
                  SET titulo = $2, descricao = $3, data_inicio = $4, data_fim = $5,
-                     status = $6, prioridade = $7, data_conclusao = $8, depende_de_codigo = $9,
-                     concluida_por_codigo = $10, coluna_codigo = $11, dificuldade = $12,
+                     status = $6, prioridade = $7, data_conclusao = $8,
+                     -- Sessão 32b: predecessora na lixeira chega como nula; o vínculo fica para quando ela voltar.
+                     depende_de_codigo = CASE WHEN $9::uuid IS NULL AND EXISTS (
+                         SELECT 1 FROM tarefas d WHERE d.codigo = tarefas.depende_de_codigo AND d.excluida_em IS NOT NULL
+                     ) THEN depende_de_codigo ELSE $9::uuid END,
+                     concluida_por_codigo = $10, coluna_codigo = $11,
                      -- Mudou de coluna: entra no fim da nova (sessão 32a).
                      posicao = CASE WHEN coluna_codigo IS NOT DISTINCT FROM $11::uuid THEN posicao
                                     ELSE (SELECT COALESCE(MAX(x.posicao) + 1, 0) FROM tarefas x WHERE x.coluna_codigo = $11::uuid) END
@@ -142,7 +152,6 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
                     tarefa.dependeDe?.codigo ?? null,
                     tarefa.concluidaPor?.codigo ?? null,
                     tarefa.coluna.codigo,
-                    tarefa.dificuldade,
                 ],
             );
 
@@ -188,7 +197,7 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
             await conexao.consultar("SELECT 1 FROM projetos WHERE codigo = $1 FOR KEY SHARE", [tarefa.projeto_codigo]);
             await conexao.consultar("SELECT 1 FROM colunas_projeto WHERE codigo = $1 FOR NO KEY UPDATE", [tarefa.coluna_codigo]);
             const linhas = await conexao.consultar(
-                "SELECT codigo FROM tarefas WHERE coluna_codigo = $1 ORDER BY posicao, data_fim, codigo",
+                "SELECT codigo FROM tarefas WHERE coluna_codigo = $1 AND excluida_em IS NULL ORDER BY posicao, data_fim, codigo",
                 [tarefa.coluna_codigo],
             );
             const ordem = reposicionar(
@@ -203,6 +212,70 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
                 [ordem],
             );
         });
+    }
+
+    async moverParaLixeira(codigo: string, codigoUsuario: string, em: Date): Promise<void> {
+        const linhas = await this.conexao.consultar(
+            "UPDATE tarefas SET excluida_em = $2, excluida_por = $3 WHERE codigo = $1 AND excluida_em IS NULL RETURNING codigo",
+            [codigo, em, codigoUsuario],
+        );
+        if (linhas.length === 0) throw new ErroNaoEncontrado("Tarefa não encontrada.");
+    }
+
+    async restaurar(codigo: string): Promise<void> {
+        const linhas = await this.conexao.consultar(
+            `UPDATE tarefas t
+             SET excluida_em = NULL, excluida_por = NULL,
+                 posicao = (SELECT COALESCE(MAX(x.posicao) + 1, 0) FROM tarefas x WHERE x.coluna_codigo = t.coluna_codigo AND x.codigo <> t.codigo)
+             WHERE codigo = $1 AND excluida_em IS NOT NULL
+             RETURNING codigo`,
+            [codigo],
+        );
+        if (linhas.length === 0) throw new ErroNaoEncontrado("Tarefa não encontrada.");
+    }
+
+    async listarLixeira(codigoProjeto: string): Promise<TarefaNaLixeira[]> {
+        const linhas = await this.conexao.consultar(
+            `SELECT codigo, excluida_em, excluida_por FROM tarefas
+             WHERE projeto_codigo = $1 AND excluida_em IS NOT NULL ORDER BY excluida_em DESC, codigo`,
+            [codigoProjeto],
+        );
+        return this.naLixeira(linhas);
+    }
+
+    async buscarNaLixeira(codigo: string): Promise<TarefaNaLixeira | null> {
+        const linhas = await this.conexao.consultar(
+            "SELECT codigo, excluida_em, excluida_por FROM tarefas WHERE codigo = $1 AND excluida_em IS NOT NULL",
+            [codigo],
+        );
+        return (await this.naLixeira(linhas))[0] ?? null;
+    }
+
+    async listarCodigosNaLixeiraAntesDe(limite: Date): Promise<string[]> {
+        const linhas = await this.conexao.consultar("SELECT codigo FROM tarefas WHERE excluida_em < $1 ORDER BY excluida_em", [limite]);
+        return linhas.map((l: any) => l.codigo);
+    }
+
+    async travarNaLixeiraAntesDe(codigo: string, limite: Date): Promise<boolean> {
+        const linhas = await this.conexao.consultar("SELECT 1 FROM tarefas WHERE codigo = $1 AND excluida_em < $2 FOR UPDATE", [
+            codigo,
+            limite,
+        ]);
+        return linhas.length > 0;
+    }
+
+    private async naLixeira(linhas: any[]): Promise<TarefaNaLixeira[]> {
+        const tarefas = new Map(
+            (
+                await this.carregar(
+                    linhas.map((l) => l.codigo),
+                    true,
+                )
+            ).map((t) => [t.codigo, t]),
+        );
+        return linhas
+            .filter((l) => tarefas.has(l.codigo))
+            .map((l) => ({ tarefa: tarefas.get(l.codigo)!, excluidaEm: l.excluida_em, codigoExcluidaPor: l.excluida_por }));
     }
 
     async excluirPorProjeto(codigoProjeto: string): Promise<void> {
@@ -243,7 +316,8 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         }
     }
 
-    private async carregar(codigos: string[]): Promise<Tarefa[]> {
+    /** `comLixeira`: monta também as da lixeira (só as leituras da lixeira pedem). */
+    private async carregar(codigos: string[], comLixeira = false): Promise<Tarefa[]> {
         if (codigos.length === 0) {
             return [];
         }
@@ -254,7 +328,10 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         let pendentes = [...new Set(codigos)];
 
         while (pendentes.length > 0) {
-            const encontradas = await this.conexao.consultar(`${SELECT_TAREFA} WHERE codigo = ANY($1::uuid[])`, [pendentes]);
+            const encontradas = await this.conexao.consultar(
+                `${SELECT_TAREFA} WHERE codigo = ANY($1::uuid[]) AND (excluida_em IS NULL OR $2)`,
+                [pendentes, comLixeira],
+            );
             const proximos = new Set<string>();
 
             encontradas.forEach((linha) => {
@@ -305,7 +382,8 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
             }
 
             const linha = linhas.get(codigo);
-            const dependeDe = linha.depende_de_codigo ? construir(linha.depende_de_codigo) : null;
+            // Predecessora na lixeira não é lida: a tarefa fica sem dependência enquanto ela estiver lá.
+            const dependeDe = linha.depende_de_codigo && linhas.has(linha.depende_de_codigo) ? construir(linha.depende_de_codigo) : null;
 
             const responsaveis = vinculos.filter((v) => v.tarefa_codigo === codigo).map((v) => usuarios.get(v.usuario_codigo)!);
 
@@ -341,7 +419,6 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
                 linha.concluida_por_codigo ? (usuarios.get(linha.concluida_por_codigo) ?? null) : null,
                 linha.criada_por_codigo ? (usuarios.get(linha.criada_por_codigo) ?? null) : null,
                 coluna,
-                (linha.dificuldade as DificuldadeTarefa | null) ?? null,
             );
 
             construidas.set(codigo, tarefa);

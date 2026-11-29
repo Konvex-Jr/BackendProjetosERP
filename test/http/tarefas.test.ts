@@ -96,6 +96,9 @@ describe("Tarefas pela API", () => {
         expect(concluida.status).toBe(200);
         expect(concluida.corpo.dataConclusao).toBeTruthy();
 
+        // Sessão 32b: concluída não vai para a lixeira; reaberta, vai.
+        expect((await servidor.chamar("delete", `/tarefas/${codigo}`, { usuario: ctx.gerente })).status).toBe(409);
+        await servidor.chamar("patch", `/tarefas/${codigo}/status`, { usuario: ctx.gerente, corpo: { status: "pendente" } });
         expect((await servidor.chamar("delete", `/tarefas/${codigo}`, { usuario: ctx.gerente })).status).toBeLessThan(300);
         expect((await servidor.chamar("get", "/tarefas", { usuario: ctx.gerente })).corpo).toEqual([]);
     });

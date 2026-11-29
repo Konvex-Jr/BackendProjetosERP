@@ -3,7 +3,6 @@ import { hoje } from "../../../shared/datas";
 import { lerDataObrigatoria } from "../../../shared/entradas";
 import RepositoryFactoryInterface from "../../../domain/interfaces/RepositoryFactoryInterface";
 import PrioridadeTarefa from "../../../domain/enum/PrioridadeTarefa";
-import DificuldadeTarefa from "../../../domain/enum/DificuldadeTarefa";
 import StatusTarefa from "../../../domain/enum/StatusTarefa";
 import Tarefa from "../../../domain/entity/Tarefa";
 import ComentarioTarefa from "../../../domain/entity/ComentarioTarefa";
@@ -17,7 +16,8 @@ import AlterarStatusTarefa from "../../../useCases/tarefas/AlterarStatusTarefa";
 import CorrigirConclusao from "../../../useCases/tarefas/CorrigirConclusao";
 import MoverTarefa from "../../../useCases/tarefas/MoverTarefa";
 import MarcarItemChecklist from "../../../useCases/tarefas/MarcarItemChecklist";
-import ExcluirTarefa from "../../../useCases/tarefas/ExcluirTarefa";
+import { arquivada } from "../../../domain/service/arquivamento";
+import LixeiraTarefas from "../../../useCases/tarefas/LixeiraTarefas";
 import { exigirAutenticado, Permissao, temPermissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
 import { ErroProibido } from "../../../shared/erros/ErroProibido";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
@@ -29,16 +29,9 @@ import { papelNoProjeto, regrasTarefa, RegrasTarefa } from "../../../shared/segu
 import { contextosDasTarefas } from "../../../useCases/tarefas/contextoTarefa";
 import { carregarTarefa } from "../../../useCases/tarefas/carregarTarefa";
 import { avisarAprovacao, avisarTarefaRecebida } from "../../../useCases/avisos/registrarAvisos";
-import ConsultarOcupacao from "../../../useCases/tarefas/ConsultarOcupacao";
+import { lerHistorico, registrarEvento } from "../../../useCases/tarefas/HistoricoTarefa";
 
 const TAREFA_NAO_ENCONTRADA = "Tarefa não encontrada.";
-
-/** Ausente = undefined (mantém); null ou "" = null (limpa). Valor desconhecido o `Tarefa` recusa com 400 DIFICULDADE_INVALIDA. */
-function lerDificuldade(valor: unknown): DificuldadeTarefa | null | undefined {
-    if (valor === undefined) return undefined;
-    if (valor === null || valor === "") return null;
-    return valor as DificuldadeTarefa;
-}
 
 /** Itens do checklist do corpo (criar e editar). Ausente = undefined; o que não é lista ou item é 400, nunca 500. */
 function lerChecklist(valor: unknown) {
@@ -115,14 +108,9 @@ export default class TarefaRoutes implements ModelRoutes {
         return (await this.comAnexos([tarefa], usuario))[0];
     }
 
-    /** Resposta das gravações: a tarefa como antes, mais `avisosOcupacao` (responsáveis acima de 100% na semana; sessão 24a). */
-    private async comAvisos(usuario: UsuarioAutenticado, antes: Tarefa | null, depois: Tarefa) {
-        // A tarefa já foi gravada: falha no cálculo do aviso não pode virar 500.
-        const avisosOcupacao = await new ConsultarOcupacao(this.factory).avisos(antes, depois).catch((erro) => {
-            console.error("Aviso de ocupação não calculado:", erro?.message ?? erro);
-            return [];
-        });
-        return { ...(await this.comAnexosDe(depois, usuario)), avisosOcupacao };
+    /** Resposta das gravações: a tarefa como as listas a mostram (com anexos e `pode`). */
+    private async comAvisos(usuario: UsuarioAutenticado, _antes: Tarefa | null, depois: Tarefa) {
+        return this.comAnexosDe(depois, usuario);
     }
 
     private async usuarioAtual(usuario: UsuarioAutenticado) {
@@ -133,11 +121,14 @@ export default class TarefaRoutes implements ModelRoutes {
         this.http.route("get", "/tarefas", true, async (_params: any, body: any, query: any) => {
             const usuario = exigirAutenticado(body?.user);
             const minhas = query?.minhas === "true" || query?.minhas === "1";
-            const tarefas = await new ListarTarefas(this.factory).execute({
+            const lidas = await new ListarTarefas(this.factory).execute({
                 codigoProjeto: query?.codigoProjeto,
                 codigoResponsavel: minhas ? usuario.codigo : query?.codigoResponsavel,
                 status: query?.status,
             });
+            // Sessão 32b: concluídas há mais de 14 dias só com `arquivadas=incluir` (a tela liga "Mostrar arquivadas").
+            const dia = hoje();
+            const tarefas = query?.arquivadas === "incluir" ? lidas : lidas.filter((t) => !arquivada(t, dia));
             // Sessão 31a: todo projeto é fechado. Só vão tarefas de projetos que a pessoa abre (equipe atual ou
             // antiga, cargo, geral), pelo projeto de hoje, não o que veio junto da tarefa.
             const projetos = new Map((await this.factory.criarProjetoRepository().listar()).map((p) => [p.codigo, p]));
@@ -187,7 +178,6 @@ export default class TarefaRoutes implements ModelRoutes {
                     dataFim: lerDataObrigatoria(body.dataFim, "dataFim"),
                     prioridade: body.prioridade as PrioridadeTarefa,
                     codigoColuna,
-                    dificuldade: lerDificuldade(body.dificuldade) ?? null,
                     descricao: body.descricao ?? null,
                     codigosResponsaveis,
                     checklist: lerChecklist(body.checklist),
@@ -213,7 +203,6 @@ export default class TarefaRoutes implements ModelRoutes {
                     status: body.status as StatusTarefa,
                     prioridade: body.prioridade as PrioridadeTarefa,
                     codigoColuna: body.codigoColuna ?? null,
-                    dificuldade: lerDificuldade(body.dificuldade),
                     descricao: body.descricao ?? null,
                     codigosResponsaveis: body.codigosResponsaveis ?? [],
                     manterResponsaveis: !regras.organizar,
@@ -274,7 +263,11 @@ export default class TarefaRoutes implements ModelRoutes {
             const { tarefa: antes, regras } = await this.carregar(usuario, params.codigo);
             if (!regras.mudarStatus && !regras.editar) throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.SEM_PERMISSAO_EDITAR);
             const data = lerDataObrigatoria(body.dataConclusao, "dataConclusao");
-            return this.comAvisos(usuario, antes, await new CorrigirConclusao(this.factory).execute(params.codigo, data, hoje()));
+            return this.comAvisos(
+                usuario,
+                antes,
+                await new CorrigirConclusao(this.factory).execute(params.codigo, data, hoje(), usuario.codigo),
+            );
         });
 
         // Marcar item: grava na hora para quem muda a situação (responsável, líder, gestão) ou edita a tarefa.
@@ -285,14 +278,28 @@ export default class TarefaRoutes implements ModelRoutes {
             return this.comAvisos(
                 usuario,
                 antes,
-                await new MarcarItemChecklist(this.factory).execute(params.codigo, params.item, body.feito),
+                await new MarcarItemChecklist(this.factory).execute(params.codigo, params.item, body.feito, usuario.codigo),
             );
         });
 
         this.http.route("delete", "/tarefas/:codigo", true, async (params: any, body: any) => {
             const usuario = exigirAutenticado(body.user);
-            await this.exigirEditar(usuario, params.codigo);
-            return new ExcluirTarefa(this.factory).execute(params.codigo);
+            const { tarefa } = await this.exigirEditar(usuario, params.codigo);
+            return new LixeiraTarefas(this.factory).excluir(usuario, tarefa);
+        });
+
+        // Lixeira (sessão 32b): quem excluiu ou quem pode editar a tarefa traz de volta (404 se não está na lixeira).
+        this.http.route("post", "/tarefas/:codigo/restaurar", true, async (params: any, body: any) => {
+            const usuario = exigirAutenticado(body.user);
+            const restaurada = await new LixeiraTarefas(this.factory).restaurar(usuario, params.codigo);
+            return this.comAnexosDe(restaurada, usuario);
+        });
+
+        // Histórico (sessão 32b): quem vê a tarefa; quem não vê recebe 404 (como a tarefa inexistente).
+        this.http.route("get", "/tarefas/:codigo/historico", true, async (params: any, body: any) => {
+            const { tarefa, regras } = await this.carregar(exigirAutenticado(body.user), params.codigo);
+            if (!regras.ver) throw new ErroNaoEncontrado(TAREFA_NAO_ENCONTRADA);
+            return lerHistorico(this.factory, tarefa);
         });
 
         // Comentários (sessão 8b)
@@ -304,11 +311,18 @@ export default class TarefaRoutes implements ModelRoutes {
 
         this.http.route("post", "/tarefas/:codigo/comentarios", true, async (params: any, body: any) => {
             const usuario = exigirAutenticado(body.user);
-            const { regras } = await this.carregar(usuario, params.codigo);
+            const { tarefa, regras } = await this.carregar(usuario, params.codigo);
             if (!regras.comentar) throw new ErroProibido("Só a equipe atual do projeto comenta nas tarefas.");
             const autor = await this.usuarioAtual(usuario);
             if (!autor) throw new ErroNaoEncontrado("Pessoa não encontrada.");
-            return this.factory.criarComentarioTarefaRepository().criar(new ComentarioTarefa(params.codigo, autor, body.texto));
+            return this.factory.emTransacao(async (tx) => {
+                const criado = await tx.criarComentarioTarefaRepository().criar(new ComentarioTarefa(params.codigo, autor, body.texto));
+                await registrarEvento(tx, tarefa, usuario.codigo, {
+                    tipo: "comentario",
+                    dados: { acao: "incluido", codigoComentario: criado.codigo, texto: criado.texto },
+                });
+                return criado;
+            });
         });
 
         this.http.route("delete", "/tarefas/:codigo/comentarios/:codigoComentario", true, async (params: any, body: any) => {
@@ -316,11 +330,17 @@ export default class TarefaRoutes implements ModelRoutes {
             const repo = this.factory.criarComentarioTarefaRepository();
             const comentario = await repo.buscarPorCodigo(params.codigoComentario);
             if (!comentario || comentario.codigoTarefa !== params.codigo) throw new ErroNaoEncontrado("Comentário não encontrado.");
-            const { regras } = await this.carregar(usuario, params.codigo);
+            const { tarefa, regras } = await this.carregar(usuario, params.codigo);
             if (comentario.autor.codigo !== usuario.codigo && !regras.organizar) {
                 throw new ErroProibido("Você só pode apagar os próprios comentários.");
             }
-            await repo.excluir(comentario.codigo);
+            await this.factory.emTransacao(async (tx) => {
+                await tx.criarComentarioTarefaRepository().excluir(comentario.codigo);
+                await registrarEvento(tx, tarefa, usuario.codigo, {
+                    tipo: "comentario",
+                    dados: { acao: "excluido", codigoComentario: comentario.codigo, texto: comentario.texto },
+                });
+            });
             return { ok: true };
         });
     }

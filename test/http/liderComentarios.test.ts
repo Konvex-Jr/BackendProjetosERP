@@ -85,6 +85,9 @@ describe("Líder e comentários pela API", () => {
         expect(concluida.status).toBe(200);
         expect(concluida.corpo.concluidaPor.codigo).toBe(lider.codigo);
         expect(concluida.corpo.dataConclusao).toBeTruthy();
+        // Sessão 32b: concluída não vai para a lixeira; reaberta pelo líder, vai.
+        expect((await servidor.chamar("delete", `/tarefas/${codigo}`, { usuario: lider })).status).toBe(409);
+        await servidor.chamar("patch", `/tarefas/${codigo}/status`, { usuario: lider, corpo: { status: "pendente" } });
         expect((await servidor.chamar("delete", `/tarefas/${codigo}`, { usuario: lider })).status).toBeLessThan(300);
     });
 

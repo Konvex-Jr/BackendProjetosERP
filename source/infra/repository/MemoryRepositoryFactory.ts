@@ -1,8 +1,8 @@
+import TarefaEventoRepositoryMemory from "./memory/TarefaEventoRepositoryMemory";
 import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
 import ReuniaoRepositoryMemory from "./memory/ReuniaoRepositoryMemory";
 import EnvioEmailMemoria from "../email/EnvioEmailMemoria";
-import HorasDificuldadeRepositoryMemory from "./memory/HorasDificuldadeRepositoryMemory";
 import RegrasPrecificacaoRepositoryMemory from "./memory/RegrasPrecificacaoRepositoryMemory";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
@@ -50,7 +50,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         this.usuarioRepository = new UsuarioRepositoryMemory();
         this.senioridadeRepository = new SenioridadeRepositoryMemory();
         this.projetoRepository = new ProjetoRepositoryMemory(this.periodoAreaRepository, this.areaRepository, this.usuarioRepository);
-        this.tarefaRepository = new TarefaRepositoryMemory();
+        this.tarefaRepository = new TarefaRepositoryMemory((codigo) => this.tarefaEventoRepository.desligarTarefa(codigo));
         this.colunaProjetoRepository = new ColunaProjetoRepositoryMemory(this.projetoRepository, this.tarefaRepository);
         this.capacitacaoRepository = new CapacitacaoRepositoryMemory();
         this.capacitacaoFeedbackRepository = new CapacitacaoFeedbackRepositoryMemory();
@@ -87,13 +87,13 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly areaRepository = new AreaRepositoryMemory();
     private readonly cargoRepository = new CargoRepositoryMemory();
     private readonly permissoesRepository = new PermissoesRepositoryMemory();
-    private readonly horasDificuldadeRepository = new HorasDificuldadeRepositoryMemory();
     private readonly classeProjetoRepository = new ClasseProjetoRepositoryMemory();
     private readonly regrasPrecificacaoRepository = new RegrasPrecificacaoRepositoryMemory();
     private readonly periodoAreaRepository = new PeriodoAreaRepositoryMemory();
     private readonly refreshTokenRepository = new RefreshTokenRepositoryMemory();
     private readonly linkSenhaRepository = new LinkSenhaRepositoryMemory();
     private readonly avisoRepository = new AvisoRepositoryMemory();
+    private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
     private readonly reuniaoRepository = new ReuniaoRepositoryMemory();
     private readonly comentarioTarefaRepository = new ComentarioTarefaRepositoryMemory();
     private readonly bibliotecaRepository = new BibliotecaRepositoryMemory();
@@ -144,10 +144,6 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         return this.permissoesRepository;
     }
 
-    criarHorasDificuldadeRepository() {
-        return this.horasDificuldadeRepository;
-    }
-
     criarClasseProjetoRepository() {
         return this.classeProjetoRepository;
     }
@@ -170,6 +166,10 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarLinkSenhaRepository() {
         return this.linkSenhaRepository;
+    }
+
+    criarTarefaEventoRepository() {
+        return this.tarefaEventoRepository;
     }
 
     criarAvisoRepository() {

@@ -1,9 +1,9 @@
+import TarefaEventoRepositoryDatabase from "./database/TarefaEventoRepositoryDatabase";
 import PermissoesRepositoryDatabase from "./database/PermissoesRepositoryDatabase";
 import AvisoRepositoryDatabase from "./database/AvisoRepositoryDatabase";
 import ReuniaoRepositoryDatabase from "./database/ReuniaoRepositoryDatabase";
 import EnvioEmailInterface from "../../domain/interfaces/EnvioEmailInterface";
 import criarEnvioEmail from "../email/criarEnvioEmail";
-import HorasDificuldadeRepositoryDatabase from "./database/HorasDificuldadeRepositoryDatabase";
 import RegrasPrecificacaoRepositoryDatabase from "./database/RegrasPrecificacaoRepositoryDatabase";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
@@ -102,10 +102,6 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
         return new PermissoesRepositoryDatabase(this.conexao);
     }
 
-    criarHorasDificuldadeRepository() {
-        return new HorasDificuldadeRepositoryDatabase(this.conexao);
-    }
-
     criarClasseProjetoRepository() {
         return new ClasseProjetoRepositoryDatabase(this.conexao);
     }
@@ -153,6 +149,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarLinkSenhaRepository() {
         return new LinkSenhaRepositoryDatabase(this.conexao);
+    }
+
+    criarTarefaEventoRepository() {
+        return new TarefaEventoRepositoryDatabase(this.conexao);
     }
 
     criarAvisoRepository() {

@@ -24,6 +24,8 @@ const ordenar = (l: readonly string[]) => [...l].sort();
 
 // "tarefas.aprovar" entrou no catálogo na 032 (este teste para na 031).
 const semDa032 = (lista: readonly string[]) => lista.filter((p) => p !== "tarefas.aprovar");
+/** Na 031 a diretoria ainda tinha `config.dificuldade` (saiu do catálogo na 033). */
+const comDificuldade = (lista: readonly string[]) => [...lista, "config.dificuldade"];
 
 descrever("migração 030 sobre a 029", () => {
     let pool: Pool;
@@ -108,9 +110,9 @@ descrever("migração 030 sobre a 029", () => {
         await aplicarMigracoes(pool, PASTA, silencio);
 
         expect(await posicaoDo(presidente)).toBe(1);
-        expect(ordenar(await permissoesDo(presidente))).toEqual(ordenar(semDa032(TODAS_AS_PERMISSOES)));
+        expect(ordenar(await permissoesDo(presidente))).toEqual(ordenar(comDificuldade(semDa032(TODAS_AS_PERMISSOES))));
         expect(await posicaoDo(diretor)).toBe(2);
-        expect(ordenar(await permissoesDo(diretor))).toEqual(ordenar(semDa032(PADRAO_DIRETOR)));
+        expect(ordenar(await permissoesDo(diretor))).toEqual(ordenar(comDificuldade(semDa032(PADRAO_DIRETOR))));
         expect(await posicaoDo(misto)).toBe(3);
         expect(ordenar(await permissoesDo(misto))).toEqual(ordenar(semDa032(PADRAO_GERENTE)));
         expect(await posicaoDo(assessor)).toBe(4);

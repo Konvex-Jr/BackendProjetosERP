@@ -33,10 +33,10 @@ async function estrutura() {
     const gif = await areas.criar(new Area("Gestão Interna e Financeiro"));
     const marketing = await areas.criar(new Area("Marketing"));
     const cargos = factory.criarCargoRepository();
-    const presidente = await cargos.criar(new Cargo("Presidente", true, undefined, false, 20, 1, PADRAO_DIRETOR));
-    const diretor = await cargos.criar(new Cargo("Diretor", true, undefined, true, 20, 2, PADRAO_DIRETOR));
-    const gerente = await cargos.criar(new Cargo("Gerente", true, undefined, true, 20, 3, [...PADRAO_GERENTE, P.TAREFAS_APROVAR]));
-    const assessor = await cargos.criar(new Cargo("Assessor", true, undefined, false, 10, 4, PADRAO_MEMBRO));
+    const presidente = await cargos.criar(new Cargo("Presidente", true, undefined, false, 1, PADRAO_DIRETOR));
+    const diretor = await cargos.criar(new Cargo("Diretor", true, undefined, true, 2, PADRAO_DIRETOR));
+    const gerente = await cargos.criar(new Cargo("Gerente", true, undefined, true, 3, [...PADRAO_GERENTE, P.TAREFAS_APROVAR]));
+    const assessor = await cargos.criar(new Cargo("Assessor", true, undefined, false, 4, PADRAO_MEMBRO));
     const senioridade = new SenioridadeUsuario("pleno", "Pleno", 75);
     const pessoa = async (nome: string) =>
         (await factory.criarUsuarioRepository().criar(new Usuario(nome, `${nome.toLowerCase()}@konvex.com.br`, true, "h", senioridade)))!;
@@ -88,9 +88,9 @@ describe("permissões pelo cargo de cada área", () => {
         const pessoasA = e.a("Pessoas");
         const mkt = e.a("Marketing");
         const presid = e.a("Presidência Executiva");
-        const gerente = new Cargo("Gerente", true, undefined, true, 20, 3);
-        const assessor = new Cargo("Assessor", true, undefined, false, 10, 4);
-        const presidente = new Cargo("Presidente", true, undefined, false, 20, 1);
+        const gerente = new Cargo("Gerente", true, undefined, true, 3);
+        const assessor = new Cargo("Assessor", true, undefined, false, 4);
+        const presidente = new Cargo("Presidente", true, undefined, false, 1);
         const p = (area: Area, cargo: Cargo | null) => new PeriodoArea("u", area, cargo, dia("2026-01-01"), null, null);
         const areas = [projetos, pessoasA, mkt, presid];
         const comObrigatoria = [new Area("Projetos", null, true, projetos.codigo, true, true), pessoasA, mkt, presid];

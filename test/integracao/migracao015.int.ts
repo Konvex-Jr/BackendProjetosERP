@@ -50,14 +50,16 @@ descrever("migração 015 sobre a 014", () => {
         ).rows[0].codigo;
     }
 
+    /** Contagens direto no SQL: o repositório de hoje conhece colunas que só existem depois (ex.: lixeira da 033). */
     async function contagens() {
-        const conexao = PgConexao.criar(URL_TESTE!);
-        try {
-            const mapa = await new DatabaseRepositoryFactory(conexao).criarTarefaRepository().contarPorProjetos([projetoA, projetoB], HOJE);
-            return JSON.stringify([...mapa.entries()]);
-        } finally {
-            await conexao.encerrar();
-        }
+        const { rows } = await pool.query(
+            `SELECT projeto_codigo::text AS projeto, count(*)::int AS total,
+                    count(*) FILTER (WHERE status = 'concluida')::int AS concluidas,
+                    count(*) FILTER (WHERE status <> 'concluida' AND data_fim < $2::date)::int AS atrasadas
+             FROM tarefas WHERE projeto_codigo::text = ANY($1::text[]) GROUP BY 1 ORDER BY 1`,
+            [[projetoA, projetoB], HOJE.toISOString().slice(0, 10)],
+        );
+        return JSON.stringify(rows);
     }
 
     beforeAll(async () => {

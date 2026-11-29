@@ -5,8 +5,7 @@ import { hoje as hojeEmSaoPaulo } from "../../shared/datas";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
-import { acessoAoProjeto, temVisoesDaGestao } from "../../shared/seguranca/visibilidadeProjetos";
-import ConsultarOcupacao from "../tarefas/ConsultarOcupacao";
+import { acessoAoProjeto } from "../../shared/seguranca/visibilidadeProjetos";
 
 const DIA = 86_400_000;
 const MAXIMO_GRAVADOS = 30;
@@ -87,13 +86,11 @@ export default class ConsultarAvisos {
             if (gravados.length < MAXIMO_GRAVADOS) gravados.push({ ...base, autor: await autorDe(r.codigoAutor), ...alvo });
         }
 
-        const gestao = temVisoesDaGestao(usuario);
         const situacao = calcularSituacao({
             codigoUsuario: usuario.codigo,
             hoje: hojeEmSaoPaulo(),
             tarefas: visiveis,
             capacitacoes,
-            ocupacao: gestao ? await new ConsultarOcupacao(f).todas() : null,
         });
         return { naoLidos, gravados, situacao };
     }

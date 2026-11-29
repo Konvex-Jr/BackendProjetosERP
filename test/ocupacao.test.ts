@@ -1,139 +1,122 @@
-import DificuldadeTarefa, { PERCENTUAL_PADRAO } from "../source/domain/enum/DificuldadeTarefa";
-import { TETO_SEM_CARGO } from "../source/domain/entity/Cargo";
-import { TarefaParaOcupacao, calcularOcupacao, diasNaSemana, segundaDaSemana } from "../source/domain/service/ocupacao";
+import StatusTarefa from "../source/domain/enum/StatusTarefa";
+import { TarefaParaContagem, contarOcupacao, segundaDaSemana, tarefasDaContagem } from "../source/domain/service/ocupacao";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 
-function tarefa(p: Partial<TarefaParaOcupacao> = {}): TarefaParaOcupacao {
+function tarefa(p: Partial<TarefaParaContagem> = {}): TarefaParaContagem {
     return {
         codigo: "T1",
-        dataInicio: d("2026-11-23"),
-        dataFim: d("2026-11-23"),
-        concluida: false,
+        dataInicio: d("2026-12-01"),
+        dataFim: d("2026-12-12"),
+        status: StatusTarefa.PENDENTE,
         projetoAtivo: true,
-        dificuldade: DificuldadeTarefa.MEDIA,
         responsaveis: ["U1"],
         ...p,
     };
 }
 
+const contar = (tarefas: TarefaParaContagem[], de: string, ate: string, hoje: string, projetos = new Map<string, number>()) =>
+    contarOcupacao(tarefas, projetos, ["U1"], d(de), d(ate), d(hoje))[0];
+
 describe("segundaDaSemana", () => {
     it("domingo volta para a segunda anterior", () => {
         expect(segundaDaSemana(d("2026-11-29")).toISOString()).toBe(d("2026-11-23").toISOString());
     });
-    it("segunda fica igual", () => {
-        expect(segundaDaSemana(d("2026-11-23")).toISOString()).toBe(d("2026-11-23").toISOString());
-    });
 });
 
-describe("diasNaSemana", () => {
-    const hoje = d("2026-11-23");
-    const duasSemanas = tarefa({ dificuldade: DificuldadeTarefa.DIFICIL, dataInicio: d("2026-11-23"), dataFim: d("2026-12-04") });
-
-    it("conta os dias úteis do prazo dentro da semana", () => {
-        expect(diasNaSemana(duasSemanas, d("2026-11-23"), hoje)).toBe(5);
-        expect(diasNaSemana(duasSemanas, d("2026-11-30"), hoje)).toBe(5);
-        expect(diasNaSemana(duasSemanas, d("2026-12-07"), hoje)).toBe(0);
+describe("contarOcupacao (sessão 32b)", () => {
+    it("tarefa que cruza o período e vence nele: aberta e vence", () => {
+        expect(contar([tarefa()], "2026-12-08", "2026-12-14", "2026-12-08")).toEqual({
+            codigoUsuario: "U1",
+            abertas: 1,
+            vencem: 1,
+            atrasadas: 0,
+            emAnalise: 0,
+            projetos: 0,
+        });
     });
 
-    it("prazo só de fim de semana conta 1 dia na semana da sexta anterior", () => {
-        const t = tarefa({ dataInicio: d("2026-11-28"), dataFim: d("2026-11-29") });
-        expect(diasNaSemana(t, d("2026-11-23"), hoje)).toBe(1);
-        expect(diasNaSemana(t, d("2026-11-30"), hoje)).toBe(0);
+    it("tarefa que cruza o período e vence depois: aberta, não vence", () => {
+        expect(contar([tarefa({ dataFim: d("2026-12-20") })], "2026-12-08", "2026-12-14", "2026-12-08")).toMatchObject({
+            abertas: 1,
+            vencem: 0,
+        });
     });
 
-    it("atrasada conta os dias úteis que restam na semana de hoje", () => {
-        const t = tarefa({ dataInicio: d("2026-11-16"), dataFim: d("2026-11-20") });
-        expect(diasNaSemana(t, d("2026-11-23"), d("2026-11-23"))).toBe(5);
-        expect(diasNaSemana(t, d("2026-11-23"), d("2026-11-26"))).toBe(2);
-        expect(diasNaSemana(t, d("2026-11-23"), d("2026-11-28"))).toBe(1);
-        expect(diasNaSemana(t, d("2026-11-16"), hoje)).toBe(0);
+    it("tarefa que venceu antes do período e antes de hoje: só atrasada", () => {
+        expect(contar([tarefa({ dataFim: d("2026-12-05") })], "2026-12-08", "2026-12-14", "2026-12-10")).toMatchObject({
+            abertas: 0,
+            vencem: 0,
+            atrasadas: 1,
+        });
     });
 
-    it("hora do dia nas datas (meio-dia local = 15:00Z) não tira dia da conta", () => {
-        const comHora = (s: string) => new Date(`${s}T15:00:00.000Z`);
-        const t = tarefa({ dificuldade: DificuldadeTarefa.DIFICIL, dataInicio: comHora("2026-11-23"), dataFim: comHora("2026-11-27") });
-        expect(diasNaSemana(t, d("2026-11-23"), hoje)).toBe(5);
-        expect(diasNaSemana(t, comHora("2026-11-23"), comHora("2026-11-23"))).toBe(5);
-        const [o] = calcularOcupacao([t], PERCENTUAL_PADRAO, new Map(), ["U1"], comHora("2026-11-25"), hoje);
-        expect(o.horas).toBe(10);
+    it("atrasada conta mesmo num período do passado", () => {
+        expect(contar([tarefa({ dataFim: d("2026-12-05") })], "2025-01-01", "2025-12-31", "2026-12-10")).toMatchObject({
+            abertas: 0,
+            atrasadas: 1,
+        });
     });
 
-    it("concluída, sem dificuldade ou projeto inativo valem 0", () => {
-        const t = tarefa({ dataInicio: d("2026-11-16"), dataFim: d("2026-11-20") });
-        expect(diasNaSemana({ ...t, concluida: true }, d("2026-11-23"), hoje)).toBe(0);
-        expect(diasNaSemana({ ...t, dificuldade: null }, d("2026-11-23"), hoje)).toBe(0);
-        expect(diasNaSemana({ ...t, projetoAtivo: false }, d("2026-11-23"), hoje)).toBe(0);
+    it("em análise: não é aberta nem atrasada, conta em emAnalise", () => {
+        expect(
+            contar([tarefa({ status: StatusTarefa.ANALISE, dataFim: d("2026-12-05") })], "2026-12-01", "2026-12-14", "2026-12-10"),
+        ).toMatchObject({ abertas: 0, vencem: 0, atrasadas: 0, emAnalise: 1 });
     });
 
-    it("dataInicio depois de dataFim não lança", () => {
-        const t = tarefa({ dataInicio: d("2026-11-25"), dataFim: d("2026-11-23") });
-        expect(() => diasNaSemana(t, hoje, hoje)).not.toThrow();
-    });
-});
-
-describe("calcularOcupacao (dificuldade = % do dia, dia = teto ÷ 5)", () => {
-    const hoje = d("2026-11-23");
-    const segunda = d("2026-11-23");
-
-    it("Difícil de duas semanas enche as duas semanas (10 h de 10 h)", () => {
-        const t = tarefa({ dificuldade: DificuldadeTarefa.DIFICIL, dataInicio: d("2026-11-23"), dataFim: d("2026-12-04") });
-        for (const s of ["2026-11-23", "2026-11-30"]) {
-            const [r] = calcularOcupacao([t], PERCENTUAL_PADRAO, new Map(), ["U1"], d(s), hoje);
-            expect(r).toMatchObject({ horas: 10, percentual: 100 });
-        }
+    it("concluída não conta", () => {
+        expect(contar([tarefa({ status: StatusTarefa.CONCLUIDA })], "2026-12-01", "2026-12-14", "2026-12-02")).toMatchObject({
+            abertas: 0,
+            vencem: 0,
+            atrasadas: 0,
+            emAnalise: 0,
+        });
     });
 
-    it("Média de um dia = 1,5 h; Fácil = 1 h; Rápida = 0,5 h", () => {
-        const um = (dificuldade: DificuldadeTarefa) =>
-            calcularOcupacao([tarefa({ dificuldade })], PERCENTUAL_PADRAO, new Map(), ["U1"], segunda, hoje)[0];
-        expect(um(DificuldadeTarefa.MEDIA)).toMatchObject({ horas: 1.5, percentual: 15 });
-        expect(um(DificuldadeTarefa.FACIL)).toMatchObject({ horas: 1, percentual: 10 });
-        expect(um(DificuldadeTarefa.RAPIDA)).toMatchObject({ horas: 0.5, percentual: 5 });
-    });
-
-    it("teto de 20 h dobra as horas do dia, mas a % é a mesma", () => {
-        const t = tarefa({ dificuldade: DificuldadeTarefa.DIFICIL, dataFim: d("2026-11-27") });
-        const r = calcularOcupacao(
-            [tarefa({ ...t, responsaveis: ["U1", "D1"] })],
-            PERCENTUAL_PADRAO,
-            new Map([["D1", 20]]),
-            ["U1", "D1"],
-            segunda,
-            hoje,
+    it("projeto não ativo não conta", () => {
+        expect(contar([tarefa({ projetoAtivo: false, dataFim: d("2026-12-05") })], "2026-12-01", "2026-12-14", "2026-12-10")).toMatchObject(
+            {
+                abertas: 0,
+                atrasadas: 0,
+            },
         );
-        expect(r.map((x) => [x.horas, x.percentual])).toEqual([
-            [10, 100],
-            [20, 100],
-        ]);
     });
 
-    it("duas Difíceis no mesmo período passam de 100%", () => {
-        const a = tarefa({ dificuldade: DificuldadeTarefa.DIFICIL, dataFim: d("2026-11-27") });
-        const [r] = calcularOcupacao([a, { ...a, codigo: "T2" }], PERCENTUAL_PADRAO, new Map(), ["U1"], segunda, hoje);
-        expect(r.percentual).toBe(200);
+    it("datas com hora vinda da tela contam no dia", () => {
+        const t = tarefa({ dataInicio: d("2026-12-14"), dataFim: new Date("2026-12-14T15:00:00Z") });
+        expect(contar([t], "2026-12-08", "2026-12-14", "2026-12-08")).toMatchObject({ abertas: 1, vencem: 1 });
+        expect(contar([t], "2026-12-15", "2026-12-21", "2026-12-08")).toMatchObject({ abertas: 0 });
     });
 
-    it("usa a % configurada", () => {
-        const [r] = calcularOcupacao([tarefa()], { ...PERCENTUAL_PADRAO, media: 40 }, new Map(), ["U1"], segunda, hoje);
-        expect(r.horas).toBe(0.8);
+    it("tarefa de outra pessoa não conta", () => {
+        expect(contar([tarefa({ responsaveis: ["U2"] })], "2026-12-01", "2026-12-14", "2026-12-02")).toMatchObject({ abertas: 0 });
     });
 
-    it("arredonda a 1 casa", () => {
-        const t = (codigo: string) => tarefa({ codigo, dificuldade: DificuldadeTarefa.RAPIDA, dataFim: d("2026-11-25") });
-        const [r] = calcularOcupacao([t("A"), t("B"), t("C")], { ...PERCENTUAL_PADRAO, rapida: 33 }, new Map(), ["U1"], segunda, hoje);
-        expect(r.tarefas.map((x) => x.horas)).toEqual([2, 2, 2]);
-        expect(r.horas).toBe(5.9);
-        expect(r.percentual).toBe(59);
+    it("pessoa sem tarefa aparece com zeros; projetos vem do mapa", () => {
+        expect(contar([], "2026-12-01", "2026-12-14", "2026-12-02", new Map([["U1", 3]]))).toEqual({
+            codigoUsuario: "U1",
+            abertas: 0,
+            vencem: 0,
+            atrasadas: 0,
+            emAnalise: 0,
+            projetos: 3,
+        });
     });
+});
 
-    it("pessoa sem tarefas aparece com 0 e teto padrão", () => {
-        const [r] = calcularOcupacao([], PERCENTUAL_PADRAO, new Map(), ["U9"], segunda, hoje);
-        expect(r).toEqual({ codigoUsuario: "U9", horas: 0, teto: TETO_SEM_CARGO, percentual: 0, tarefas: [] });
-    });
-
-    it("ignora responsável fora da lista", () => {
-        const r = calcularOcupacao([tarefa({ responsaveis: ["X"] })], PERCENTUAL_PADRAO, new Map(), ["U1"], segunda, hoje);
-        expect(r[0].horas).toBe(0);
+describe("tarefasDaContagem", () => {
+    it("diz em que grupo a tarefa entra para a pessoa", () => {
+        expect(tarefasDaContagem(tarefa(), "U1", d("2026-12-08"), d("2026-12-14"), d("2026-12-08"))).toEqual({
+            aberta: true,
+            vence: true,
+            atrasada: false,
+            emAnalise: false,
+        });
+        expect(tarefasDaContagem(tarefa(), "U2", d("2026-12-08"), d("2026-12-14"), d("2026-12-08"))).toEqual({
+            aberta: false,
+            vence: false,
+            atrasada: false,
+            emAnalise: false,
+        });
     });
 });

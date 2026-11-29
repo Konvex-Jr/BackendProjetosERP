@@ -13,7 +13,6 @@ import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
 import PrioridadeTarefa from "../../source/domain/enum/PrioridadeTarefa";
-import DificuldadeTarefa from "../../source/domain/enum/DificuldadeTarefa";
 import Cargo from "../../source/domain/entity/Cargo";
 import CriarTarefa from "../../source/useCases/tarefas/CriarTarefa";
 import EditarTarefa from "../../source/useCases/tarefas/EditarTarefa";
@@ -110,6 +109,93 @@ descrever("tarefas contra PostgreSQL", () => {
         await expect(tarefas.posicionar(c.codigo, b.codigo)).rejects.toMatchObject({ codigo: "QUADRO_MUDOU", codigoHttp: 409 });
     });
 
+    test("sessão 32b: criar e mover gravam o histórico no banco, que sobrevive à tarefa apagada", async () => {
+        const { default: MoverTarefa } = await import("../../source/useCases/tarefas/MoverTarefa");
+        const { registrarMudanca } = await import("../../source/useCases/tarefas/HistoricoTarefa");
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Histórico", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const t = await factory
+            .criarTarefaRepository()
+            .criar(new Tarefa(projeto, "Com histórico", inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+        await registrarMudanca(factory, null, t, null);
+        const fazendo = projeto.colunas.find((x) => x.papel === "meio")!;
+        const regras = { reordenar: true, mudarStatus: true, aprovar: true, concluiDireto: true, retirar: false } as never;
+        await new MoverTarefa(factory).execute(t.codigo, fazendo.codigo, regras, { hoje: inicio });
+        const eventos = await factory.criarTarefaEventoRepository().listarPorTarefa(t.codigo);
+        expect(eventos.map((e) => [e.tipo, e.titulo, e.codigoProjeto])).toEqual([
+            ["criada", "Com histórico", projeto.codigo],
+            ["movida", "Com histórico", projeto.codigo],
+        ]);
+        expect(eventos[1].dados).toEqual({ colunaDe: t.coluna.codigo, colunaPara: fazendo.codigo });
+        await factory.criarTarefaRepository().excluir(t.codigo);
+        const { rows } = await pool.query("SELECT tarefa_codigo FROM tarefa_eventos WHERE titulo = 'Com histórico'");
+        expect(rows).toEqual([{ tarefa_codigo: null }, { tarefa_codigo: null }]);
+    });
+
+    test("sessão 32b: lixeira no banco esconde, lista, restaura no fim da coluna e a purga apaga de vez", async () => {
+        const { default: LixeiraTarefas } = await import("../../source/useCases/tarefas/LixeiraTarefas");
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Lixeira", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const repo = factory.criarTarefaRepository();
+        const nova = (titulo: string) =>
+            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+        const a = await nova("A");
+        await nova("B");
+        const pessoa = comPapel(
+            new Usuario("Quem exclui", `${crypto.randomUUID()}@teste.com`, true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75)),
+            "membro",
+        );
+        await factory.criarUsuarioRepository().criar(pessoa);
+        const quando = new Date("2026-11-01T12:00:00.000Z");
+        await repo.moverParaLixeira(a.codigo, pessoa.codigo, quando);
+        expect(await repo.buscarPorCodigo(a.codigo)).toBeNull();
+        expect((await repo.listarPorProjeto(projeto.codigo)).map((t) => t.titulo)).toEqual(["B"]);
+        expect((await repo.listarPorProjeto(projeto.codigo, { comLixeira: true })).map((t) => t.titulo).sort()).toEqual(["A", "B"]);
+        expect((await repo.contarPorProjetos([projeto.codigo], inicio)).get(projeto.codigo)?.total).toBe(1);
+        const lixeira = await repo.listarLixeira(projeto.codigo);
+        expect(lixeira.map((i) => [i.tarefa.titulo, i.excluidaEm.toISOString(), i.codigoExcluidaPor])).toEqual([
+            ["A", quando.toISOString(), pessoa.codigo],
+        ]);
+        await repo.restaurar(a.codigo);
+        expect((await repo.listarPorProjeto(projeto.codigo)).map((t) => t.titulo)).toEqual(["B", "A"]);
+        await repo.moverParaLixeira(a.codigo, pessoa.codigo, quando);
+        const resultado = await new LixeiraTarefas(factory).purgar(new Date("2026-11-09T12:00:00.000Z"));
+        expect(resultado.falhas).toBe(0);
+        expect(await repo.listarCodigosPorProjeto(projeto.codigo)).toHaveLength(1);
+        expect(await repo.buscarNaLixeira(a.codigo)).toBeNull();
+    });
+
+    test("sessão 32b: gravar com a predecessora na lixeira mantém o vínculo no banco", async () => {
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Dependência", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const repo = factory.criarTarefaRepository();
+        const nova = (titulo: string) =>
+            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+        const a = await nova("A");
+        const b = await nova("B");
+        await repo.editar(b.comDependencia(a));
+        const pessoa = comPapel(
+            new Usuario("Quem exclui 2", `${crypto.randomUUID()}@teste.com`, true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75)),
+            "membro",
+        );
+        await factory.criarUsuarioRepository().criar(pessoa);
+        await repo.moverParaLixeira(a.codigo, pessoa.codigo, new Date());
+        const lida = (await repo.buscarPorCodigo(b.codigo))!;
+        expect(lida.dependeDe).toBeNull();
+        await repo.editar(lida);
+        await repo.restaurar(a.codigo);
+        expect((await repo.buscarPorCodigo(b.codigo))!.dependeDe?.codigo).toBe(a.codigo);
+    });
+
     test("checklist: responsável do item grava e lê; marcar na hora; PUT não desfaz a marcação", async () => {
         const inicio = new Date("2026-10-12T00:00:00.000Z");
         const fim = new Date("2026-10-30T00:00:00.000Z");
@@ -152,64 +238,6 @@ descrever("tarefas contra PostgreSQL", () => {
         });
         expect(editada.checklist.map((i) => i.feito)).toEqual([true, true]);
         expect((await tarefas.buscarPorCodigo(criada.codigo))!.checklist.map((i) => i.feito)).toEqual([true, true]);
-    });
-
-    test("dificuldade da tarefa, horas por nível e teto do cargo gravam e leem", async () => {
-        const inicio = new Date("2026-10-12T00:00:00.000Z");
-        const fim = new Date("2026-10-30T00:00:00.000Z");
-        const pessoa = comPapel(
-            new Usuario("Dificuldade", `dif-${crypto.randomUUID()}@teste.com`, true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75)),
-            "membro",
-        );
-        await factory.criarUsuarioRepository().criar(pessoa);
-        const projeto = await factory
-            .criarProjetoRepository()
-            .criar(new Projeto("Projeto Dif", "Descrição", inicio, fim, undefined, [pessoa], crypto.randomUUID()));
-        const tarefas = factory.criarTarefaRepository();
-        const criada = await tarefas.criar(
-            new Tarefa(
-                projeto,
-                "Com dificuldade",
-                inicio,
-                fim,
-                StatusTarefa.PENDENTE,
-                PrioridadeTarefa.P2,
-                null,
-                null,
-                null,
-                [pessoa],
-                [],
-                undefined,
-                null,
-                null,
-                null,
-                DificuldadeTarefa.MEDIA,
-            ),
-        );
-        expect((await tarefas.buscarPorCodigo(criada.codigo))?.dificuldade).toBe("media");
-        const limpa = await new EditarTarefa(factory).execute({
-            codigo: criada.codigo,
-            titulo: "Com dificuldade",
-            dataInicio: inicio,
-            dataFim: fim,
-            status: StatusTarefa.PENDENTE,
-            prioridade: PrioridadeTarefa.P2,
-            codigosResponsaveis: [pessoa.codigo],
-            dificuldade: null,
-        });
-        expect(limpa.dificuldade).toBeNull();
-        expect((await tarefas.buscarPorCodigo(criada.codigo))?.dificuldade).toBeNull();
-
-        const horas = factory.criarHorasDificuldadeRepository();
-        expect(await horas.listar()).toEqual({ rapida: 25, facil: 50, media: 75, dificil: 100 });
-        await horas.salvar({ rapida: 5, facil: 30, media: 60, dificil: 100 });
-        expect(await horas.listar()).toEqual({ rapida: 5, facil: 30, media: 60, dificil: 100 });
-
-        const cargos = factory.criarCargoRepository();
-        const cargo = await cargos.criar(new Cargo(`Cargo ${crypto.randomUUID()}`, true, undefined, false, 15));
-        expect((await cargos.buscarPorCodigo(cargo.codigo))?.tetoSemanalHoras).toBe(15);
-        await cargos.editar(new Cargo(cargo.nome, true, cargo.codigo, false, 20));
-        expect((await cargos.buscarPorCodigo(cargo.codigo))?.tetoSemanalHoras).toBe(20);
     });
 
     test("GET /tarefas pelo banco: tarefa de projeto sigiloso só para quem tem acesso completo", async () => {
@@ -289,13 +317,11 @@ descrever("tarefas contra PostgreSQL", () => {
         expect(mapa.get("sem-tarefas")).toEqual({ total: 0, concluidas: 0, atrasadas: 0, semana: 0 });
     });
 
-    test("ocupação pelo banco: GET /ocupacao, detalhe sem título do sigiloso e aviso ao criar tarefa", async () => {
+    test("ocupação pelo banco: GET /ocupacao com contagens e detalhe sem título de quem não abre o projeto", async () => {
         const { subirServidor } = await import("../http/servidorTeste");
         const { hoje } = await import("../../source/shared/datas");
         const Area = (await import("../../source/domain/entity/Area")).default;
         const PeriodoArea = (await import("../../source/domain/entity/PeriodoArea")).default;
-        // O teste de % por nível acima grava outros valores no mesmo banco.
-        await factory.criarHorasDificuldadeRepository().salvar({ rapida: 25, facil: 50, media: 75, dificil: 100 });
         const dia = hoje();
         const inicio = new Date(dia.getTime() - 30 * 86_400_000);
         const fim = new Date(dia.getTime() + 60 * 86_400_000);
@@ -311,13 +337,13 @@ descrever("tarefas contra PostgreSQL", () => {
         const fora = await criar("Membro Fora", "membro");
         const gerente = await criar("Gerente Ocupação", "gerenteDaArea");
         const area = await factory.criarAreaRepository().criar(new Area(`Área ${crypto.randomUUID()}`));
-        const cargo = await factory.criarCargoRepository().criar(new Cargo(`Assessor ${crypto.randomUUID()}`, true, undefined, false, 10));
+        const cargo = await factory.criarCargoRepository().criar(new Cargo(`Assessor ${crypto.randomUUID()}`, true, undefined, false));
         await factory.criarPeriodoAreaRepository().criar(new PeriodoArea(assessor.codigo, area, cargo, inicio, null, null));
         const projetos = factory.criarProjetoRepository();
         const sigiloso = await projetos.criar(
             new Projeto("Sigiloso Ocupação", "d", inicio, fim, undefined, [assessor], crypto.randomUUID(), { criadoPor: null }),
         );
-        const normal = await projetos.criar(new Projeto("Normal Ocupação", "d", inicio, fim, undefined, [assessor], crypto.randomUUID()));
+        await projetos.criar(new Projeto("Normal Ocupação", "d", inicio, fim, undefined, [assessor], crypto.randomUUID()));
         await factory
             .criarTarefaRepository()
             .criar(
@@ -337,7 +363,6 @@ descrever("tarefas contra PostgreSQL", () => {
                     null,
                     null,
                     null,
-                    DificuldadeTarefa.MEDIA,
                 ),
             );
         const servidor = await subirServidor(factory);
@@ -347,70 +372,21 @@ descrever("tarefas contra PostgreSQL", () => {
             expect(todas.corpo.find((p: any) => p.codigoUsuario === assessor.codigo)).toEqual({
                 codigoUsuario: assessor.codigo,
                 nome: "Assessor Ocupado",
-                horas: 1.5,
-                teto: 10,
-                percentual: 15,
+                abertas: 1,
+                vencem: 1,
+                atrasadas: 0,
+                emAnalise: 0,
+                projetos: 2,
             });
             const detalhe = await servidor.chamar("get", `/ocupacao/${assessor.codigo}`, { usuario: fora });
             // Sessão 27b: quem está fora também vê o nome do projeto (sem o título da tarefa).
             expect(detalhe.corpo.itens).toEqual([
-                { tipo: "projeto", projeto: { codigo: sigiloso.codigo, nome: "Sigiloso Ocupação" }, horas: 1.5 },
+                { tipo: "projeto", projeto: { codigo: sigiloso.codigo, nome: "Sigiloso Ocupação" }, quantidade: 1 },
             ]);
             expect(JSON.stringify(detalhe.corpo)).not.toContain("Segredo");
             const doGerente = await servidor.chamar("get", `/ocupacao/${assessor.codigo}`, { usuario: gerente });
             expect(doGerente.corpo.itens).toEqual([
-                { tipo: "projeto", projeto: { codigo: sigiloso.codigo, nome: "Sigiloso Ocupação" }, horas: 1.5 },
-            ]);
-
-            // Semana que vem (futura em qualquer dia): já tem uma Média na segunda (1,5 h); a Difícil de segunda a
-            // sexta soma 5 dias × 2 h = 10 h: 11,5 h sobre o teto de 10 h = 115%.
-            const segundaQueVem = new Date(dia.getTime() + (7 - ((dia.getUTCDay() + 6) % 7)) * 86_400_000);
-            const sextaQueVem = new Date(segundaQueVem.getTime() + 4 * 86_400_000);
-            await factory
-                .criarTarefaRepository()
-                .criar(
-                    new Tarefa(
-                        normal,
-                        "Média de segunda",
-                        segundaQueVem,
-                        segundaQueVem,
-                        StatusTarefa.PENDENTE,
-                        PrioridadeTarefa.P2,
-                        null,
-                        null,
-                        null,
-                        [assessor],
-                        [],
-                        undefined,
-                        null,
-                        null,
-                        null,
-                        DificuldadeTarefa.MEDIA,
-                    ),
-                );
-            // Para criar no projeto normal, a gestão precisa abri-lo (31a): passa a abrir todos.
-            comPapel(gerente, "gerente");
-            const criada = await servidor.chamar("post", "/tarefas", {
-                usuario: gerente,
-                corpo: {
-                    codigoProjeto: normal.codigo,
-                    titulo: "Pesada",
-                    dataInicio: segundaQueVem.toISOString().slice(0, 10),
-                    dataFim: sextaQueVem.toISOString().slice(0, 10),
-                    prioridade: "P2",
-                    dificuldade: "dificil",
-                    codigosResponsaveis: [assessor.codigo],
-                },
-            });
-            expect(criada.status).toBe(200);
-            expect(criada.corpo.avisosOcupacao).toEqual([
-                expect.objectContaining({
-                    codigoUsuario: assessor.codigo,
-                    horas: 11.5,
-                    teto: 10,
-                    percentual: 115,
-                    semana: segundaQueVem.toISOString().slice(0, 10),
-                }),
+                { tipo: "projeto", projeto: { codigo: sigiloso.codigo, nome: "Sigiloso Ocupação" }, quantidade: 1 },
             ]);
         } finally {
             await servidor.fechar();

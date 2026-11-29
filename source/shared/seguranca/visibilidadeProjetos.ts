@@ -59,7 +59,7 @@ export function exigirNaoSeTrancar(usuario: UsuarioAutenticado, projeto: Projeto
     throw new ErroValidacao(MENSAGENS_DE_ERRO.PROJETO.SEM_ACESSO_AO_CRIAR, "SEM_ACESSO_AO_CRIAR");
 }
 
-/** Visões da gestão (31a): ocupação de todos, sobrecarga, passagens antigas no perfil, Alocação e Campinho. */
+/** Visões da gestão (31a): ocupação de todos, passagens antigas no perfil, Alocação e Campinho. */
 export function temVisoesDaGestao(usuario: UsuarioAutenticado | undefined | null): boolean {
     return temPermissao(usuario, Permissao.GESTAO_VISOES);
 }

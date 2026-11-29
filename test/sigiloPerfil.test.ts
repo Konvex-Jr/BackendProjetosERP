@@ -2,7 +2,6 @@ import Participacao from "../source/domain/entity/Participacao";
 import Projeto from "../source/domain/entity/Projeto";
 import Usuario from "../source/domain/entity/Usuario";
 import Tarefa from "../source/domain/entity/Tarefa";
-import DificuldadeTarefa from "../source/domain/enum/DificuldadeTarefa";
 import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import { hoje } from "../source/shared/datas";
@@ -72,7 +71,7 @@ describe("Perfil da pessoa com projetos fechados (31a: era o sigiloso)", () => {
             ["p-sig", false],
             ["p-sig-antigo", false],
         ]);
-        expect(perfil.ocupacao).toMatchObject({ percentual: 0, horas: 0, itens: [] });
+        expect(perfil.ocupacao).toMatchObject({ contagem: { abertas: 0, atrasadas: 0 }, itens: [] });
         expect("alocacao" in perfil).toBe(false);
     });
 
@@ -111,11 +110,10 @@ describe("Perfil da pessoa com projetos fechados (31a: era o sigiloso)", () => {
             null,
             null,
             null,
-            DificuldadeTarefa.DIFICIL,
         );
         await factory.criarTarefaRepository().criar(tarefa);
         const perfil = await new ObterPerfilPessoa(factory).execute(outro.codigo, auth(membro));
-        expect(perfil.ocupacao.horas).toBeGreaterThan(0);
+        expect(perfil.ocupacao.contagem.abertas).toBe(1);
         expect(perfil.ocupacao.itens).toEqual([
             expect.objectContaining({ tipo: "projeto", projeto: { codigo: "p-oculto", nome: "Oculto" } }),
         ]);
@@ -123,7 +121,6 @@ describe("Perfil da pessoa com projetos fechados (31a: era o sigiloso)", () => {
         // A própria pessoa (está no projeto) vê a linha da tarefa.
         const completo = await new ObterPerfilPessoa(factory).execute(outro.codigo, auth(outro));
         expect(completo.ocupacao.itens.map((i) => i.tipo)).toContain("tarefa");
-        expect(completo.ocupacao.horas).toBe(perfil.ocupacao.horas);
-        expect(completo.ocupacao.percentual).toBe(perfil.ocupacao.percentual);
+        expect(completo.ocupacao.contagem).toEqual(perfil.ocupacao.contagem);
     });
 });

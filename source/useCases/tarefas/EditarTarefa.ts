@@ -1,3 +1,4 @@
+import { registrarMudanca } from "./HistoricoTarefa";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Tarefa from "../../domain/entity/Tarefa";
 import StatusTarefa from "../../domain/enum/StatusTarefa";
@@ -80,7 +81,6 @@ export default class EditarTarefa {
             concluida ? (atual.dataConclusao ? atual.concluidaPor : (input.quem ?? null)) : null,
             atual.criadaPor,
             coluna,
-            input.dificuldade === undefined ? atual.dificuldade : input.dificuldade,
         );
         editada.exigirConclusaoCoerente();
         // Corrigir a data só vale para quem pode mudar a situação, se a tarefa já era concluída, segue concluída
@@ -94,6 +94,7 @@ export default class EditarTarefa {
             input.dataConclusao.getTime() !== atual.dataConclusao?.getTime();
         const gravada = await this.tarefas.editar(corrigir ? editada.comDataConclusao(input.dataConclusao as Date, hoje()) : editada);
         if (efeito) await avisarAprovacao(this.factory, efeito, gravada, projeto, input.quem?.codigo ?? null);
+        await registrarMudanca(this.factory, atual, gravada, input.quem?.codigo ?? null, efeito);
         return gravada;
     }
     private async criaCiclo(codigoAtual: string, codigoPredecessora: string): Promise<boolean> {

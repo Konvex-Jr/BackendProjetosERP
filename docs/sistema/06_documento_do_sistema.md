@@ -190,11 +190,10 @@ Legenda: ✅ pode · ❌ não pode · texto = pode, com a condição. "Código" 
 | Biblioteca | `biblioteca.gerir` | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `estrategia.ver` (Relatórios) | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `precificacao.simular` | ✅ | ✅ | ❌ | ❌ |
-| Gestão | `gestao.visoes` (Alocação, Campinho, ocupação de todos, sobrecarga, passagens antigas no perfil) | ✅ | ✅ | ❌ | ❌ |
+| Gestão | `gestao.visoes` (Alocação, Campinho, ocupação de todos, passagens antigas no perfil) | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `areas.liderarTodas` | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `configuracoes.ver` | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `config.estrutura` (áreas, cargos abaixo do seu, senioridades, projeto geral) | ✅ | ❌ | ❌ | ❌ |
-| Configurações | `config.dificuldade` | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `config.precificacao` | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `permissoes.gerir` (a grade) | ✅ | ❌ | ❌ | ❌ |
 
@@ -229,7 +228,11 @@ Dashboard e o próprio perfil ficam sempre abertos. A API cobra o "ver" só onde
 |---|---|---|---|---|
 | Ver tarefas de projeto | dos projetos que abre (31a) | dos projetos que abre (área do cargo) | dos seus projetos (atuais e anteriores; no geral, se tem ou teve período na área ou lidera a área) | `regrasTarefa().ver` (`acessoAoProjeto`) |
 | Criar tarefa (sempre num projeto; sem projeto: 400 `PROJETO_OBRIGATORIO`) | ✅ | ✅ | se é da equipe atual, com responsáveis da equipe (32a) | `tarefas.gerirTodas` / `papelNoProjeto` |
-| Editar, atribuir, excluir tarefa de projeto (32a: pela hierarquia de quem criou) | acima de gerente, líder e membro | acima de líder e membro | a que criou; o líder, as de membros | `regrasTarefa().editar` / `nivelNoProjeto` |
+| Editar, atribuir, excluir tarefa de projeto (32a: pela hierarquia de quem criou; 32b: excluir = lixeira de 7 dias, concluída nunca, 409 `TAREFA_CONCLUIDA_NAO_EXCLUI`) | acima de gerente, líder e membro | acima de líder e membro | a que criou; o líder, as de membros | `regrasTarefa().editar` / `nivelNoProjeto` / `LixeiraTarefas.excluir` |
+| Ver a lixeira de tarefas do projeto (32b) | quem abre o projeto | quem abre o projeto | quem abre o projeto | `GET /projetos/:codigo/lixeira` / `exigirAcessoCompleto` |
+| Restaurar tarefa da lixeira (32b; só dentro dos 7 dias) | quem excluiu ou quem edita a tarefa | idem | idem | `POST /tarefas/:codigo/restaurar` / `LixeiraTarefas.restaurar` |
+| Esvaziar a lixeira do projeto (apaga de vez só as que a pessoa restauraria) | idem | idem | idem | `DELETE /projetos/:codigo/lixeira` / `LixeiraTarefas.esvaziar` |
+| Ver o histórico da tarefa (32b) | quem vê a tarefa | quem vê a tarefa | quem vê a tarefa (senão 404) | `GET /tarefas/:codigo/historico` / `regrasTarefa().ver` |
 | Corrigir a data de conclusão de tarefa concluída (não futura, não antes do início; quem concluiu não muda) | ✅ | ✅ | se é líder, ou participante e responsável, ou participante que criou a tarefa | `PATCH /tarefas/:codigo/conclusao` / `regrasTarefa().mudarStatus` ou `editar` |
 | Marcar item do checklist (grava na hora; qualquer item da tarefa) | ✅ | ✅ | se é líder, ou participante e responsável, ou participante que criou a tarefa | `PATCH /tarefas/:codigo/checklist/:item` / `regrasTarefa().mudarStatus` ou `editar` |
 | Concluir tarefa de projeto (32a) | direto | direto | pede (vai para Em análise); o líder conclui direto a dos outros no projeto comum | `regrasTarefa().concluiDireto` / `destinoNoQuadro` |
@@ -243,11 +246,10 @@ Dashboard e o próprio perfil ficam sempre abertos. A API cobra o "ver" só onde
 | Anexar arquivo na tarefa | ✅ | ✅ | se é da equipe atual ou líder | `regrasTarefa().comentar` / `GerirAnexos.acesso` |
 | Excluir anexo de tarefa | ✅ | ✅ | o que enviou, ou se é líder | autor ou `regrasTarefa().organizar` / `GerirAnexos.acesso` |
 | Apagar comentário | qualquer | qualquer | os próprios (líder: qualquer do projeto) | `TarefaRoutes` + `regrasTarefa().organizar` |
-| Ver a ocupação semanal de todos (horas, teto, %) | ✅ | ✅ | ✅ (trainee também) | `GET /ocupacao` (todo logado; só totais, sem tarefas) |
+| Ver as contagens de ocupação de todos (abertas, vencem, atrasadas, em análise, projetos; 32b) | ✅ | ✅ | ✅ (trainee também) | `GET /ocupacao?de&ate` (todo logado; só números, sem tarefas) |
 | Ver o detalhe da ocupação de uma pessoa | ✅ | ✅ | ✅ (trainee também) | `GET /ocupacao/:codigoUsuario` / `ConsultarOcupacao.dePessoa` (`acessoAoProjeto` por tarefa) |
-| Receber aviso de ocupação acima de 100% ao salvar tarefa | quem salva | quem salva | quem salva | `avisosOcupacao` em POST/PUT `/tarefas`, PATCH status e coluna (não bloqueia) |
 
-Sessão 24a (ocupação): o total de cada pessoa é visível a todo logado, porque soma todas as tarefas abertas com dificuldade (inclusive as de projetos que quem pede não vê). O detalhe mostra cada tarefa pelo acesso de quem pede ao projeto dela: `completo` = linha da tarefa (título, projeto e horas); `cartao` com `gestao.visoes` (sessão 27a) = uma linha por projeto com o nome e as horas somadas, sem títulos; `cartao` com membro ou trainee (fora do projeto, inclusive a própria pessoa) = tudo numa linha "Outras tarefas", sem título, código nem projeto. O aviso ao salvar só traz nome e números dos responsáveis.
+Sessão 32b (ocupação por contagem; substitui a % da 24a): os números de cada pessoa são visíveis a todo logado, porque contam todas as tarefas (inclusive as de projetos que quem pede não abre). O detalhe mostra cada tarefa aberta ou atrasada pelo acesso de quem pede ao projeto dela: `completo` = linha da tarefa (título, prazo, projeto); `cartao` = uma linha por projeto com o nome e a quantidade, sem títulos; projeto que já não existe = "outras", só a quantidade. Não há mais aviso ao salvar nem sobrecarga no sininho (a 32c refaz).
 
 Sessão 23b: a tarefa avulsa acabou e a ação `tarefas.atribuir` saiu do catálogo (a gestão organiza qualquer tarefa com `tarefas.gerirTodas`). No projeto geral da área, quem tem período aberto é a equipe atual (desde a 32a, só ela abre o geral, além de quem lidera a área e da gestão com permissão) e quem tem cargo que lidera a área é líder (organiza, mas não é responsável).
 
