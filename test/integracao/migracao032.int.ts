@@ -8,10 +8,12 @@ import { tmpdir } from "os";
 import path from "path";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
+import { pastaAte } from "./pastaMigracoes";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
 const PASTA = path.resolve(__dirname, "../../migrations");
+const ATE_032 = pastaAte("033");
 const silencio = () => undefined;
 
 async function bancoNa031(pool: Pool): Promise<string> {
@@ -130,7 +132,7 @@ descrever("migração 032 sobre a 031", () => {
             );
         }
 
-        await aplicarMigracoes(pool, PASTA, silencio);
+        await aplicarMigracoes(pool, ATE_032, silencio);
     }, 60000);
 
     afterAll(async () => {
@@ -288,7 +290,7 @@ descrever("migração 032 sobre a 031", () => {
     });
 
     test("para com mensagem que cita Projetos", async () => {
-        await expect(aplicarMigracoes(pool, PASTA, silencio)).rejects.toThrow(/Projetos/);
+        await expect(aplicarMigracoes(pool, ATE_032, silencio)).rejects.toThrow(/Projetos/);
     });
 });
 
@@ -300,7 +302,7 @@ descrever("migração 032 sobre a 031", () => {
         pool = new Pool({ connectionString: URL_TESTE });
         antigas = await bancoNa031(pool);
         await pool.query("INSERT INTO usuarios (nome, email, ativo, senha_hash, status) VALUES ('A', 'a@x.com', true, 'h', 'ativo')");
-        await aplicarMigracoes(pool, PASTA, silencio);
+        await aplicarMigracoes(pool, ATE_032, silencio);
     }, 60000);
 
     afterAll(async () => {
