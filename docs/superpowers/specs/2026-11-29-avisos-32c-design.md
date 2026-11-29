@@ -80,7 +80,7 @@ Substitui `gravados`/`situacao` por:
   - "Para aprovar" vem do aviso gravado `tarefa_para_aprovar` enquanto a tarefa segue em análise (lido ou não) **e** a regra `aprovar` atual da tarefa vale para a pessoa; sai sozinho quando aprovada, devolvida ou quando a pessoa deixa de poder aprovar. Quem passa a aprovar depois do pedido (troca de cargo) não recebe o item: caso raro, aceito.
   - Até 30 itens na lista; `numero` conta todos (a tela mostra "99+" acima de 99).
 - `novidades`: avisos gravados (recebida, aprovada, devolvida, capacitação nova; o "para aprovar" também, como registro), com autor (nome e foto), `criadoEm`, `lido`. Até 30, como hoje.
-- `equipe` (só para quem vê a ocupação de todos, a mesma regra de `ConsultarOcupacao.todas`): pessoas com carga **acima** do limite, com nome, foto e número. Carga = `abertas` da semana atual (segunda a domingo; `contarOcupacao` da 32b) + atrasadas com prazo antes da segunda (essas não entram em `abertas`, mas seguem pedindo trabalho). Vazio para os demais.
+- `equipe` (só com `gestao.visoes`, a permissão das visões da gestão da 28a; a ocupação é aberta a todos desde a 32b): pessoas com carga **acima** do limite, com nome, foto e número. Carga = `abertas` da semana atual (segunda a domingo; `contarOcupacao` da 32b) + atrasadas com prazo antes da segunda (essas não entram em `abertas`, mas seguem pedindo trabalho). Vazio para os demais.
 - `numero`: `acao.length` + novidades não lidas. O ponto vermelho separado sai.
 - Sigilo: igual ao de hoje (só tarefas de projeto com acesso completo, antes de contar e cortar).
 
@@ -110,7 +110,7 @@ EQUIPE
 ## 6. Limite de sobrecarga
 
 - `limite_sobrecarga` (inteiro 1 a 99, padrão 8) guardado no banco (034). Lugar exato: decisão do construtor (tabela própria de id 1, no estilo de `regras_precificacao`).
-- `GET/PUT /config/avisos`: ler = quem vê a ocupação de todos; gravar = `configuracoes.editar`. 400 com mensagem do campo fora da faixa.
+- `GET/PUT /config/avisos`: ler = `gestao.visoes`; gravar = `configuracoes.editar`. 400 com mensagem do campo fora da faixa.
 - Front: campo "Sobrecarga: mais de N tarefas abertas na semana" numa aba de Configurações (junto de regras gerais; o construtor escolhe a aba existente que couber).
 
 ## 7. Testes
