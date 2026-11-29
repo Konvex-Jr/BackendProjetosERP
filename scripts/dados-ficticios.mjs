@@ -195,7 +195,6 @@ async function main() {
         "areas.liderarTodas",
         "configuracoes.ver",
         "config.estrutura",
-        "config.dificuldade",
         "config.precificacao",
         "permissoes.gerir",
     ];
@@ -371,15 +370,15 @@ async function main() {
             }),
         );
     }
-    // Ocupação semanal (sessão 24a): as 4 dificuldades, uma tarefa que cruza duas semanas e Caio (assessor, teto 10 h)
-    // acima de 100% na semana atual. As datas são relativas a hoje, então os dados servem em qualquer semana.
-    for (const [titulo, ini, fim, quem, dificuldade] of [
-        ["Ajustar o rodapé", -1, 1, bia, "rapida"],
-        ["Corrigir os links do menu", -2, 2, bia, "facil"],
-        ["Integrar o formulário ao e-mail", -3, 10, bia, "media"],
-        ["Redesenhar a página inicial", -6, 6, caio, "dificil"],
-        ["Refazer o guia de estilos", -6, 6, caio, "dificil"],
-        ["Preparar a apresentação final", -6, 6, caio, "dificil"],
+    // Ocupação por contagem (sessão 32b): tarefas que cruzam a semana, uma que cruza duas semanas e Caio com mais
+    // tarefas abertas. As datas são relativas a hoje, então os dados servem em qualquer semana.
+    for (const [titulo, ini, fim, quem] of [
+        ["Ajustar o rodapé", -1, 1, bia],
+        ["Corrigir os links do menu", -2, 2, bia],
+        ["Integrar o formulário ao e-mail", -3, 10, bia],
+        ["Redesenhar a página inicial", -6, 6, caio],
+        ["Refazer o guia de estilos", -6, 6, caio],
+        ["Preparar a apresentação final", -6, 6, caio],
     ]) {
         if (tarefasDoProjeto.some((t) => t.titulo === titulo)) continue;
         tarefasDoProjeto.push(
@@ -389,7 +388,6 @@ async function main() {
                 dataInicio: dia(ini),
                 dataFim: dia(fim),
                 prioridade: "P2",
-                dificuldade,
                 codigosResponsaveis: [quem.codigo],
             }),
         );
