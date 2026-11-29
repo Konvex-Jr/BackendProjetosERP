@@ -266,9 +266,8 @@ descrever("fase 1 contra PostgreSQL", () => {
         const lista = await chamar("GET", `/tarefas/${t.corpo.codigo}/comentarios`, dir);
         expect(lista.corpo.map((x: any) => x.texto)).toEqual(["Feito"]);
         expect((await chamar("DELETE", `/tarefas/${t.corpo.codigo}/comentarios/${c.corpo.codigo}`, dir)).status).toBe(200);
-        // Excluir a tarefa leva os comentários junto
-        await chamar("POST", `/tarefas/${t.corpo.codigo}/comentarios`, lid, { texto: "Outro" });
-        expect((await chamar("DELETE", `/tarefas/${t.corpo.codigo}`, lid)).status).toBeLessThan(300);
+        // Sessão 32b: concluída não vai para a lixeira.
+        expect((await chamar("DELETE", `/tarefas/${t.corpo.codigo}`, lid)).status).toBe(409);
     }, 60000);
     test("sessão 12c/17: anexos da Biblioteca gravados no banco e no disco, com sigilo do item", async () => {
         const pasta = mkdtempSync(path.join(tmpdir(), "anexos-"));
