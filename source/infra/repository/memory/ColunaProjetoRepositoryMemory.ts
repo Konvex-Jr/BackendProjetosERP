@@ -35,7 +35,7 @@ export default class ColunaProjetoRepositoryMemory implements ColunaProjetoRepos
         }
         const novo = projeto.comColunas(colunas);
 
-        const atuais = await this.tarefas.listarPorProjeto(codigoProjeto);
+        const atuais = await this.tarefas.listarPorProjeto(codigoProjeto, { comLixeira: true });
         const reconstruidas = atuais.map((existente) => {
             const codigoColuna = destinos.get(existente.coluna?.codigo ?? "") ?? existente.coluna?.codigo;
             const coluna = colunas.find((c) => c.codigo === codigoColuna);

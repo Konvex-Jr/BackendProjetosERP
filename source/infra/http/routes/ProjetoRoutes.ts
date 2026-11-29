@@ -14,6 +14,7 @@ import AlternarStatusProjeto from "../../../useCases/projetos/AlternarStatusProj
 import { AdicionarParticipante, DefinirLider, EditarParticipacao, EncerrarParticipacao } from "../../../useCases/projetos/Equipe";
 import { EntradaDetalhesProjeto } from "../../../useCases/projetos/dadosProjeto";
 import { exigirAutenticado, exigirPermissao, Permissao, temPermissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
+import LixeiraTarefas from "../../../useCases/tarefas/LixeiraTarefas";
 import { acessoAoProjeto, exigirAcessoCompleto, exigirNaoSeTrancar } from "../../../shared/seguranca/visibilidadeProjetos";
 import { lerData, lerDataObrigatoria, lerEnum, lerInteiro, lerLista } from "../../../shared/entradas";
 import { cartaoProjeto } from "../../../useCases/projetos/cartaoProjeto";
@@ -129,6 +130,11 @@ export default class ProjetoRoutes implements ModelRoutes {
             });
             return this.paraResposta(usuario, projetos, filtro);
         });
+
+        // Lixeira de tarefas do projeto (sessão 32b): quem abre o projeto (403 PROJETO_SEM_ACESSO para os demais).
+        this.http.route("get", "/projetos/:codigo/lixeira", true, async (params: any, body: any) =>
+            new LixeiraTarefas(f).listar(exigirAutenticado(body?.user), params.codigo),
+        );
 
         this.http.route("get", "/projetos/:codigo", true, async (params: any, body: any) => {
             const usuario = exigirAutenticado(body?.user);

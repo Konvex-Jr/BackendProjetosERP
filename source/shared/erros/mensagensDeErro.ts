@@ -128,6 +128,8 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     TAREFA: {
+        CONCLUIDA_NAO_EXCLUI: "Tarefa concluída não pode ser excluída.",
+        SEM_PERMISSAO_RESTAURAR: "Só quem excluiu a tarefa ou quem pode editá-la a restaura.",
         TITULO_OBRIGATORIO: "O título da tarefa é obrigatório.",
         PRIORIDADE_INVALIDA: "Prioridade inválida. Use P1, P2, P3 ou P4.",
         STATUS_INVALIDO: "Situação inválida. Use pendente, andamento, analise ou concluida.",

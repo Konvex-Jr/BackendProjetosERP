@@ -16,7 +16,7 @@ import AlterarStatusTarefa from "../../../useCases/tarefas/AlterarStatusTarefa";
 import CorrigirConclusao from "../../../useCases/tarefas/CorrigirConclusao";
 import MoverTarefa from "../../../useCases/tarefas/MoverTarefa";
 import MarcarItemChecklist from "../../../useCases/tarefas/MarcarItemChecklist";
-import ExcluirTarefa from "../../../useCases/tarefas/ExcluirTarefa";
+import LixeiraTarefas from "../../../useCases/tarefas/LixeiraTarefas";
 import { exigirAutenticado, Permissao, temPermissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
 import { ErroProibido } from "../../../shared/erros/ErroProibido";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
@@ -280,8 +280,15 @@ export default class TarefaRoutes implements ModelRoutes {
 
         this.http.route("delete", "/tarefas/:codigo", true, async (params: any, body: any) => {
             const usuario = exigirAutenticado(body.user);
-            await this.exigirEditar(usuario, params.codigo);
-            return new ExcluirTarefa(this.factory).execute(params.codigo);
+            const { tarefa } = await this.exigirEditar(usuario, params.codigo);
+            return new LixeiraTarefas(this.factory).excluir(usuario, tarefa);
+        });
+
+        // Lixeira (sessão 32b): quem excluiu ou quem pode editar a tarefa traz de volta (404 se não está na lixeira).
+        this.http.route("post", "/tarefas/:codigo/restaurar", true, async (params: any, body: any) => {
+            const usuario = exigirAutenticado(body.user);
+            const restaurada = await new LixeiraTarefas(this.factory).restaurar(usuario, params.codigo);
+            return this.comAnexosDe(restaurada, usuario);
         });
 
         // Histórico (sessão 32b): quem vê a tarefa; quem não vê recebe 404 (como a tarefa inexistente).

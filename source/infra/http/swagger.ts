@@ -334,9 +334,13 @@ const swaggerSpecification = {
                 parameters: [{ $ref: "#/components/parameters/codigo" }],
                 requestBody: jsonBody({ $ref: "#/components/schemas/TarefaInput" }),
             }),
-            delete: operation(["Tarefas"], "Excluir tarefa", {
-                parameters: [{ $ref: "#/components/parameters/codigo" }],
-            }),
+            delete: operation(
+                ["Tarefas"],
+                "Mandar a tarefa para a lixeira por 7 dias (409 TAREFA_CONCLUIDA_NAO_EXCLUI); devolve { ok, ate }",
+                {
+                    parameters: [{ $ref: "#/components/parameters/codigo" }],
+                },
+            ),
         },
         "/tarefas/{codigo}/status": {
             patch: operation(["Tarefas"], "Alterar status da tarefa.", {
@@ -786,6 +790,16 @@ const rotasFase1: Record<string, Record<string, object>> = {
     },
     "/projetos/{codigo}/membros/{codigoParticipacao}/encerrar": {
         post: operation(["Projetos"], "Encerrar participação", { ...participacao, ...json }),
+    },
+    "/projetos/{codigo}/lixeira": {
+        get: operation(
+            ["Tarefas"],
+            "Lixeira de tarefas do projeto (sessão 32b): [{ codigo, titulo, excluidaEm, excluidaPor, ate, podeRestaurar }]; 403 PROJETO_SEM_ACESSO",
+            comCodigo(),
+        ),
+    },
+    "/tarefas/{codigo}/restaurar": {
+        post: operation(["Tarefas"], "Tirar a tarefa da lixeira (quem excluiu ou quem pode editar; 404 fora da lixeira)", comCodigo()),
     },
     "/projetos/{codigo}/colunas": {
         put: operation(

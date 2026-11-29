@@ -88,14 +88,23 @@ export default class GerirColunasProjeto {
         }
 
         const hoje = input.hoje ?? hojeNoFuso();
-        const tarefas = await this.factory.criarTarefaRepository().listarPorProjeto(input.codigoProjeto);
+        // Sessão 32b: as da lixeira também mudam de coluna (podem ser restauradas), mas só as ativas exigem destino:
+        // coluna só com tarefas na lixeira e sem destino manda essas tarefas para a coluna de entrada.
+        const tarefas = await this.factory.criarTarefaRepository().listarPorProjeto(input.codigoProjeto, { comLixeira: true });
+        const ativas = new Set((await this.factory.criarTarefaRepository().listarPorProjeto(input.codigoProjeto)).map((t) => t.codigo));
         const destinosGravar = new Map<string, string>();
+        const entrada = finais.find((c) => c.papel === PapelColuna.ENTRADA);
 
         for (const antiga of projeto.colunas) {
-            const nelas = tarefas.filter((t) => t.coluna?.codigo === antiga.codigo);
+            const todasNela = tarefas.filter((t) => t.coluna?.codigo === antiga.codigo);
+            const nelas = todasNela.filter((t) => ativas.has(t.codigo));
             if (finalPorCodigo.has(antiga.codigo)) continue;
-            if (nelas.length === 0) continue;
+            if (todasNela.length === 0) continue;
             const pedido = destinos[antiga.codigo];
+            if (nelas.length === 0 && (pedido === undefined || pedido === null) && entrada) {
+                destinosGravar.set(antiga.codigo, entrada.codigo);
+                continue;
+            }
             if (pedido === undefined || pedido === null) {
                 throw new ErroValidacao(
                     MENSAGENS_DE_ERRO.COLUNA.DESTINO_OBRIGATORIO(antiga.nome, nelas.length),

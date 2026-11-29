@@ -13,7 +13,6 @@ import CriarTarefa from "../source/useCases/tarefas/CriarTarefa";
 import ListarTarefas from "../source/useCases/tarefas/ListarTarefas";
 import EditarTarefa from "../source/useCases/tarefas/EditarTarefa";
 import AlterarStatusTarefa from "../source/useCases/tarefas/AlterarStatusTarefa";
-import ExcluirTarefa from "../source/useCases/tarefas/ExcluirTarefa";
 import ListarUsuarios from "../source/useCases/pessoas/ListarUsuarios";
 import EditarUsuario from "../source/useCases/pessoas/EditarUsuario";
 import InativarUsuario from "../source/useCases/pessoas/InativarUsuario";
@@ -115,7 +114,7 @@ describe("Casos de uso de usuários, projetos e tarefas", () => {
         );
         expect(concluida.status).toBe(StatusTarefa.CONCLUIDA);
         expect(concluida.dataConclusao).toBeInstanceOf(Date);
-        await new ExcluirTarefa(factory).execute(tarefa.codigo);
+        await factory.criarTarefaRepository().moverParaLixeira(tarefa.codigo, membro.codigo, new Date());
         expect(await new ListarTarefas(factory).execute()).toHaveLength(0);
     });
 

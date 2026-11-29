@@ -135,6 +135,42 @@ descrever("tarefas contra PostgreSQL", () => {
         expect(rows).toEqual([{ tarefa_codigo: null }, { tarefa_codigo: null }]);
     });
 
+    test("sessão 32b: lixeira no banco esconde, lista, restaura no fim da coluna e a purga apaga de vez", async () => {
+        const { default: LixeiraTarefas } = await import("../../source/useCases/tarefas/LixeiraTarefas");
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Lixeira", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const repo = factory.criarTarefaRepository();
+        const nova = (titulo: string) =>
+            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+        const a = await nova("A");
+        await nova("B");
+        const pessoa = comPapel(
+            new Usuario("Quem exclui", `${crypto.randomUUID()}@teste.com`, true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75)),
+            "membro",
+        );
+        await factory.criarUsuarioRepository().criar(pessoa);
+        const quando = new Date("2026-11-01T12:00:00.000Z");
+        await repo.moverParaLixeira(a.codigo, pessoa.codigo, quando);
+        expect(await repo.buscarPorCodigo(a.codigo)).toBeNull();
+        expect((await repo.listarPorProjeto(projeto.codigo)).map((t) => t.titulo)).toEqual(["B"]);
+        expect((await repo.listarPorProjeto(projeto.codigo, { comLixeira: true })).map((t) => t.titulo).sort()).toEqual(["A", "B"]);
+        expect((await repo.contarPorProjetos([projeto.codigo], inicio)).get(projeto.codigo)?.total).toBe(1);
+        const lixeira = await repo.listarLixeira(projeto.codigo);
+        expect(lixeira.map((i) => [i.tarefa.titulo, i.excluidaEm.toISOString(), i.codigoExcluidaPor])).toEqual([
+            ["A", quando.toISOString(), pessoa.codigo],
+        ]);
+        await repo.restaurar(a.codigo);
+        expect((await repo.listarPorProjeto(projeto.codigo)).map((t) => t.titulo)).toEqual(["B", "A"]);
+        await repo.moverParaLixeira(a.codigo, pessoa.codigo, quando);
+        const resultado = await new LixeiraTarefas(factory).purgar(new Date("2026-11-09T12:00:00.000Z"));
+        expect(resultado.falhas).toBe(0);
+        expect(await repo.listarCodigosPorProjeto(projeto.codigo)).toHaveLength(1);
+        expect(await repo.buscarNaLixeira(a.codigo)).toBeNull();
+    });
+
     test("checklist: responsável do item grava e lê; marcar na hora; PUT não desfaz a marcação", async () => {
         const inicio = new Date("2026-10-12T00:00:00.000Z");
         const fim = new Date("2026-10-30T00:00:00.000Z");
