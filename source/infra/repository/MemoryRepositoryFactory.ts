@@ -1,3 +1,4 @@
+import TarefaEventoRepositoryMemory from "./memory/TarefaEventoRepositoryMemory";
 import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
 import ReuniaoRepositoryMemory from "./memory/ReuniaoRepositoryMemory";
@@ -49,7 +50,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         this.usuarioRepository = new UsuarioRepositoryMemory();
         this.senioridadeRepository = new SenioridadeRepositoryMemory();
         this.projetoRepository = new ProjetoRepositoryMemory(this.periodoAreaRepository, this.areaRepository, this.usuarioRepository);
-        this.tarefaRepository = new TarefaRepositoryMemory();
+        this.tarefaRepository = new TarefaRepositoryMemory((codigo) => this.tarefaEventoRepository.desligarTarefa(codigo));
         this.colunaProjetoRepository = new ColunaProjetoRepositoryMemory(this.projetoRepository, this.tarefaRepository);
         this.capacitacaoRepository = new CapacitacaoRepositoryMemory();
         this.capacitacaoFeedbackRepository = new CapacitacaoFeedbackRepositoryMemory();
@@ -92,6 +93,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly refreshTokenRepository = new RefreshTokenRepositoryMemory();
     private readonly linkSenhaRepository = new LinkSenhaRepositoryMemory();
     private readonly avisoRepository = new AvisoRepositoryMemory();
+    private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
     private readonly reuniaoRepository = new ReuniaoRepositoryMemory();
     private readonly comentarioTarefaRepository = new ComentarioTarefaRepositoryMemory();
     private readonly bibliotecaRepository = new BibliotecaRepositoryMemory();
@@ -164,6 +166,10 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarLinkSenhaRepository() {
         return this.linkSenhaRepository;
+    }
+
+    criarTarefaEventoRepository() {
+        return this.tarefaEventoRepository;
     }
 
     criarAvisoRepository() {

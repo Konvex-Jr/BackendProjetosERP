@@ -1,3 +1,4 @@
+import { registrarMudanca } from "./HistoricoTarefa";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Tarefa from "../../domain/entity/Tarefa";
 import Usuario from "../../domain/entity/Usuario";
@@ -42,6 +43,7 @@ export default class MoverTarefa {
             }
             if (destino.codigo === t.coluna.codigo || antesDe !== null) await tarefas.posicionar(codigo, antesDe);
             if (efeito) await avisarAprovacao(tx, efeito, resultado, projeto, opcoes.quem?.codigo ?? null);
+            await registrarMudanca(tx, t, resultado, opcoes.quem?.codigo ?? null, efeito);
             return resultado;
         });
     }

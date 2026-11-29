@@ -1,4 +1,5 @@
 import PermissoesRepositoryInterface from "./PermissoesRepositoryInterface";
+import TarefaEventoRepositoryInterface from "./TarefaEventoRepositoryInterface";
 import AvisoRepositoryInterface from "./AvisoRepositoryInterface";
 import ReuniaoRepositoryInterface from "./ReuniaoRepositoryInterface";
 import LinkSenhaRepositoryInterface from "./LinkSenhaRepositoryInterface";
@@ -49,6 +50,7 @@ export default interface RepositoryFactoryInterface {
     criarRefreshTokenRepository(): RefreshTokenRepositoryInterface;
     criarLinkSenhaRepository(): LinkSenhaRepositoryInterface;
     criarAvisoRepository(): AvisoRepositoryInterface;
+    criarTarefaEventoRepository(): TarefaEventoRepositoryInterface;
     criarReuniaoRepository(): ReuniaoRepositoryInterface;
     criarComentarioTarefaRepository(): ComentarioTarefaRepositoryInterface;
     criarBibliotecaRepository(): BibliotecaRepositoryInterface;

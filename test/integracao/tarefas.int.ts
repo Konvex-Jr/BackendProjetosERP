@@ -109,6 +109,32 @@ descrever("tarefas contra PostgreSQL", () => {
         await expect(tarefas.posicionar(c.codigo, b.codigo)).rejects.toMatchObject({ codigo: "QUADRO_MUDOU", codigoHttp: 409 });
     });
 
+    test("sessão 32b: criar e mover gravam o histórico no banco, que sobrevive à tarefa apagada", async () => {
+        const { default: MoverTarefa } = await import("../../source/useCases/tarefas/MoverTarefa");
+        const { registrarMudanca } = await import("../../source/useCases/tarefas/HistoricoTarefa");
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Histórico", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const t = await factory
+            .criarTarefaRepository()
+            .criar(new Tarefa(projeto, "Com histórico", inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+        await registrarMudanca(factory, null, t, null);
+        const fazendo = projeto.colunas.find((x) => x.papel === "meio")!;
+        const regras = { reordenar: true, mudarStatus: true, aprovar: true, concluiDireto: true, retirar: false } as never;
+        await new MoverTarefa(factory).execute(t.codigo, fazendo.codigo, regras, { hoje: inicio });
+        const eventos = await factory.criarTarefaEventoRepository().listarPorTarefa(t.codigo);
+        expect(eventos.map((e) => [e.tipo, e.titulo, e.codigoProjeto])).toEqual([
+            ["criada", "Com histórico", projeto.codigo],
+            ["movida", "Com histórico", projeto.codigo],
+        ]);
+        expect(eventos[1].dados).toEqual({ colunaDe: t.coluna.codigo, colunaPara: fazendo.codigo });
+        await factory.criarTarefaRepository().excluir(t.codigo);
+        const { rows } = await pool.query("SELECT tarefa_codigo FROM tarefa_eventos WHERE titulo = 'Com histórico'");
+        expect(rows).toEqual([{ tarefa_codigo: null }, { tarefa_codigo: null }]);
+    });
+
     test("checklist: responsável do item grava e lê; marcar na hora; PUT não desfaz a marcação", async () => {
         const inicio = new Date("2026-10-12T00:00:00.000Z");
         const fim = new Date("2026-10-30T00:00:00.000Z");

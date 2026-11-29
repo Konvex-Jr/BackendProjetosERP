@@ -11,7 +11,8 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     /** Posição na coluna (sessão 32a), como a coluna `posicao` do banco. */
     private readonly posicoes = new Map<string, number>();
 
-    constructor() {
+    /** `aoExcluir`: avisado de cada tarefa apagada de vez (o histórico imita o `ON DELETE SET NULL` do banco). */
+    constructor(private readonly aoExcluir: (codigo: string) => void = () => undefined) {
         this.tarefas = [];
     }
 
@@ -116,10 +117,12 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         }
 
         this.tarefas.splice(indice, 1);
+        this.aoExcluir(codigo);
         this.tarefas = this.tarefas.map((t) => (t.dependeDe?.codigo === codigo ? t.semDependencia() : t));
     }
 
     async excluirPorProjeto(codigoProjeto: string): Promise<void> {
+        for (const t of this.tarefas) if (t.projeto?.codigo === codigoProjeto) this.aoExcluir(t.codigo);
         this.tarefas = this.tarefas.filter((t) => t.projeto?.codigo !== codigoProjeto);
     }
 }

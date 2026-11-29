@@ -1,0 +1,96 @@
+import Tarefa from "../entity/Tarefa";
+import { NovoEvento } from "../entity/EventoTarefa";
+import { PapelColuna } from "../enum/ColunaProjeto";
+import { noDia } from "./ocupacao";
+
+/** O que a mudança de coluna significa na aprovação (mesmo tipo de `destinoNoQuadro`). */
+type Efeito = "pedido" | "aprovada" | "devolvida" | null;
+
+const dia = (d: Date | null) => (d ? noDia(d).toISOString().slice(0, 10) : null);
+const codigos = (t: Tarefa) => t.responsaveis.map((r) => r.codigo);
+
+/** Evento da mudança de coluna (spec 32b, seção 4). Mesma coluna (só a posição) não gera evento. */
+function eventoDeColuna(antes: Tarefa, depois: Tarefa, efeito: Efeito): NovoEvento | null {
+    if (antes.coluna.codigo === depois.coluna.codigo) return null;
+    const dados = { colunaDe: antes.coluna.codigo, colunaPara: depois.coluna.codigo };
+    if (efeito === "pedido") return { tipo: "enviada_analise", dados };
+    if (efeito === "aprovada") return { tipo: "aprovada", dados };
+    if (efeito === "devolvida") return { tipo: "devolvida", dados };
+    if (depois.coluna.papel === PapelColuna.CONCLUIDA) return { tipo: "concluida", dados };
+    if (antes.coluna.papel === PapelColuna.CONCLUIDA) return { tipo: "reaberta", dados };
+    return { tipo: "movida", dados };
+}
+
+/** Um evento por item do checklist que mudou (na ordem: itens que ficaram, depois retirados, depois incluídos). */
+function eventosDoChecklist(antes: Tarefa, depois: Tarefa): NovoEvento[] {
+    const eventos: NovoEvento[] = [];
+    const novos = new Map(depois.checklist.map((i) => [i.codigo, i]));
+    const retirados: NovoEvento[] = [];
+    for (const a of antes.checklist) {
+        const d = novos.get(a.codigo);
+        if (!d) {
+            retirados.push({ tipo: "checklist", dados: { acao: "retirado", item: a.codigo, antes: a.texto } });
+            continue;
+        }
+        if (a.texto !== d.texto)
+            eventos.push({ tipo: "checklist", dados: { acao: "renomeado", item: a.codigo, antes: a.texto, depois: d.texto } });
+        if (a.feito !== d.feito)
+            eventos.push({ tipo: "checklist", dados: { acao: d.feito ? "marcado" : "desmarcado", item: a.codigo, texto: d.texto } });
+        const ra = a.responsavel?.codigo ?? null;
+        const rd = d.responsavel?.codigo ?? null;
+        if (ra !== rd)
+            eventos.push({ tipo: "checklist", dados: { acao: "responsavel", item: a.codigo, texto: d.texto, antes: ra, depois: rd } });
+    }
+    const jaEram = new Set(antes.checklist.map((i) => i.codigo));
+    const incluidos: NovoEvento[] = depois.checklist
+        .filter((i) => !jaEram.has(i.codigo))
+        .map((i) => ({ tipo: "checklist", dados: { acao: "incluido", item: i.codigo, depois: i.texto } }));
+    return [...eventos, ...retirados, ...incluidos];
+}
+
+/**
+ * Eventos de uma gravação da tarefa (spec 32b, seção 4). `antes` nulo = tarefa nova (só `criada`).
+ * Só a posição dentro da mesma coluna não gera evento.
+ */
+export function eventosDaMudanca(antes: Tarefa | null, depois: Tarefa, efeito: Efeito): NovoEvento[] {
+    if (!antes) {
+        return [
+            {
+                tipo: "criada",
+                dados: {
+                    coluna: depois.coluna.codigo,
+                    responsaveis: codigos(depois),
+                    dataInicio: dia(depois.dataInicio),
+                    dataFim: dia(depois.dataFim),
+                },
+            },
+        ];
+    }
+    const eventos: NovoEvento[] = [];
+    const coluna = eventoDeColuna(antes, depois, efeito);
+    if (coluna) eventos.push(coluna);
+    if (dia(antes.dataInicio) !== dia(depois.dataInicio) || dia(antes.dataFim) !== dia(depois.dataFim)) {
+        eventos.push({
+            tipo: "prazo",
+            dados: {
+                antes: { dataInicio: dia(antes.dataInicio), dataFim: dia(antes.dataFim) },
+                depois: { dataInicio: dia(depois.dataInicio), dataFim: dia(depois.dataFim) },
+            },
+        });
+    }
+    const eram = new Set(codigos(antes));
+    const sao = new Set(codigos(depois));
+    const incluidos = [...sao].filter((c) => !eram.has(c));
+    const retirados = [...eram].filter((c) => !sao.has(c));
+    if (incluidos.length || retirados.length) eventos.push({ tipo: "responsaveis", dados: { incluidos, retirados } });
+    const concluidaNasDuas = antes.dataConclusao && depois.dataConclusao && antes.coluna.codigo === depois.coluna.codigo;
+    if (concluidaNasDuas && dia(antes.dataConclusao) !== dia(depois.dataConclusao)) {
+        eventos.push({ tipo: "conclusao_corrigida", dados: { antes: dia(antes.dataConclusao), depois: dia(depois.dataConclusao) } });
+    }
+    if (antes.titulo !== depois.titulo) eventos.push({ tipo: "titulo", dados: { antes: antes.titulo, depois: depois.titulo } });
+    if ((antes.descricao ?? null) !== (depois.descricao ?? null)) {
+        eventos.push({ tipo: "descricao", dados: { antes: antes.descricao ?? null, depois: depois.descricao ?? null } });
+    }
+    eventos.push(...eventosDoChecklist(antes, depois));
+    return eventos;
+}

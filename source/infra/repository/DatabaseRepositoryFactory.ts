@@ -1,3 +1,4 @@
+import TarefaEventoRepositoryDatabase from "./database/TarefaEventoRepositoryDatabase";
 import PermissoesRepositoryDatabase from "./database/PermissoesRepositoryDatabase";
 import AvisoRepositoryDatabase from "./database/AvisoRepositoryDatabase";
 import ReuniaoRepositoryDatabase from "./database/ReuniaoRepositoryDatabase";
@@ -148,6 +149,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarLinkSenhaRepository() {
         return new LinkSenhaRepositoryDatabase(this.conexao);
+    }
+
+    criarTarefaEventoRepository() {
+        return new TarefaEventoRepositoryDatabase(this.conexao);
     }
 
     criarAvisoRepository() {

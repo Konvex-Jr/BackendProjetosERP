@@ -797,6 +797,13 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/projetos/{codigo}/lider": {
         put: operation(["Projetos"], "Definir o líder ({ codigoUsuario } da equipe atual, ou null)", comCodigo(json)),
     },
+    "/tarefas/{codigo}/historico": {
+        get: operation(
+            ["Tarefas"],
+            "Histórico da tarefa (sessão 32b): eventos em ordem com autor, colunas e pessoas resolvidos; 404 para quem não vê a tarefa",
+            comCodigo(),
+        ),
+    },
     "/tarefas/{codigo}/comentarios": {
         get: operation(["Tarefas"], "Listar comentários da tarefa", comCodigo()),
         post: operation(["Tarefas"], "Comentar (equipe atual, líder ou gestão)", comCodigo(json)),
