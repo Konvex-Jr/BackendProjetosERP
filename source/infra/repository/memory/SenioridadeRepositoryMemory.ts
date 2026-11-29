@@ -42,4 +42,8 @@ export default class SenioridadeRepositoryMemory implements SenioridadeRepositor
     async buscarPorCodigo(codigo: string): Promise<SenioridadeUsuario | null> {
         return this.senioridades.find((s) => s.codigo === codigo) ?? null;
     }
+
+    async excluir(codigo: string): Promise<void> {
+        this.senioridades = this.senioridades.filter((s) => s.codigo !== codigo);
+    }
 }

@@ -782,7 +782,10 @@ const rotasFase1: Record<string, Record<string, object>> = {
             json,
         ),
     },
-    "/senioridades/{codigo}": { put: operation(["Configurações"], "Editar nome e ordem da senioridade (diretores)", comCodigo(json)) },
+    "/senioridades/{codigo}": {
+        put: operation(["Configurações"], "Editar nome e ordem da senioridade (diretores)", comCodigo(json)),
+        delete: operation(["Configurações"], "Excluir senioridade que ninguém usa (409 SENIORIDADE_EM_USO)", comCodigo()),
+    },
     "/classes-projeto": {
         get: operation(["Configurações"], "Listar classes de projeto (landing page, CRM...; sessão 31b)"),
         post: operation(["Configurações"], "Criar classe ({ nome, ordem? }; configuracoes.estrutura; 409 CLASSE_DUPLICADA)", json),

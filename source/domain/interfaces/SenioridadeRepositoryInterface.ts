@@ -8,4 +8,6 @@ export default interface SenioridadeRepositoryInterface {
     criar(senioridade: SenioridadeUsuario): Promise<SenioridadeUsuario>;
     /** Altera nome e ordem. O valor-hora é tratado na fase 3 (precificação). */
     editar(senioridade: SenioridadeUsuario): Promise<SenioridadeUsuario>;
+    /** Quem chama confere antes que ninguém a usa (29/11). */
+    excluir(codigo: string): Promise<void>;
 }

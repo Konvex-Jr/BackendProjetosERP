@@ -3,6 +3,8 @@ import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactor
 import { slug } from "../../shared/texto";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
+import { ErroConflito } from "../../shared/erros/ErroConflito";
+import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 
 /**
  * ADR-007: cria uma senioridade ou altera nome e ordem.
@@ -28,5 +30,14 @@ export default class SalvarSenioridade {
         const codigo = slug(nome);
         if (!codigo) throw new ErroValidacao("O nome da senioridade é obrigatório.", "NOME_SENIORIDADE_OBRIGATORIO");
         return repo.criar(new SenioridadeUsuario(codigo, nome, 0, ordem ?? 0));
+    }
+
+    /** Exclui a senioridade que ninguém usa (ativos ou não); em uso = 409 com quantas pessoas (29/11). */
+    async excluir(codigo: string): Promise<void> {
+        const repo = this.factory.criarSenioridadeRepository();
+        if (!(await repo.buscarPorCodigo(codigo))) throw new ErroNaoEncontrado("Senioridade não encontrada.");
+        const usam = (await this.factory.criarUsuarioRepository().listar()).filter((u) => u.senioridade?.codigo === codigo).length;
+        if (usam > 0) throw new ErroConflito(MENSAGENS_DE_ERRO.SENIORIDADE.EM_USO(usam), "SENIORIDADE_EM_USO");
+        await repo.excluir(codigo);
     }
 }
