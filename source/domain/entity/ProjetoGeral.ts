@@ -1,4 +1,4 @@
-import Area from "./Area";
+import Area, { arvoreObrigatoria } from "./Area";
 import Participacao from "./Participacao";
 import PeriodoArea from "./PeriodoArea";
 import Projeto from "./Projeto";
@@ -28,20 +28,37 @@ export function novoGeral(area: Area, hoje: Date): Projeto {
 }
 
 /**
- * Equipe do projeto geral = quem está na área hoje (período aberto). Desde 25/11 quem saiu da área não aparece
- * como ex-membro: o geral é aberto a todos (`acessoAoProjeto`), então o histórico não serve para dar acesso.
+ * Áreas cujos períodos formam a equipe do geral: a própria área; no geral da área obrigatória (Projetos), ela e
+ * todas as subáreas, porque toda pessoa na EJ está nessa árvore (32a) e deve poder receber tarefas do geral.
+ */
+export function areasDaEquipeDoGeral(codigoArea: string, areas: readonly Area[]): Set<string> {
+    const area = areas.find((a) => a.codigo === codigoArea);
+    return area?.obrigatoria ? arvoreObrigatoria(areas) : new Set([codigoArea]);
+}
+
+/**
+ * Equipe do projeto geral = quem está na área hoje (período aberto; no geral da obrigatória, em qualquer subárea).
+ * Desde 25/11 quem saiu da área não aparece como ex-membro: o geral é aberto a todos (`acessoAoProjeto`), então o
+ * histórico não serve para dar acesso. Uma linha por pessoa; o período na própria área vem antes do da subárea.
  */
 export function comEquipeDaArea(
     projeto: Projeto,
     periodosDaArea: PeriodoArea[],
     usuarios: Map<string, Usuario>,
     lideres: string[],
+    areasDaEquipe: Set<string> = new Set(projeto.area ? [projeto.area.codigo] : []),
 ): Projeto {
+    const propria = projeto.area?.codigo;
+    const abertos = periodosDaArea
+        .filter((p) => p.aberto && areasDaEquipe.has(p.area.codigo))
+        .sort((a, b) => Number(b.area.codigo === propria) - Number(a.area.codigo === propria));
     const participacoes: Participacao[] = [];
-    for (const p of periodosDaArea) {
-        if (p.area.codigo !== projeto.area?.codigo || !p.aberto) continue;
+    const vistos = new Set<string>();
+    for (const p of abertos) {
+        if (vistos.has(p.codigoUsuario)) continue;
         const usuario = usuarios.get(p.codigoUsuario);
         if (!usuario) continue;
+        vistos.add(p.codigoUsuario);
         participacoes.push(new Participacao(usuario, { funcao: p.cargo?.nome ?? null, dataEntrada: p.inicio, dataSaida: p.fim }));
     }
     return projeto.copiar({ participacoes, lideresDaArea: lideres });

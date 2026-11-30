@@ -10,7 +10,7 @@ import Area from "../../../domain/entity/Area";
 import Participacao from "../../../domain/entity/Participacao";
 import ColunaProjeto from "../../../domain/entity/ColunaProjeto";
 import PeriodoArea from "../../../domain/entity/PeriodoArea";
-import { comEquipeDaArea } from "../../../domain/entity/ProjetoGeral";
+import { areasDaEquipeDoGeral, comEquipeDaArea } from "../../../domain/entity/ProjetoGeral";
 import TipoProjeto from "../../../domain/enum/TipoProjeto";
 import { lideresDaArea } from "../../../shared/seguranca/liderancaArea";
 import AreaRepositoryDatabase from "./AreaRepositoryDatabase";
@@ -148,9 +148,10 @@ export async function carregarProjetos(conexao: ConexaoBanco, codigos: string[])
     let areas: Area[] = [];
     if (gerais.length > 0) {
         const periodos = new PeriodoAreaRepositoryDatabase(conexao);
-        periodosDosGerais = await periodos.listarDasAreas(gerais.map((l) => l.area_codigo));
-        periodosQueLideram = await periodos.listarAbertosQueLideram();
         areas = await new AreaRepositoryDatabase(conexao).listar();
+        const daEquipe = gerais.flatMap((l) => [...areasDaEquipeDoGeral(l.area_codigo, areas)]);
+        periodosDosGerais = await periodos.listarDasAreas([...new Set(daEquipe)]);
+        periodosQueLideram = await periodos.listarAbertosQueLideram();
     }
 
     const usuarios = await carregarUsuarios(conexao, [
@@ -209,7 +210,13 @@ export async function carregarProjetos(conexao: ConexaoBanco, codigos: string[])
         projetos.set(
             linha.codigo,
             projeto.geralDaArea && projeto.area
-                ? comEquipeDaArea(projeto, periodosDosGerais, usuarios, lideresDaArea(projeto.area.codigo, areas, periodosQueLideram))
+                ? comEquipeDaArea(
+                      projeto,
+                      periodosDosGerais,
+                      usuarios,
+                      lideresDaArea(projeto.area.codigo, areas, periodosQueLideram),
+                      areasDaEquipeDoGeral(projeto.area.codigo, areas),
+                  )
                 : projeto,
         );
     }
