@@ -1,6 +1,7 @@
 import StatusTarefa from "../../domain/enum/StatusTarefa";
 import { EmailPendente, TipoEmail } from "../../domain/interfaces/EmailPendenteRepositoryInterface";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
+import { diaNoFuso } from "../../shared/datas";
 import { permissoesEfetivas } from "../../shared/seguranca/permissoesEfetivas";
 import { acessoAoProjeto } from "../../shared/seguranca/visibilidadeProjetos";
 import { emailAviso } from "./textosAviso";
@@ -65,7 +66,7 @@ export default class EnviarEmailsPendentes {
 
     private async tratar(tx: RepositoryFactoryInterface, email: EmailPendente, agora: Date, resultado: ResultadoEnvio) {
         const fila = tx.criarEmailPendenteRepository();
-        const montado = await this.montar(tx, email);
+        const montado = await this.montar(tx, email, agora);
         if (!montado) {
             await fila.descartar(email.codigo, agora);
             resultado.descartados++;
@@ -99,7 +100,7 @@ export default class EnviarEmailsPendentes {
     }
 
     /** Null = não se deve mais enviar. */
-    private async montar(tx: RepositoryFactoryInterface, email: EmailPendente) {
+    private async montar(tx: RepositoryFactoryInterface, email: EmailPendente, agora: Date) {
         const usuario = await tx.criarUsuarioRepository().buscarPorCodigo(email.codigoUsuario);
         if (!usuario || !usuario.ativo || !usuario.naEj || usuario.convitePendente || !usuario.avisosEmail) return null;
 
@@ -118,15 +119,20 @@ export default class EnviarEmailsPendentes {
             if (tarefa.status === StatusTarefa.CONCLUIDA || tarefa.status === StatusTarefa.ANALISE) return null;
             if (!tarefa.projeto.ativo) return null;
             if (!email.diaPrazo || tarefa.dataFim.toISOString().slice(0, 10) !== email.diaPrazo.toISOString().slice(0, 10)) return null;
+            // Fila parada (SMTP fora por dias): "vence amanhã" ou "atrasou" de outro dia já não é verdade.
+            const hoje = diaNoFuso(agora).getTime();
+            const esperado = new Date(email.tipo === "tarefa_vence_amanha" ? hoje + DIA_MS : hoje - DIA_MS);
+            if (email.diaPrazo.toISOString().slice(0, 10) !== esperado.toISOString().slice(0, 10)) return null;
         }
 
         const autor = email.codigoAutor ? await tx.criarUsuarioRepository().buscarPorCodigo(email.codigoAutor) : null;
         const texto = emailAviso(email.tipo, {
-            nomeAutor: autor?.nome ?? null,
+            nomeAutor: autor ? autor.nomeExibicao || autor.nome : null,
             titulo: tarefa.titulo,
             projeto: tarefa.projeto.nome,
             prazo: tarefa.dataFim,
             codigoTarefa: tarefa.codigo,
+            codigoProjeto: tarefa.projeto.codigo,
             appUrl: this.appUrl,
         });
         return { para: usuario.email, ...texto };

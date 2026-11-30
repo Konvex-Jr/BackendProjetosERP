@@ -9,6 +9,8 @@ export interface DadosAviso {
     /** Dia do prazo: meia-noite UTC (data sem hora no sistema todo). */
     prazo: Date;
     codigoTarefa: string;
+    /** Vai no link: a tela Tarefas procura a tarefa no projeto (quem aprova não é responsável dela). */
+    codigoProjeto: string;
     appUrl: string;
 }
 
@@ -47,7 +49,7 @@ function formatarDia(dia: Date): string {
 
 export function emailAviso(tipo: TipoEmail, d: DadosAviso): Omit<EmailSaida, "para"> {
     const assunto = `${ASSUNTOS[tipo]}: ${d.titulo}`;
-    const link = `${d.appUrl.replace(/\/+$/, "")}/#/tarefas?tarefa=${d.codigoTarefa}`;
+    const link = `${d.appUrl.replace(/\/+$/, "")}/#/tarefas?tarefa=${d.codigoTarefa}&projeto=${d.codigoProjeto}`;
     const dia = formatarDia(d.prazo);
     const f = frase(tipo, d.nomeAutor);
     const rodape = "Você pode desligar estes e-mails em Meu perfil.";

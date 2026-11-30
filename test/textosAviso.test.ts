@@ -7,6 +7,7 @@ const base = {
     projeto: "Site",
     prazo: new Date("2026-12-01T00:00:00.000Z"),
     codigoTarefa: "abc-123",
+    codigoProjeto: "prj-9",
     appUrl: "https://erp.konvexjr.com.br",
 };
 
@@ -47,10 +48,17 @@ describe("textos dos e-mails de aviso", () => {
     });
 
     it("link exato, sem barra dupla", () => {
-        const link = "https://erp.konvexjr.com.br/#/tarefas?tarefa=abc-123";
+        const link = "https://erp.konvexjr.com.br/#/tarefas?tarefa=abc-123&projeto=prj-9";
         expect(emailAviso("tarefa_recebida", base).texto).toContain(link);
-        expect(emailAviso("tarefa_recebida", base).html).toContain(`href="${link}"`);
+        // No HTML, o "&" do atributo vem escapado (o navegador lê "&amp;" como "&").
+        expect(emailAviso("tarefa_recebida", base).html).toContain(`href="${link.replace("&", "&amp;")}"`);
         expect(emailAviso("tarefa_recebida", { ...base, appUrl: "https://erp.konvexjr.com.br/" }).texto).toContain(link);
+    });
+
+    it("link de quem aprova leva o projeto (a tarefa é de outra pessoa)", () => {
+        const e = emailAviso("tarefa_para_aprovar", base);
+        expect(e.texto).toContain("/#/tarefas?tarefa=abc-123&projeto=prj-9");
+        expect(e.html).toContain('href="https://erp.konvexjr.com.br/#/tarefas?tarefa=abc-123&amp;projeto=prj-9"');
     });
 
     it("rodapé e botão", () => {

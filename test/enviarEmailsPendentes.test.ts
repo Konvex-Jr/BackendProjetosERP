@@ -5,6 +5,9 @@ import { criarContexto, criarProjeto, criarTarefa, dataFim } from "./fixtures";
 import { comPapel } from "./papel";
 
 const AGORA = new Date("2026-10-20T12:00:00.000Z");
+/** Véspera e dia seguinte do `dataFim` das fixtures (30/10). */
+const VESPERA = new Date("2026-10-29T12:00:00.000Z");
+const DIA_SEGUINTE = new Date("2026-10-31T12:00:00.000Z");
 
 async function cenario() {
     const ctx = await criarContexto();
@@ -57,13 +60,48 @@ describe("EnviarEmailsPendentes", () => {
     it("e-mail de prazo: envia com o prazo igual e descarta com o prazo mudado ou concluída", async () => {
         const { envio, enfileirar, enviados, tarefa, factory } = await cenario();
         await enfileirar("tarefa_vence_amanha", undefined, dataFim);
-        expect(await envio.processar(AGORA)).toMatchObject({ enviados: 1 });
+        expect(await envio.processar(VESPERA)).toMatchObject({ enviados: 1 });
         await enfileirar("tarefa_atrasou", undefined, new Date("2026-10-29T00:00:00.000Z"));
-        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        expect(await envio.processar(VESPERA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
         await factory.criarTarefaRepository().editar(tarefa.comStatus(StatusTarefa.ANALISE, null, null));
         await enfileirar("tarefa_atrasou", undefined, dataFim);
-        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        expect(await envio.processar(DIA_SEGUINTE)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
         expect(enviados).toHaveLength(1);
+    });
+
+    it("e-mail de prazo de outro dia (fila parada) é descartado", async () => {
+        const { envio, enfileirar, enviados } = await cenario();
+        await enfileirar("tarefa_vence_amanha", undefined, dataFim);
+        // Dois dias antes do prazo: "vence amanhã" não é verdade.
+        expect(await envio.processar(new Date("2026-10-28T12:00:00.000Z"))).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        await enfileirar("tarefa_atrasou", undefined, dataFim);
+        // Dois dias depois do prazo: "venceu ontem" não é verdade.
+        expect(await envio.processar(new Date("2026-11-01T12:00:00.000Z"))).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        expect(enviados).toHaveLength(0);
+    });
+
+    it("e-mail de prazo conta o dia em São Paulo", async () => {
+        const { envio, enfileirar, enviados } = await cenario();
+        await enfileirar("tarefa_atrasou", undefined, dataFim);
+        // 31/10 às 23h em São Paulo (02h UTC de 01/11): ainda é o dia seguinte ao prazo.
+        expect(await envio.processar(new Date("2026-11-01T02:00:00.000Z"))).toMatchObject({ enviados: 1 });
+        expect(enviados).toHaveLength(1);
+    });
+
+    it("link com o projeto e nome de exibição do autor", async () => {
+        const { envio, enfileirar, enviados, tarefa, projeto, gerente, factory } = await cenario();
+        const repo = factory.criarUsuarioRepository();
+        const original = repo.buscarPorCodigo.bind(repo);
+        jest.spyOn(repo, "buscarPorCodigo").mockImplementation(async (c: string) => {
+            const u = await original(c);
+            return u && c === gerente.codigo
+                ? (Object.assign(Object.create(Object.getPrototypeOf(u)), u, { nomeExibicao: "Gê" }) as Usuario)
+                : u;
+        });
+        await enfileirar("tarefa_para_aprovar");
+        await envio.processar(AGORA);
+        expect(enviados[0].texto).toContain(`/#/tarefas?tarefa=${tarefa.codigo}&projeto=${projeto.codigo}`);
+        expect(enviados[0].texto).toContain("Gê pediu a sua aprovação.");
     });
 
     it("falha 5 vezes: descarta na quinta, sem corpo no log", async () => {
