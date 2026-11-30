@@ -2,17 +2,21 @@ import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactor
 import { ConfigAvisos } from "../../domain/interfaces/ConfigAvisosRepositoryInterface";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
-import { exigirPermissao, Permissao, UsuarioAutenticado } from "../../shared/seguranca/permissoes";
+import { ErroProibido } from "../../shared/erros/ErroProibido";
+import { exigirAutenticado, exigirPermissao, Permissao, temPermissao, UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 
 export const SEM_PERMISSAO_VER_AVISOS = "Você não tem permissão para ver a configuração dos avisos.";
 export const SEM_PERMISSAO_CONFIG_AVISOS = "Você não tem permissão para configurar os avisos.";
 
-/** Lê (gestão) e grava (quem configura a estrutura) o limite de sobrecarga do sininho. */
+/** Lê (gestão ou quem configura a estrutura, que precisa ver o valor na aba) e grava (quem configura a estrutura). */
 export default class SalvarConfigAvisos {
     constructor(private readonly factory: RepositoryFactoryInterface) {}
 
     async obter(quem: UsuarioAutenticado | undefined | null): Promise<ConfigAvisos> {
-        exigirPermissao(quem, Permissao.GESTAO_VISOES, SEM_PERMISSAO_VER_AVISOS);
+        const autenticado = exigirAutenticado(quem);
+        if (!temPermissao(autenticado, Permissao.GESTAO_VISOES) && !temPermissao(autenticado, Permissao.CONFIG_ESTRUTURA)) {
+            throw new ErroProibido(SEM_PERMISSAO_VER_AVISOS);
+        }
         return this.factory.criarConfigAvisosRepository().obter();
     }
 

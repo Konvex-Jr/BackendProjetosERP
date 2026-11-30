@@ -1,3 +1,5 @@
+import SalvarConfigAvisos from "../source/useCases/config/SalvarConfigAvisos";
+import { Permissao, UsuarioAutenticado } from "../source/shared/seguranca/permissoes";
 import { criarContexto } from "./fixtures";
 import { subirServidor } from "./http/servidorTeste";
 import { comPapel } from "./papel";
@@ -42,5 +44,13 @@ describe("Config de avisos (HTTP)", () => {
         expect(r.status).toBe(400);
         expect(r.corpo.codigo ?? r.corpo.code).toBe("LIMITE_SOBRECARGA_INVALIDO");
         expect(JSON.stringify(r.corpo)).toContain("O limite de sobrecarga precisa ser um número inteiro de 1 a 99.");
+    });
+});
+
+describe("Config de avisos: leitura", () => {
+    it("quem só configura a estrutura também lê (precisa ver o valor na aba)", async () => {
+        const ctx = await criarContexto();
+        const quem = { codigo: "usr-x", permissoes: [Permissao.CONFIG_ESTRUTURA] } as unknown as UsuarioAutenticado;
+        expect(await new SalvarConfigAvisos(ctx.factory).obter(quem)).toEqual({ limiteSobrecarga: 8 });
     });
 });
