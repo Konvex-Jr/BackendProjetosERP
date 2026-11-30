@@ -1,0 +1,95 @@
+import Usuario from "../source/domain/entity/Usuario";
+import StatusTarefa from "../source/domain/enum/StatusTarefa";
+import EnviarEmailsPendentes from "../source/useCases/avisos/EnviarEmailsPendentes";
+import { criarContexto, criarProjeto, criarTarefa, dataFim } from "./fixtures";
+import { comPapel } from "./papel";
+
+const AGORA = new Date("2026-10-20T12:00:00.000Z");
+
+async function cenario() {
+    const ctx = await criarContexto();
+    const projeto = await criarProjeto(ctx.factory, ctx.membro);
+    const tarefa = await criarTarefa(ctx.factory, ctx.membro, projeto, "t-env");
+    const fila = ctx.factory.criarEmailPendenteRepository();
+    const enfileirar = (tipo: any = "tarefa_recebida", codigoUsuario = ctx.membro.codigo, diaPrazo: Date | null = null) =>
+        fila.enfileirar([{ codigoUsuario, tipo, codigoTarefa: tarefa.codigo, codigoAutor: ctx.gerente.codigo, diaPrazo }]);
+    const envio = new EnviarEmailsPendentes(ctx.factory, "https://erp.exemplo.com");
+    return { ...ctx, projeto, tarefa, fila, enfileirar, envio, enviados: ctx.factory.envioEmail.enviados };
+}
+
+describe("EnviarEmailsPendentes", () => {
+    it("envia, marca e não reenvia", async () => {
+        const { envio, enfileirar, enviados, membro } = await cenario();
+        await enfileirar();
+        expect(await envio.processar(AGORA)).toEqual({ enviados: 1, descartados: 0, falhas: 0 });
+        expect(enviados).toHaveLength(1);
+        expect(enviados[0].para).toBe(membro.email);
+        expect(enviados[0].assunto).toContain("Tarefa de Teste");
+        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 0, falhas: 0 });
+        expect(enviados).toHaveLength(1);
+    });
+
+    it("descarta quando a pessoa desligou os e-mails", async () => {
+        const { envio, enfileirar, enviados, membro, factory } = await cenario();
+        await factory.criarUsuarioRepository().definirAvisosEmail(membro.codigo, false);
+        await enfileirar();
+        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        expect(enviados).toHaveLength(0);
+    });
+
+    it("descarta quando a pessoa não vê o projeto por inteiro", async () => {
+        const { envio, enfileirar, enviados, senioridade, factory } = await cenario();
+        const fora = comPapel(new Usuario("Fora", "fora@konvex.com.br", true, "h", senioridade, "usr-fora"), "membro");
+        await factory.criarUsuarioRepository().criar(fora);
+        await enfileirar("tarefa_recebida", fora.codigo);
+        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        expect(enviados).toHaveLength(0);
+    });
+
+    it("descarta tarefa na lixeira", async () => {
+        const { envio, enfileirar, enviados, tarefa, membro, factory } = await cenario();
+        await factory.criarTarefaRepository().moverParaLixeira(tarefa.codigo, membro.codigo, AGORA);
+        await enfileirar();
+        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        expect(enviados).toHaveLength(0);
+    });
+
+    it("e-mail de prazo: envia com o prazo igual e descarta com o prazo mudado ou concluída", async () => {
+        const { envio, enfileirar, enviados, tarefa, factory } = await cenario();
+        await enfileirar("tarefa_vence_amanha", undefined, dataFim);
+        expect(await envio.processar(AGORA)).toMatchObject({ enviados: 1 });
+        await enfileirar("tarefa_atrasou", undefined, new Date("2026-10-29T00:00:00.000Z"));
+        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        await factory.criarTarefaRepository().editar(tarefa.comStatus(StatusTarefa.ANALISE, null, null));
+        await enfileirar("tarefa_atrasou", undefined, dataFim);
+        expect(await envio.processar(AGORA)).toEqual({ enviados: 0, descartados: 1, falhas: 0 });
+        expect(enviados).toHaveLength(1);
+    });
+
+    it("falha 5 vezes: descarta na quinta, sem corpo no log", async () => {
+        const { envio, enfileirar, enviados, factory } = await cenario();
+        factory.envioEmail.falhar = true;
+        const log = jest.spyOn(console, "error").mockImplementation(() => undefined);
+        await enfileirar();
+        let falhas = 0;
+        let descartados = 0;
+        for (let i = 0; i < 6; i++) {
+            const r = await envio.processar(AGORA);
+            falhas += r.falhas;
+            descartados += r.descartados;
+        }
+        expect({ falhas, descartados }).toEqual({ falhas: 5, descartados: 1 });
+        expect(log).toHaveBeenCalledTimes(1);
+        expect(String(log.mock.calls[0][0])).not.toContain("@");
+        log.mockRestore();
+        expect(enviados).toHaveLength(0);
+    });
+
+    it("limpar apaga o que tem mais de 30 dias", async () => {
+        const { envio, enfileirar } = await cenario();
+        await enfileirar();
+        await envio.processar(AGORA);
+        expect(await envio.limpar(new Date("2026-10-25T00:00:00.000Z"))).toBe(0);
+        expect(await envio.limpar(new Date("2026-12-01T00:00:00.000Z"))).toBe(1);
+    });
+});
