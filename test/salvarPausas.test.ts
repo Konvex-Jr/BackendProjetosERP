@@ -40,6 +40,20 @@ describe("SalvarPausas", () => {
         await expect(uc.execute({ quem: diretor, pausas })).rejects.toMatchObject({ codigoHttp: 400, codigo: "PAUSA_INVALIDA" });
     });
 
+    it("codigo que não é UUID: 400 PAUSA_INVALIDA", async () => {
+        const pausas = [{ codigo: "abc", nome: "A", tipo: "pausa", inicio: "2026-12-01", fim: "2026-12-01" }];
+        await expect(uc.execute({ quem: diretor, pausas })).rejects.toMatchObject({ codigoHttp: 400, codigo: "PAUSA_INVALIDA" });
+    });
+
+    it("codigo repetido na lista: 400 PAUSA_INVALIDA", async () => {
+        const codigo = "6f1c2c9e-5a53-4d0e-9d57-3f5d1f2b7a10";
+        const pausas = [
+            { codigo, nome: "A", tipo: "pausa", inicio: "2026-12-01", fim: "2026-12-01" },
+            { codigo, nome: "B", tipo: "feriado", inicio: "2026-12-02", fim: "2026-12-02" },
+        ];
+        await expect(uc.execute({ quem: diretor, pausas })).rejects.toMatchObject({ codigoHttp: 400, codigo: "PAUSA_INVALIDA" });
+    });
+
     it("membro: 403", async () => {
         await expect(uc.execute({ quem: ctx.membro, pausas: [] })).rejects.toMatchObject({ codigoHttp: 403 });
     });

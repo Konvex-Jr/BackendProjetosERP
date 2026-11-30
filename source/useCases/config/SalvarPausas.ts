@@ -1,3 +1,4 @@
+import { validate as uuidValido } from "uuid";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import PausaKonvex from "../../domain/entity/PausaKonvex";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
@@ -20,9 +21,16 @@ export default class SalvarPausas {
         if (!Array.isArray(input.pausas)) throw new ErroValidacao(MENSAGENS_DE_ERRO.PAUSA.LISTA_INVALIDA, "PAUSA_INVALIDA");
         const pausas = input.pausas.map((p: any) => {
             if (p === null || typeof p !== "object") throw new ErroValidacao(MENSAGENS_DE_ERRO.PAUSA.LISTA_INVALIDA, "PAUSA_INVALIDA");
-            const codigo = typeof p.codigo === "string" && p.codigo ? p.codigo : undefined;
+            const informado = p.codigo !== undefined && p.codigo !== null && p.codigo !== "";
+            if (informado && (typeof p.codigo !== "string" || !uuidValido(p.codigo))) {
+                throw new ErroValidacao(MENSAGENS_DE_ERRO.PAUSA.CODIGO_INVALIDO, "PAUSA_INVALIDA");
+            }
+            const codigo = informado ? p.codigo : undefined;
             return new PausaKonvex(p.nome, p.tipo, lerDataObrigatoria(p.inicio, "inicio"), lerDataObrigatoria(p.fim, "fim"), codigo);
         });
+        if (new Set(pausas.map((p) => p.codigo)).size !== pausas.length) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.PAUSA.CODIGO_REPETIDO, "PAUSA_INVALIDA");
+        }
         const repo = this.factory.criarPausaRepository();
         await repo.substituir(pausas);
         return repo.listar();

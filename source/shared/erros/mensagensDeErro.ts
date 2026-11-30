@@ -194,6 +194,8 @@ export const MENSAGENS_DE_ERRO = {
         NOME_INVALIDO: "O nome (nome) da pausa ou feriado deve ter de 1 a 80 caracteres.",
         TIPO_INVALIDO: "O tipo (tipo) deve ser feriado ou pausa.",
         FIM_ANTES_DO_INICIO: (nome: string) => `O fim (fim) de "${nome}" não pode ser antes do início (inicio).`,
+        CODIGO_INVALIDO: "O código (codigo) da pausa deve ser um UUID válido.",
+        CODIGO_REPETIDO: "Há pausas com o mesmo código (codigo) na lista.",
         LISTA_INVALIDA: "A lista de pausas (pausas) deve ser uma lista de objetos com nome, tipo, inicio e fim.",
     },
 
