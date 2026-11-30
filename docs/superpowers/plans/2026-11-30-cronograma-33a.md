@@ -171,6 +171,18 @@ Mesmo implementador da Task 1 (muda o tipo de `Tarefa`; o build só fecha com tu
 - Conteúdo (spec 5.5): Visão geral = cabeçalho (projeto, nomes dos clientes sem contato, período, pessoas), cartões, linha do tempo por fase, pausas, marcos, datas importantes, "Como ler"; Detalhado = grade inteira sem nomes de pessoas e com o grupo "Sem fase"; rodapé "Gerado em dd/mm/aaaa".
 - [ ] **Step 1:** Implementar. **Step 2:** Conferir com `page.pdf({ printBackground: true, landscape: true })` do Playwright (cores aparecem, semanas cabem na largura, Detalhado quebra página sem cortar linha). **Step 3:** Commit `feat(projetos): PDF do cronograma`.
 
+### Task 11: Datas sempre em dd/mm/aaaa e editar a entrada na equipe (pedido do usuário, 30/11)
+
+O Chrome desenha `<input type="date">`/`"time"` no idioma do navegador (mm/dd/aaaa em inglês), ignorando `lang="pt-BR"`. Varredura de 30/11 (front): `type="date"` em `TaskModal.jsx:660,707,713`, `Cronograma.jsx:162,170`, `SeletorPeriodo.jsx:45,52`; `t: 'date'` (via `FormModal`) em `Agenda.jsx:31`, `Projetos.jsx:53-54`, `Pessoas.jsx:97,102,176`, `Capacitacoes.jsx:40`, `PausasKonvex.jsx:39-40`, `Perfil.jsx:263`, `AreasPessoa.jsx:50-51,77,112`, `EquipeProjeto.jsx:56,78`; `t: 'time'` em `Agenda.jsx:32`, `Capacitacoes.jsx:41`. Textos já saem em dd/mm/aaaa.
+
+**Files:**
+- Create: `src/components/CampoData.jsx` (texto com máscara `dd/mm/aaaa`, botão de calendário próprio em português, semana começando no domingo, meses em português; aceita `min`/`max`; valor de entrada e saída em `AAAA-MM-DD`, igual ao input nativo, para não mudar quem usa), `src/lib/dataBr.js` (`isoParaBr`, `brParaIso` → `null` se inválida, `mascararData`), `test/dataBr.test.js`
+- Modify: `FormModal.jsx` (`t: 'date'` usa `CampoData`; `t: 'time'` vira campo `HH:MM` 24 h com máscara), e todos os `type="date"` acima.
+- Back: `PATCH /projetos/:codigo/membros/:codigoUsuario` com `{ dataEntrada, dataSaida? }` (mesma permissão de adicionar membro; `Participacao` já valida saída ≥ entrada; entrada no futuro = 400; datas pela `lerData`), caso de uso em `useCases/projetos/Equipe.ts`, testes de unidade e HTTP; swagger.
+- Front: "Editar datas" no ⋯ da pessoa em `EquipeProjeto.jsx` (atual e antiga), serviço `projetos.editarMembro`, `apiRouteCoverage`.
+
+- [ ] Step 1: testes de `dataBr` (31/02/2026 inválida; 29/02/2028 válida; máscara) e do PATCH (403 sem permissão, 400 saída antes da entrada, 200 grava). Step 2: falham. Step 3: implementar. Step 4: `npm test`, lint, format nos dois repos; conferir no navegador (Chrome em inglês: `--lang=en-US` no Playwright) que todo campo mostra dd/mm/aaaa, claro/escuro, 375 px. Step 5: commits `feat(ui): campo de data em dd/mm/aaaa` e `feat(projetos): editar datas de quem está na equipe`.
+
 ### Task 10: e2e e levantamento
 
 **Files:**
