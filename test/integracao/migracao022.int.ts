@@ -103,6 +103,8 @@ descrever("migração 022 sobre a 021", () => {
     });
 
     test("o repositório grava e lê e-mail pessoal, motivo e fim do trainee", async () => {
+        // O repositório é o atual: precisa do schema de hoje (a 034 acrescentou avisos_email).
+        await aplicarMigracoes(pool, path.resolve(__dirname, "../../migrations"), silencio);
         const repo = new UsuarioRepositoryDatabase(new PgConexao(pool));
         const ina = await repo.buscarPorEmail("ina@x.com");
         const editado = ina!.copiar({
