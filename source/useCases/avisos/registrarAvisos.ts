@@ -33,19 +33,19 @@ type TipoAvisoDeTarefa = "tarefa_recebida" | "tarefa_para_aprovar" | "tarefa_apr
 
 /**
  * Grava os avisos de tarefa e enfileira um e-mail por destinatário, na mesma conexão (o rollback desfaz os dois).
- * O repositório de avisos não devolve quais linhas gravou (o índice único de `tarefa_recebida` não lido ignora
- * repetidas), então o e-mail vai para todo destinatário que o código decidiu avisar. O filtro de pessoa fica no envio.
+ * Só os avisos efetivamente gravados geram e-mail (o índice único de `tarefa_recebida` não lido ignora repetidos).
+ * O filtro de pessoa fica no envio.
  */
 async function gravarAvisosEEmails(
     factory: RepositoryFactoryInterface,
     avisos: { codigoUsuario: string; tipo: TipoAvisoDeTarefa; codigoTarefa: string; codigoCapacitacao: null; codigoAutor: string | null }[],
 ): Promise<void> {
-    await factory.criarAvisoRepository().criarVarios(avisos);
+    const gravados = await factory.criarAvisoRepository().criarVarios(avisos);
     await factory.criarEmailPendenteRepository().enfileirar(
-        avisos.map((a) => ({
+        gravados.map((a) => ({
             codigoUsuario: a.codigoUsuario,
-            tipo: a.tipo,
-            codigoTarefa: a.codigoTarefa,
+            tipo: a.tipo as TipoAvisoDeTarefa,
+            codigoTarefa: a.codigoTarefa as string,
             codigoAutor: a.codigoAutor,
             diaPrazo: null,
         })),

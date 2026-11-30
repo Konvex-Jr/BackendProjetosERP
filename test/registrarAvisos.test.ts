@@ -124,7 +124,9 @@ describe("e-mails na fila", () => {
     test("receber tarefa enfileira para o novo responsável e não para o autor", async () => {
         const { factory, membro, gerente, criar } = await cenario();
         const t = await criar([membro, gerente]);
-        expect(await fila(factory)).toMatchObject([
+        const itens = await fila(factory);
+        expect(itens).toHaveLength(1);
+        expect(itens).toMatchObject([
             { codigoUsuario: gerente.codigo, tipo: "tarefa_recebida", codigoTarefa: t.codigo, codigoAutor: membro.codigo, diaPrazo: null },
         ]);
     });
@@ -138,6 +140,31 @@ describe("e-mails na fila", () => {
         const tipos = (await fila(factory)).map((e: any) => `${e.tipo}:${e.codigoUsuario}`);
         expect(tipos).toEqual(expect.arrayContaining([`tarefa_aprovada:${gerente.codigo}`, `tarefa_devolvida:${gerente.codigo}`]));
         expect(tipos.some((x: string) => x.endsWith(`:${membro.codigo}`))).toBe(false);
+    });
+
+    test("pedido enfileira tarefa_para_aprovar para o líder e não para o autor", async () => {
+        const { factory, membro, gerente, c, criar } = await cenario();
+        const t = await criar([membro]);
+        const projeto = new Projeto("P", "D", dataInicio, dataFim, undefined, [membro, gerente, c], "proj-lid", { lider: c });
+        await avisarAprovacao(factory, "pedido", t, projeto, membro.codigo);
+        const itens = await fila(factory);
+        expect(itens).toHaveLength(1);
+        expect(itens[0]).toMatchObject({
+            codigoUsuario: c.codigo,
+            tipo: "tarefa_para_aprovar",
+            codigoTarefa: t.codigo,
+            codigoAutor: membro.codigo,
+        });
+    });
+
+    test("reatribuir com aviso não lido grava 1 aviso e 1 e-mail", async () => {
+        const { factory, gerente, c, criar, editar, avisos } = await cenario();
+        const t = await criar([gerente, c]);
+        const sem = await editar(t, [gerente]);
+        await editar(sem, [gerente, c]);
+        expect(await avisos(c)).toHaveLength(1);
+        const deC = (await fila(factory)).filter((e: any) => e.codigoUsuario === c.codigo);
+        expect(deC).toHaveLength(1);
     });
 
     test("capacitação nova não enfileira e-mail", async () => {

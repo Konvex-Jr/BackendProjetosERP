@@ -12,8 +12,8 @@ const tarefa = (usuario: string, t: string): NovoAviso => ({
 describe("AvisoRepositoryMemory", () => {
     test("duplicata não lida de tarefa_recebida grava um só", async () => {
         const repo = new AvisoRepositoryMemory();
-        await repo.criarVarios([tarefa("a", "t1"), tarefa("a", "t1")]);
-        await repo.criarVarios([tarefa("a", "t1")]);
+        expect(await repo.criarVarios([tarefa("a", "t1"), tarefa("a", "t1")])).toHaveLength(1);
+        expect(await repo.criarVarios([tarefa("a", "t1")])).toHaveLength(0);
         expect(await repo.listarDoUsuario("a")).toHaveLength(1);
     });
 

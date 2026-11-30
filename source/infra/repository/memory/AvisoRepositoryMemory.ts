@@ -4,7 +4,8 @@ import AvisoRepositoryInterface, { NovoAviso, RegistroAviso } from "../../../dom
 export default class AvisoRepositoryMemory implements AvisoRepositoryInterface {
     private registros: RegistroAviso[] = [];
 
-    async criarVarios(avisos: NovoAviso[]): Promise<void> {
+    async criarVarios(avisos: NovoAviso[]): Promise<NovoAviso[]> {
+        const gravados: NovoAviso[] = [];
         for (const a of avisos) {
             const repetido =
                 a.tipo === "tarefa_recebida" &&
@@ -17,7 +18,9 @@ export default class AvisoRepositoryMemory implements AvisoRepositoryInterface {
                 );
             if (repetido) continue;
             this.registros.push({ ...a, codigo: randomUUID(), criadoEm: new Date(), lidoEm: null });
+            gravados.push(a);
         }
+        return gravados;
     }
 
     async listarDoUsuario(codigoUsuario: string): Promise<RegistroAviso[]> {
