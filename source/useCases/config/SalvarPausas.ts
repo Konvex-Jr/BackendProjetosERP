@@ -25,7 +25,7 @@ export default class SalvarPausas {
             if (informado && (typeof p.codigo !== "string" || !uuidValido(p.codigo))) {
                 throw new ErroValidacao(MENSAGENS_DE_ERRO.PAUSA.CODIGO_INVALIDO, "PAUSA_INVALIDA");
             }
-            const codigo = informado ? p.codigo : undefined;
+            const codigo = informado ? p.codigo.toLowerCase() : undefined;
             return new PausaKonvex(p.nome, p.tipo, lerDataObrigatoria(p.inicio, "inicio"), lerDataObrigatoria(p.fim, "fim"), codigo);
         });
         if (new Set(pausas.map((p) => p.codigo)).size !== pausas.length) {
