@@ -862,6 +862,18 @@ const rotasFase1: Record<string, Record<string, object>> = {
             comCodigo(json),
         ),
     },
+    "/projetos/{codigo}/fases": {
+        get: operation(
+            ["Projetos"],
+            "Fases do cronograma na ordem ([{ codigo, nome, entrega, cor, ordem }]); só quem tem o projeto completo (cartão: 403 PROJETO_SEM_ACESSO).",
+            comCodigo(),
+        ),
+        put: operation(
+            ["Projetos"],
+            "Gravar as fases ({ fases: [{ codigo?, nome, entrega?, cor }] na ordem; só o líder e a gestão; nome 1 a 80, entrega até 300; 400 FASES_INVALIDAS, 400 FASE_NOME_REPETIDO, 400 PROJETO_GERAL_FIXO, 409 CRONOGRAMA_MUDOU). Tarefas das fases excluídas ficam sem fase. Devolve as fases gravadas.",
+            comCodigo(json),
+        ),
+    },
     "/projetos/{codigo}/lider": {
         put: operation(["Projetos"], "Definir o líder ({ codigoUsuario } da equipe atual, ou null)", comCodigo(json)),
     },

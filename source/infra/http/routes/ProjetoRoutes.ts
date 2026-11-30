@@ -23,6 +23,7 @@ import { normalizarBusca } from "../../../shared/texto";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { ErroProibido } from "../../../shared/erros/ErroProibido";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
+import GerirFasesProjeto from "../../../useCases/projetos/GerirFasesProjeto";
 import GerirColunasProjeto from "../../../useCases/projetos/GerirColunasProjeto";
 import { papelNoProjeto } from "../../../shared/seguranca/regrasTarefa";
 
@@ -233,6 +234,20 @@ export default class ProjetoRoutes implements ModelRoutes {
                 destinos: body.destinos,
                 quem: await f.criarUsuarioRepository().buscarPorCodigo(usuario.codigo),
             });
+        });
+
+        // Fases do cronograma (sessão 33a): ler = acesso completo; gravar = líder e gestão, como as colunas.
+        this.http.route("get", "/projetos/:codigo/fases", true, async (params: any, body: any) => {
+            const usuario = exigirAutenticado(body?.user);
+            await this.carregarParaEscrita(usuario, params.codigo);
+            return f.criarFaseProjetoRepository().listarDoProjeto(params.codigo);
+        });
+        this.http.route("put", "/projetos/:codigo/fases", true, async (params: any, body: any) => {
+            const usuario = exigirAutenticado(body?.user);
+            const projeto = await this.carregarParaEscrita(usuario, params.codigo);
+            const papel = papelNoProjeto(usuario, projeto);
+            if (papel !== "gestao" && papel !== "lider") throw new ErroProibido(MENSAGENS_DE_ERRO.FASE.SEM_PERMISSAO);
+            return new GerirFasesProjeto(f).execute({ codigoProjeto: params.codigo, fases: body?.fases });
         });
 
         // Equipe (PR-06)

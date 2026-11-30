@@ -221,6 +221,9 @@ export const MENSAGENS_DE_ERRO = {
             `A cor da fase "${nome}" é inválida. Use cinza, azul, verde, amarelo, laranja, vermelho, roxo ou rosa.`,
         GERAL_SEM_FASES: "O projeto geral da área não tem cronograma nem fases.",
         CRONOGRAMA_MUDOU: "O cronograma mudou desde que você abriu. Recarregue e tente de novo.",
+        FASES_INVALIDAS: "Envie as fases como lista de objetos { codigo?, nome, entrega?, cor }.",
+        NOME_REPETIDO: (nome: string) => `Já existe uma fase chamada "${nome}" neste projeto. Os nomes não podem se repetir.`,
+        SEM_PERMISSAO: "Só o líder do projeto e a gestão editam as fases.",
     },
 
     COLUNA: {

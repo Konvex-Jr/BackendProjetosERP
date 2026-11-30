@@ -59,7 +59,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         this.projetoRepository = new ProjetoRepositoryMemory(this.periodoAreaRepository, this.areaRepository, this.usuarioRepository);
         this.tarefaRepository = new TarefaRepositoryMemory((codigo) => this.tarefaEventoRepository.desligarTarefa(codigo));
         this.colunaProjetoRepository = new ColunaProjetoRepositoryMemory(this.projetoRepository, this.tarefaRepository);
-        this.faseProjetoRepository = new FaseProjetoRepositoryMemory(this.tarefaRepository);
+        this.faseProjetoRepository = new FaseProjetoRepositoryMemory(this.tarefaRepository, this.projetoRepository);
         this.capacitacaoRepository = new CapacitacaoRepositoryMemory();
         this.capacitacaoFeedbackRepository = new CapacitacaoFeedbackRepositoryMemory();
     }
