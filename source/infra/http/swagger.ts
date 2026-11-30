@@ -349,14 +349,21 @@ const swaggerSpecification = {
             ),
         },
         "/tarefas/{codigo}/status": {
-            patch: operation(["Tarefas"], "Alterar status da tarefa.", {
-                parameters: [{ $ref: "#/components/parameters/codigo" }],
-                requestBody: jsonBody({
-                    type: "object",
-                    required: ["status"],
-                    properties: { status: { type: "string", enum: ["pendente", "andamento", "concluida"] } },
-                }),
-            }),
+            patch: operation(
+                ["Tarefas"],
+                "Alterar status da tarefa. statusEsperado (opcional, sessão 32c): se a tarefa não estiver nele, 409 TAREFA_MUDOU (o painel do sininho manda analise ao aprovar)",
+                {
+                    parameters: [{ $ref: "#/components/parameters/codigo" }],
+                    requestBody: jsonBody({
+                        type: "object",
+                        required: ["status"],
+                        properties: {
+                            status: { type: "string", enum: ["pendente", "andamento", "analise", "concluida"] },
+                            statusEsperado: { type: "string", enum: ["pendente", "andamento", "analise", "concluida"] },
+                        },
+                    }),
+                },
+            ),
         },
         "/tarefas/{codigo}/coluna": {
             patch: operation(
@@ -700,7 +707,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/auth/perfil": {
         put: operation(
             ["Autenticação"],
-            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio)",
+            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
             json,
         ),
     },
