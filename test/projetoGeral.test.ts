@@ -3,7 +3,7 @@ import Cargo from "../source/domain/entity/Cargo";
 import PeriodoArea from "../source/domain/entity/PeriodoArea";
 import SenioridadeUsuario from "../source/domain/entity/SenioridadeUsuario";
 import Usuario from "../source/domain/entity/Usuario";
-import { comEquipeDaArea, nomeDoGeral, novoGeral } from "../source/domain/entity/ProjetoGeral";
+import { areasDaEquipeDoGeral, comEquipeDaArea, nomeDoGeral, novoGeral } from "../source/domain/entity/ProjetoGeral";
 import StatusProjeto from "../source/domain/enum/StatusProjeto";
 import TipoProjeto from "../source/domain/enum/TipoProjeto";
 import { comPapel } from "./papel";
@@ -62,5 +62,25 @@ describe("projeto geral da área", () => {
         expect(p.membros.map((m) => m.codigo)).toEqual(["ana"]);
         expect(p.participacoes).toHaveLength(1);
         expect(p.participacoes[0].ativa).toBe(true);
+    });
+
+    test("geral da área obrigatória junta as subáreas; uma linha por pessoa, cargo da própria área primeiro", () => {
+        const projetos = new Area("Projetos", null, true, "projetos", true, true);
+        const inov = new Area("Inovação", "projetos", true, "inov");
+        const areas = [projetos, inov, marketing];
+        expect([...areasDaEquipeDoGeral("projetos", areas)].sort()).toEqual(["inov", "projetos"]);
+        expect([...areasDaEquipeDoGeral("inov", areas)]).toEqual(["inov"]);
+
+        const g = novoGeral(projetos, dia("2026-11-19"));
+        const periodos = [
+            new PeriodoArea("ana", inov, null, dia("2026-01-01"), null, null),
+            new PeriodoArea("bia", inov, null, dia("2026-01-01"), null, null),
+            new PeriodoArea("bia", projetos, cargo, dia("2026-01-01"), null, null),
+            new PeriodoArea("cris", marketing, null, dia("2026-01-01"), null, null),
+        ];
+        const p = comEquipeDaArea(g, periodos, usuarios, [], areasDaEquipeDoGeral("projetos", areas));
+        expect(p.membros.map((m) => m.codigo).sort()).toEqual(["ana", "bia"]);
+        expect(p.participacoes).toHaveLength(2);
+        expect(p.participacoes.find((x) => x.usuario.codigo === "bia")?.funcao).toBe("Assessor");
     });
 });

@@ -1,6 +1,6 @@
 import Projeto from "../../../domain/entity/Projeto";
 import Usuario from "../../../domain/entity/Usuario";
-import { comEquipeDaArea } from "../../../domain/entity/ProjetoGeral";
+import { areasDaEquipeDoGeral, comEquipeDaArea } from "../../../domain/entity/ProjetoGeral";
 import ProjetoRepositoryInterface, { FiltroProjetos } from "../../../domain/interfaces/ProjetoRepositoryInterface";
 import PeriodoAreaRepositoryInterface from "../../../domain/interfaces/PeriodoAreaRepositoryInterface";
 import AreaRepositoryInterface from "../../../domain/interfaces/AreaRepositoryInterface";
@@ -99,9 +99,10 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
         const gerais = projetos.filter((p) => p.geralDaArea && p.area);
         if (gerais.length === 0) return projetos;
 
-        const periodosDosGerais = await this.periodos.listarDasAreas(gerais.map((p) => p.area!.codigo));
-        const periodosQueLideram = await this.periodos.listarAbertosQueLideram();
         const areas = await this.areas.listar();
+        const daEquipe = gerais.flatMap((p) => [...areasDaEquipeDoGeral(p.area!.codigo, areas)]);
+        const periodosDosGerais = await this.periodos.listarDasAreas([...new Set(daEquipe)]);
+        const periodosQueLideram = await this.periodos.listarAbertosQueLideram();
         const usuarios = new Map<string, Usuario>();
         for (const codigo of new Set(periodosDosGerais.map((p) => p.codigoUsuario))) {
             const usuario = await this.usuarios.buscarPorCodigo(codigo);
@@ -110,7 +111,13 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
 
         return projetos.map((p) =>
             p.geralDaArea && p.area
-                ? comEquipeDaArea(p, periodosDosGerais, usuarios, lideresDaArea(p.area.codigo, areas, periodosQueLideram))
+                ? comEquipeDaArea(
+                      p,
+                      periodosDosGerais,
+                      usuarios,
+                      lideresDaArea(p.area.codigo, areas, periodosQueLideram),
+                      areasDaEquipeDoGeral(p.area.codigo, areas),
+                  )
                 : p,
         );
     }
