@@ -782,6 +782,14 @@ const rotasFase1: Record<string, Record<string, object>> = {
             json,
         ),
     },
+    "/config/avisos": {
+        get: operation(["Configurações"], "Limite de sobrecarga do sininho ({ limiteSobrecarga }; quem tem gestao.visoes)"),
+        put: operation(
+            ["Configurações"],
+            "Gravar o limite de sobrecarga ({ limiteSobrecarga } inteiro de 1 a 99; config.estrutura; 400 LIMITE_SOBRECARGA_INVALIDO)",
+            json,
+        ),
+    },
     "/senioridades/{codigo}": {
         put: operation(["Configurações"], "Editar nome e ordem da senioridade (diretores)", comCodigo(json)),
         delete: operation(["Configurações"], "Excluir senioridade que ninguém usa (409 SENIORIDADE_EM_USO)", comCodigo()),

@@ -179,6 +179,7 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     AVISOS: {
+        LIMITE_SOBRECARGA_INVALIDO: "O limite de sobrecarga precisa ser um número inteiro de 1 a 99.",
         CODIGOS_INVALIDOS: "Os códigos (codigos) devem ser uma lista de textos.",
     },
 
