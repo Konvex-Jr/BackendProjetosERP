@@ -2,7 +2,10 @@ import { registrarMudanca } from "./HistoricoTarefa";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Tarefa from "../../domain/entity/Tarefa";
 import Usuario from "../../domain/entity/Usuario";
+import StatusTarefa from "../../domain/enum/StatusTarefa";
+import { ErroConflito } from "../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
+import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { hoje as hojeNoFuso } from "../../shared/datas";
 import { RegrasTarefa } from "../../shared/seguranca/regrasTarefa";
 import { avisarAprovacao } from "../avisos/registrarAvisos";
@@ -22,10 +25,17 @@ export default class MoverTarefa {
         codigo: string,
         codigoColuna: string,
         regras: RegrasTarefa,
-        opcoes: { antesDe?: string | null; hoje?: Date; quem?: Usuario | null } = {},
+        opcoes: { antesDe?: string | null; hoje?: Date; quem?: Usuario | null; statusEsperado?: StatusTarefa } = {},
     ): Promise<Tarefa> {
         return this.factory.emTransacao(async (tx) => {
             const tarefas = tx.criarTarefaRepository();
+            // Sessão 32c: quem age por um retrato antigo (painel do sininho) só muda se a tarefa ainda está como viu.
+            // A trava vem antes da leitura: a leitura já pega o que outra transação gravou.
+            if (opcoes.statusEsperado !== undefined) {
+                const atual = await tarefas.travarStatus(codigo);
+                if (atual === null) throw new ErroNaoEncontrado("Tarefa não encontrada.");
+                if (atual !== opcoes.statusEsperado) throw new ErroConflito(MENSAGENS_DE_ERRO.TAREFA.TAREFA_MUDOU, "TAREFA_MUDOU");
+            }
             const t = await tarefas.buscarPorCodigo(codigo);
             if (!t) throw new ErroNaoEncontrado("Tarefa não encontrada.");
             const projeto = await tx.criarProjetoRepository().buscarPorCodigo(t.projeto.codigo);

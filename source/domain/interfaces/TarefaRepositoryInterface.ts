@@ -1,4 +1,5 @@
 import Tarefa from "../entity/Tarefa";
+import StatusTarefa from "../enum/StatusTarefa";
 
 export interface ContagemTarefas {
     total: number;
@@ -50,6 +51,11 @@ export default interface TarefaRepositoryInterface {
      * Falso se foi restaurada nesse meio-tempo: a rotina não apaga tarefa viva.
      */
     travarNaLixeiraAntesDe(codigo: string, limite: Date): Promise<boolean>;
+    /**
+     * Sessão 32c: trava a tarefa viva até o fim da transação (FOR UPDATE) e devolve o status atual; null se não existe
+     * ou está na lixeira. Para conferir o `statusEsperado` (aprovar pelo sininho) sem corrida com outra mudança.
+     */
+    travarStatus(codigo: string): Promise<StatusTarefa | null>;
     /**
      * Sessão 32a: põe a tarefa antes de `antesDe` (ou no fim, se nulo) dentro da coluna em que ela está e renumera
      * a coluna. `antesDe` que não está nessa coluna: 409 QUADRO_MUDOU. Tarefa nova e tarefa que muda de coluna

@@ -302,6 +302,41 @@ describe("Avisos (HTTP)", () => {
             expect(depois.corpo.novidades.map((n: any) => n.tipo)).toContain("tarefa_para_aprovar");
         });
 
+        it("aprovar com statusEsperado: tarefa que saiu de análise dá 409 TAREFA_MUDOU e não conclui", async () => {
+            await pedir(normal, "t-ap", ctx.gerente);
+            // O responsável retira o pedido (volta para andamento) depois que o painel do aprovador abriu.
+            const r = await servidor.chamar("patch", "/tarefas/t-ap/status", { usuario: ctx.membro, corpo: { status: "andamento" } });
+            expect(r.corpo.status).toBe("andamento");
+            const a = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "analise" },
+            });
+            expect(a.status).toBe(409);
+            expect(a.corpo.codigo).toBe("TAREFA_MUDOU");
+            expect(a.corpo.message).toBe("A tarefa mudou desde que o painel abriu. Confira e tente de novo.");
+            expect((await ctx.factory.criarTarefaRepository().buscarPorCodigo("t-ap"))!.status).toBe("andamento");
+        });
+
+        it("aprovar com statusEsperado: ainda em análise conclui; já concluída dá 409; valor inválido dá 400", async () => {
+            await pedir(normal, "t-ap", ctx.gerente);
+            const ok = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "analise" },
+            });
+            expect(ok.status).toBe(200);
+            expect(ok.corpo.status).toBe("concluida");
+            const de2 = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "analise" },
+            });
+            expect(de2.status).toBe(409);
+            const ruim = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "xyz" },
+            });
+            expect(ruim.status).toBe(400);
+        });
+
         it("dois pedidos da mesma tarefa: um item só", async () => {
             await pedir(normal, "t-ap", ctx.gerente);
             await ctx.factory.criarAvisoRepository().criarVarios([

@@ -275,6 +275,14 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         return linhas.length > 0;
     }
 
+    async travarStatus(codigo: string): Promise<StatusTarefa | null> {
+        const linhas = await this.conexao.consultar(
+            "SELECT status::text AS status FROM tarefas WHERE codigo = $1 AND excluida_em IS NULL FOR UPDATE",
+            [codigo],
+        );
+        return linhas.length ? (linhas[0].status as StatusTarefa) : null;
+    }
+
     private async naLixeira(linhas: any[]): Promise<TarefaNaLixeira[]> {
         const tarefas = new Map(
             (

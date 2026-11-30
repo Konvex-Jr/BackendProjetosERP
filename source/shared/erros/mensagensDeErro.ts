@@ -143,6 +143,8 @@ export const MENSAGENS_DE_ERRO = {
         ANTES_DE_INVALIDO: "O campo antesDe deve ser o código de uma tarefa ou nulo.",
         PROJETO_OBRIGATORIO: "Escolha o projeto da tarefa.",
         SEM_PERMISSAO_EDITAR: "Só o líder, a gestão ou quem criou a tarefa podem fazer isso.",
+        TAREFA_MUDOU: "A tarefa mudou desde que o painel abriu. Confira e tente de novo.",
+        STATUS_ESPERADO_INVALIDO: "Situação esperada (statusEsperado) inválida. Use pendente, andamento, analise ou concluida.",
         TAREFA_NAO_CONCLUIDA: "Só tarefas concluídas têm data de conclusão para corrigir.",
         DATA_CONCLUSAO_FUTURA: "A data de conclusão (dataConclusao) não pode ser no futuro.",
         DATA_CONCLUSAO_ANTES_DO_INICIO: "A data de conclusão (dataConclusao) não pode ser anterior ao início da tarefa.",
