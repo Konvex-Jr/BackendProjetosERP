@@ -185,5 +185,19 @@ describe("iniciarAgendador", () => {
             expect(rodou).toBe(3);
             agendador.parar();
         });
+
+        it("intervalo não pula a volta quando o timer chega alguns ms antes", async () => {
+            const instantes = [0, 59_995, 119_990].map((ms) => new Date(inicio + ms));
+            let i = 0;
+            let rodou = 0;
+            const agendador = iniciarAgendador([{ nome: "e", aCada: 60_000, executar: async () => void rodou++ }], {
+                agora: () => instantes[i++],
+            });
+            await agendador.rodarAgora();
+            await agendador.rodarAgora();
+            await agendador.rodarAgora();
+            expect(rodou).toBe(3);
+            agendador.parar();
+        });
     });
 });

@@ -11,6 +11,8 @@ export type TarefaAgendada =
 
 const ESPERA_INICIAL = 30_000;
 const VERIFICAR_A_CADA = 60_000;
+/** Folga do intervalo: o timer atrasa alguns ms, e `aCada` igual à verificação não pode pular uma volta. */
+const FOLGA = 1_000;
 
 const formatoHora = new Intl.DateTimeFormat("en-GB", { timeZone: FUSO_SISTEMA, hour: "2-digit", hourCycle: "h23" });
 const horaNoFuso = (instante: Date): number => Number(formatoHora.format(instante));
@@ -49,7 +51,7 @@ export function iniciarAgendador(
     const devida = async (t: TarefaAgendada, agora: Date): Promise<(() => Promise<void>) | null> => {
         if ("aCada" in t) {
             const ultima = ultimaPorIntervalo.get(t.nome);
-            if (ultima !== undefined && agora.getTime() - ultima < t.aCada) return null;
+            if (ultima !== undefined && agora.getTime() - ultima < t.aCada - FOLGA) return null;
             return async () => void ultimaPorIntervalo.set(t.nome, agora.getTime());
         }
         if (horaNoFuso(agora) < t.diariaAs) return null;
