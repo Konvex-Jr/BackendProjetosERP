@@ -15,8 +15,8 @@ export interface RegistroAviso extends NovoAviso {
 }
 
 export default interface AvisoRepositoryInterface {
-    /** Ignora `tarefa_recebida` repetido enquanto o anterior (mesma pessoa e tarefa) não foi lido. */
-    criarVarios(avisos: NovoAviso[]): Promise<void>;
+    /** Ignora `tarefa_recebida` repetido enquanto o anterior (mesma pessoa e tarefa) não foi lido. Devolve os avisos gravados. */
+    criarVarios(avisos: NovoAviso[]): Promise<NovoAviso[]>;
     /** Todos da pessoa, mais recentes primeiro. */
     listarDoUsuario(codigoUsuario: string): Promise<RegistroAviso[]>;
     /** Sem `codigos`: todos os não lidos da pessoa. Códigos de outra pessoa são ignorados. */

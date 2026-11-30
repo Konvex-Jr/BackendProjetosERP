@@ -5,6 +5,7 @@ import SalvarArea from "../../../useCases/config/SalvarArea";
 import GerirPermissoes from "../../../useCases/config/GerirPermissoes";
 import SalvarCargo from "../../../useCases/config/SalvarCargo";
 import SalvarRegrasPrecificacao from "../../../useCases/config/SalvarRegrasPrecificacao";
+import SalvarConfigAvisos from "../../../useCases/config/SalvarConfigAvisos";
 import SalvarSenioridade from "../../../useCases/config/SalvarSenioridade";
 import SalvarClasseProjeto from "../../../useCases/config/SalvarClasseProjeto";
 import { exigirPermissao, Permissao } from "../../../shared/seguranca/permissoes";
@@ -79,6 +80,11 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
             const { user, ...regras } = body;
             return new SalvarRegrasPrecificacao(f).execute({ regras, quem: user });
         });
+
+        this.http.route("get", "/config/avisos", true, async (_p: any, body: any) => new SalvarConfigAvisos(f).obter(body.user));
+        this.http.route("put", "/config/avisos", true, async (_p: any, body: any) =>
+            new SalvarConfigAvisos(f).execute({ limiteSobrecarga: body.limiteSobrecarga, quem: body.user }),
+        );
 
         // Classes de projeto (sessão 31b): todos leem (formulário do projeto); escreve quem configura a estrutura.
         this.http.route("get", "/classes-projeto", true, async () => f.criarClasseProjetoRepository().listar());

@@ -1,6 +1,9 @@
 import PermissoesRepositoryInterface from "./PermissoesRepositoryInterface";
 import TarefaEventoRepositoryInterface from "./TarefaEventoRepositoryInterface";
 import AvisoRepositoryInterface from "./AvisoRepositoryInterface";
+import ConfigAvisosRepositoryInterface from "./ConfigAvisosRepositoryInterface";
+import EmailPendenteRepositoryInterface from "./EmailPendenteRepositoryInterface";
+import RotinaExecucaoRepositoryInterface from "./RotinaExecucaoRepositoryInterface";
 import ReuniaoRepositoryInterface from "./ReuniaoRepositoryInterface";
 import LinkSenhaRepositoryInterface from "./LinkSenhaRepositoryInterface";
 import EnvioEmailInterface from "./EnvioEmailInterface";
@@ -50,6 +53,9 @@ export default interface RepositoryFactoryInterface {
     criarRefreshTokenRepository(): RefreshTokenRepositoryInterface;
     criarLinkSenhaRepository(): LinkSenhaRepositoryInterface;
     criarAvisoRepository(): AvisoRepositoryInterface;
+    criarEmailPendenteRepository(): EmailPendenteRepositoryInterface;
+    criarConfigAvisosRepository(): ConfigAvisosRepositoryInterface;
+    criarRotinaExecucaoRepository(): RotinaExecucaoRepositoryInterface;
     criarTarefaEventoRepository(): TarefaEventoRepositoryInterface;
     criarReuniaoRepository(): ReuniaoRepositoryInterface;
     criarComentarioTarefaRepository(): ComentarioTarefaRepositoryInterface;

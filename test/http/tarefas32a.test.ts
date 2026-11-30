@@ -79,7 +79,7 @@ describe("Tarefas pela API (sessão 32a)", () => {
                 })
             ).corpo.codigo as string;
         const avisos = async (u: Usuario) =>
-            (await servidor.chamar("get", "/avisos", { usuario: u })).corpo.gravados.map((a: any) => a.tipo) as string[];
+            (await servidor.chamar("get", "/avisos", { usuario: u })).corpo.novidades.map((a: any) => a.tipo) as string[];
         const ordem = async (coluna: string) =>
             (await servidor.chamar("get", "/tarefas?codigoProjeto=proj-time", { usuario: lia })).corpo
                 .filter((t: any) => t.coluna.codigo === col[coluna])

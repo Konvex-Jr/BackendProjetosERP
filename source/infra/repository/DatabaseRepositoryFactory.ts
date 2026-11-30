@@ -1,6 +1,9 @@
 import TarefaEventoRepositoryDatabase from "./database/TarefaEventoRepositoryDatabase";
 import PermissoesRepositoryDatabase from "./database/PermissoesRepositoryDatabase";
 import AvisoRepositoryDatabase from "./database/AvisoRepositoryDatabase";
+import ConfigAvisosRepositoryDatabase from "./database/ConfigAvisosRepositoryDatabase";
+import EmailPendenteRepositoryDatabase from "./database/EmailPendenteRepositoryDatabase";
+import RotinaExecucaoRepositoryDatabase from "./database/RotinaExecucaoRepositoryDatabase";
 import ReuniaoRepositoryDatabase from "./database/ReuniaoRepositoryDatabase";
 import EnvioEmailInterface from "../../domain/interfaces/EnvioEmailInterface";
 import criarEnvioEmail from "../email/criarEnvioEmail";
@@ -157,6 +160,18 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarAvisoRepository() {
         return new AvisoRepositoryDatabase(this.conexao);
+    }
+
+    criarEmailPendenteRepository() {
+        return new EmailPendenteRepositoryDatabase(this.conexao);
+    }
+
+    criarConfigAvisosRepository() {
+        return new ConfigAvisosRepositoryDatabase(this.conexao);
+    }
+
+    criarRotinaExecucaoRepository() {
+        return new RotinaExecucaoRepositoryDatabase(this.conexao);
     }
 
     criarReuniaoRepository() {

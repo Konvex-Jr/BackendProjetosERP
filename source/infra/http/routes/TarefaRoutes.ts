@@ -234,6 +234,8 @@ export default class TarefaRoutes implements ModelRoutes {
                     regras,
                     hoje(),
                     await this.usuarioAtual(usuario),
+                    // Sessão 32c: opcional; o painel do sininho manda "analise" ao aprovar (409 TAREFA_MUDOU se saiu dela).
+                    body.statusEsperado === undefined || body.statusEsperado === null ? undefined : (body.statusEsperado as StatusTarefa),
                 ),
             );
         });

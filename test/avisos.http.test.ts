@@ -92,12 +92,13 @@ describe("Avisos (HTTP)", () => {
         await avisar(ctx.membro.codigo, "t-1");
         const r = await servidor.chamar("get", "/avisos", { usuario: ctx.membro });
         expect(r.status).toBe(200);
-        expect(r.corpo.naoLidos).toBe(1);
-        expect(r.corpo.gravados).toHaveLength(1);
-        expect(r.corpo.gravados[0]).toMatchObject({
+        expect(r.corpo.numero).toBe(1);
+        expect(r.corpo.acao).toEqual([]);
+        expect(r.corpo.novidades).toHaveLength(1);
+        expect(r.corpo.novidades[0]).toMatchObject({
             tipo: "tarefa_recebida",
             lido: false,
-            autor: { codigo: ctx.gerente.codigo },
+            autor: { codigo: ctx.gerente.codigo, nome: ctx.gerente.nome, foto: null },
             tarefa: { codigo: "t-1", titulo: "Relatório", projeto: { codigo: "p-nor", nome: "Normal" } },
         });
     });
@@ -122,7 +123,7 @@ describe("Avisos (HTTP)", () => {
         await ctx.factory.criarTarefaRepository().criar(atrasada);
         await avisar(outra.codigo, "t-sig");
         const r = await servidor.chamar("get", "/avisos", { usuario: outra });
-        expect(r.corpo).toEqual({ naoLidos: 0, gravados: [], situacao: [] });
+        expect(r.corpo).toEqual({ numero: 0, acao: [], novidades: [], equipe: [], limiteSobrecarga: null });
         // quem vê (diretor, que também é responsável) recebe
         await ctx.factory
             .criarTarefaRepository()
@@ -144,8 +145,8 @@ describe("Avisos (HTTP)", () => {
             );
         await avisar(diretor.codigo, "t-sig2");
         const d = await servidor.chamar("get", "/avisos", { usuario: diretor });
-        expect(d.corpo.naoLidos).toBe(1);
-        expect(d.corpo.situacao[0]).toMatchObject({ tipo: "tarefas_atrasadas" });
+        expect(d.corpo.numero).toBe(2);
+        expect(d.corpo.acao[0]).toMatchObject({ motivo: "atrasada", dias: 2, tarefa: { codigo: "t-sig2" } });
     });
 
     it("gerente fora do sigiloso (acesso resumo): título não aparece nos gravados nem na situação", async () => {
@@ -171,9 +172,9 @@ describe("Avisos (HTTP)", () => {
         await avisar(ctx.gerente.codigo, "t-res");
         const r = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
         expect(r.status).toBe(200);
-        expect(r.corpo.naoLidos).toBe(0);
-        expect(r.corpo.gravados).toEqual([]);
-        expect(r.corpo.situacao.find((i: any) => i.tipo === "tarefas_atrasadas" || i.tipo === "tarefas_a_vencer")).toBeUndefined();
+        expect(r.corpo.numero).toBe(0);
+        expect(r.corpo.novidades).toEqual([]);
+        expect(r.corpo.acao).toEqual([]);
         expect(JSON.stringify(r.corpo)).not.toContain("Título secreto");
     });
 
@@ -182,19 +183,19 @@ describe("Avisos (HTTP)", () => {
         await avisar(ctx.membro.codigo, "t-1");
         await ctx.factory.criarTarefaRepository().excluir("t-1");
         const r = await servidor.chamar("get", "/avisos", { usuario: ctx.membro });
-        expect(r.corpo).toMatchObject({ naoLidos: 0, gravados: [] });
+        expect(r.corpo).toMatchObject({ numero: 0, novidades: [] });
     });
 
-    it("35 avisos: devolve 30 e conta os 35", async () => {
+    it("35 avisos: devolve 30 novidades e o número conta as 30 não lidas mostradas", async () => {
         const repo = ctx.factory.criarTarefaRepository();
         for (let i = 0; i < 35; i++) {
             await repo.criar(tarefa(normal, `T${i}`, `t-${i}`, [ctx.membro]));
             await avisar(ctx.membro.codigo, `t-${i}`);
         }
         const r = await servidor.chamar("get", "/avisos", { usuario: ctx.membro });
-        expect(r.corpo.gravados).toHaveLength(30);
-        expect(r.corpo.naoLidos).toBe(35);
-        expect(r.corpo.gravados[0].tarefa.codigo).toBe("t-34");
+        expect(r.corpo.novidades).toHaveLength(30);
+        expect(r.corpo.numero).toBe(30);
+        expect(r.corpo.novidades[0].tarefa.codigo).toBe("t-34");
     });
 
     it("lido há 31 dias some; lido há 29 fica", async () => {
@@ -205,16 +206,170 @@ describe("Avisos (HTTP)", () => {
         await avisar(ctx.membro.codigo, "t-recente");
         for (const reg of registros()) reg.lidoEm = new Date(Date.now() - (reg.codigoTarefa === "t-velha" ? 31 : 29) * UM_DIA);
         const r = await servidor.chamar("get", "/avisos", { usuario: ctx.membro });
-        expect(r.corpo.gravados.map((g: any) => g.tarefa.codigo)).toEqual(["t-recente"]);
-        expect(r.corpo.naoLidos).toBe(0);
+        expect(r.corpo.novidades.map((g: any) => g.tarefa.codigo)).toEqual(["t-recente"]);
+        expect(r.corpo.numero).toBe(0);
         expect(registros()).toHaveLength(1);
     });
 
-    it("sobrecarga saiu do sininho (sessão 32b; volta na 32c)", async () => {
-        for (const u of [diretor, ctx.gerente, ctx.membro]) {
-            const r = await servidor.chamar("get", "/avisos", { usuario: u });
-            expect(r.corpo.situacao.find((i: any) => i.tipo === "sobrecarga")).toBeUndefined();
+    it("35 atrasadas: ação corta em 30 e o número conta as 35", async () => {
+        const repo = ctx.factory.criarTarefaRepository();
+        for (let i = 0; i < 35; i++) {
+            const t = tarefa(normal, `A${i}`, `t-a${i}`, [ctx.membro]);
+            Object.assign(t, { dataInicio: new Date(dia.getTime() - 40 * UM_DIA), dataFim: new Date(dia.getTime() - (i + 1) * UM_DIA) });
+            await repo.criar(t);
         }
+        const r = await servidor.chamar("get", "/avisos", { usuario: ctx.membro });
+        expect(r.corpo.acao).toHaveLength(30);
+        expect(r.corpo.numero).toBe(35);
+        expect(r.corpo.acao[0]).toMatchObject({ motivo: "atrasada", dias: 35, tarefa: { codigo: "t-a34" } });
+    });
+
+    describe("equipe (sobrecarga)", () => {
+        const darTarefas = async (pessoa: Usuario, quantas: number, prefixo: string) => {
+            const repo = ctx.factory.criarTarefaRepository();
+            for (let i = 0; i < quantas; i++) await repo.criar(tarefa(normal, `${prefixo}${i}`, `${prefixo}-${i}`, [pessoa]));
+        };
+
+        it("membro recebe equipe vazia e limite nulo", async () => {
+            await darTarefas(sobrecarregado, 9, "s");
+            const r = await servidor.chamar("get", "/avisos", { usuario: ctx.membro });
+            expect(r.corpo.equipe).toEqual([]);
+            expect(r.corpo.limiteSobrecarga).toBeNull();
+        });
+
+        it("gestão vê quem passa do limite (8 = ok, 9 = sobrecarga), com a atrasada de semana passada contando", async () => {
+            await darTarefas(sobrecarregado, 8, "s");
+            await darTarefas(trainee, 8, "tr");
+            const passada = tarefa(normal, "Velha", "s-velha", [sobrecarregado]);
+            Object.assign(passada, { dataInicio: new Date(dia.getTime() - 30 * UM_DIA), dataFim: new Date(dia.getTime() - 8 * UM_DIA) });
+            await ctx.factory.criarTarefaRepository().criar(passada);
+            const r = await servidor.chamar("get", "/avisos", { usuario: diretor });
+            expect(r.corpo.limiteSobrecarga).toBe(8);
+            expect(r.corpo.equipe).toEqual([{ codigo: sobrecarregado.codigo, nome: "Sol Sobrecarga", foto: null, carga: 9 }]);
+            expect(r.corpo.numero).toBe(0);
+        });
+
+        it("limite vem da configuração", async () => {
+            await ctx.factory.criarConfigAvisosRepository().salvar({ limiteSobrecarga: 2 });
+            await darTarefas(sobrecarregado, 3, "s");
+            await darTarefas(trainee, 2, "tr");
+            const r = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
+            expect(r.corpo.limiteSobrecarga).toBe(2);
+            expect(r.corpo.equipe.map((p: any) => [p.codigo, p.carga])).toEqual([[sobrecarregado.codigo, 3]]);
+        });
+    });
+
+    describe("para aprovar", () => {
+        const pedir = async (projeto: Projeto, codigo: string, aprovador: Usuario) => {
+            await ctx.factory.criarTarefaRepository().criar(tarefa(projeto, "Entrega", codigo, [ctx.membro]));
+            const p = await servidor.chamar("patch", `/tarefas/${codigo}/status`, { usuario: ctx.membro, corpo: { status: "concluida" } });
+            expect(p.corpo.status).toBe("analise");
+            await ctx.factory.criarAvisoRepository().criarVarios([
+                {
+                    codigoUsuario: aprovador.codigo,
+                    tipo: "tarefa_para_aprovar",
+                    codigoTarefa: codigo,
+                    codigoCapacitacao: null,
+                    codigoAutor: ctx.membro.codigo,
+                },
+            ]);
+        };
+        const doTipo = (corpo: any) => corpo.acao.filter((i: any) => i.motivo === "para_aprovar");
+
+        it("aprovador vê o item (mesmo lido); depois de aprovar, some da ação e fica nas novidades", async () => {
+            await pedir(normal, "t-ap", ctx.gerente);
+            await servidor.chamar("patch", "/avisos/lidos", { usuario: ctx.gerente });
+            const r = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
+            expect(doTipo(r.corpo)).toEqual([
+                {
+                    motivo: "para_aprovar",
+                    pedidoPor: { codigo: ctx.membro.codigo, nome: ctx.membro.nome, foto: null },
+                    pedidoEm: expect.any(String),
+                    tarefa: {
+                        codigo: "t-ap",
+                        titulo: "Entrega",
+                        dataFim: expect.any(String),
+                        projeto: { codigo: "p-nor", nome: "Normal" },
+                    },
+                    podeAprovar: true,
+                },
+            ]);
+            expect(r.corpo.numero).toBe(1);
+            const a = await servidor.chamar("patch", "/tarefas/t-ap/status", { usuario: ctx.gerente, corpo: { status: "concluida" } });
+            expect(a.corpo.status).toBe("concluida");
+            const depois = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
+            expect(doTipo(depois.corpo)).toEqual([]);
+            expect(depois.corpo.novidades.map((n: any) => n.tipo)).toContain("tarefa_para_aprovar");
+        });
+
+        it("aprovar com statusEsperado: tarefa que saiu de análise dá 409 TAREFA_MUDOU e não conclui", async () => {
+            await pedir(normal, "t-ap", ctx.gerente);
+            // O responsável retira o pedido (volta para andamento) depois que o painel do aprovador abriu.
+            const r = await servidor.chamar("patch", "/tarefas/t-ap/status", { usuario: ctx.membro, corpo: { status: "andamento" } });
+            expect(r.corpo.status).toBe("andamento");
+            const a = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "analise" },
+            });
+            expect(a.status).toBe(409);
+            expect(a.corpo.codigo).toBe("TAREFA_MUDOU");
+            expect(a.corpo.message).toBe("A tarefa mudou desde que o painel abriu. Confira e tente de novo.");
+            expect((await ctx.factory.criarTarefaRepository().buscarPorCodigo("t-ap"))!.status).toBe("andamento");
+        });
+
+        it("aprovar com statusEsperado: ainda em análise conclui; já concluída dá 409; valor inválido dá 400", async () => {
+            await pedir(normal, "t-ap", ctx.gerente);
+            const ok = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "analise" },
+            });
+            expect(ok.status).toBe(200);
+            expect(ok.corpo.status).toBe("concluida");
+            const de2 = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "analise" },
+            });
+            expect(de2.status).toBe(409);
+            const ruim = await servidor.chamar("patch", "/tarefas/t-ap/status", {
+                usuario: ctx.gerente,
+                corpo: { status: "concluida", statusEsperado: "xyz" },
+            });
+            expect(ruim.status).toBe(400);
+        });
+
+        it("dois pedidos da mesma tarefa: um item só", async () => {
+            await pedir(normal, "t-ap", ctx.gerente);
+            await ctx.factory.criarAvisoRepository().criarVarios([
+                {
+                    codigoUsuario: ctx.gerente.codigo,
+                    tipo: "tarefa_para_aprovar",
+                    codigoTarefa: "t-ap",
+                    codigoCapacitacao: null,
+                    codigoAutor: null,
+                },
+            ]);
+            const r = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
+            expect(doTipo(r.corpo)).toHaveLength(1);
+        });
+
+        it("quem perde tarefas.aprovar deixa de ver", async () => {
+            comPapel(sobrecarregado, "gerente");
+            await pedir(normal, "t-ap", sobrecarregado);
+            expect(doTipo((await servidor.chamar("get", "/avisos", { usuario: sobrecarregado })).corpo)).toHaveLength(1);
+            comPapel(sobrecarregado, "membro");
+            const r = await servidor.chamar("get", "/avisos", { usuario: sobrecarregado });
+            expect(doTipo(r.corpo)).toEqual([]);
+            expect(r.corpo.novidades).toHaveLength(1);
+        });
+
+        it("projeto sem acesso completo: nada aparece", async () => {
+            comPapel(ctx.gerente, "gerenteDaArea");
+            await pedir(sigiloso, "t-sec", ctx.gerente);
+            const r = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
+            expect(r.corpo.acao).toEqual([]);
+            expect(r.corpo.novidades).toEqual([]);
+            expect(r.corpo.numero).toBe(0);
+        });
     });
 
     describe("PATCH /avisos/lidos", () => {
@@ -229,14 +384,14 @@ describe("Avisos (HTTP)", () => {
             const dela = registros().find((r) => r.codigoUsuario === trainee.codigo).codigo;
             const r = await servidor.chamar("patch", "/avisos/lidos", { usuario: ctx.membro, corpo: { codigos: [dela] } });
             expect(r.status).toBe(200);
-            expect(r.corpo).toEqual({ naoLidos: 1 });
-            expect((await servidor.chamar("get", "/avisos", { usuario: trainee })).corpo.naoLidos).toBe(1);
+            expect(r.corpo).toEqual({ numero: 1 });
+            expect((await servidor.chamar("get", "/avisos", { usuario: trainee })).corpo.numero).toBe(1);
         });
 
         it("código malformado: 200 sem efeito", async () => {
             const r = await servidor.chamar("patch", "/avisos/lidos", { usuario: ctx.membro, corpo: { codigos: ["x"] } });
             expect(r.status).toBe(200);
-            expect(r.corpo).toEqual({ naoLidos: 1 });
+            expect(r.corpo).toEqual({ numero: 1 });
         });
 
         it("codigos que não é lista: 400", async () => {
@@ -250,9 +405,9 @@ describe("Avisos (HTTP)", () => {
         it("sem corpo ou sem codigos: marca todos", async () => {
             const r = await servidor.chamar("patch", "/avisos/lidos", { usuario: ctx.membro });
             expect(r.status).toBe(200);
-            expect(r.corpo).toEqual({ naoLidos: 0 });
-            expect((await servidor.chamar("get", "/avisos", { usuario: ctx.membro })).corpo.gravados[0].lido).toBe(true);
-            expect((await servidor.chamar("get", "/avisos", { usuario: trainee })).corpo.naoLidos).toBe(1);
+            expect(r.corpo).toEqual({ numero: 0 });
+            expect((await servidor.chamar("get", "/avisos", { usuario: ctx.membro })).corpo.novidades[0].lido).toBe(true);
+            expect((await servidor.chamar("get", "/avisos", { usuario: trainee })).corpo.numero).toBe(1);
         });
     });
 });

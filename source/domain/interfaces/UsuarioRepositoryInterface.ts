@@ -19,4 +19,6 @@ export default interface UsuarioRepositoryInterface {
     desativar(codigo: string): Promise<void>;
     /** Grava a foto (ou `null`, para remover) e devolve a foto anterior. Só a rota de foto usa. */
     definirFoto(codigo: string, foto: string | null): Promise<string | null>;
+    /** Liga ou desliga os avisos por e-mail. O `editar` não grava essa coluna: só a própria pessoa muda (PUT /auth/perfil). */
+    definirAvisosEmail(codigo: string, avisosEmail: boolean): Promise<void>;
 }

@@ -255,6 +255,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                     ingresso,
                     dataEntrada,
                     bio,
+                    avisosEmail: body.avisosEmail,
                 },
                 { autoEdicao: true },
             );

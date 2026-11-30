@@ -8,11 +8,11 @@ export function linkSenha(token: string): string {
     return `${base}/#/senha/${token}`;
 }
 
-function escapar(texto: string): string {
+export function escapar(texto: string): string {
     return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-function moldura(titulo: string, paragrafos: string[], botao?: { texto: string; link: string }): string {
+export function moldura(titulo: string, paragrafos: string[], botao?: { texto: string; link: string }): string {
     const corpo = paragrafos.map((p) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.5;color:#0b1f3a">${p}</p>`).join("");
     const cta = botao
         ? `<p style="margin:20px 0"><a href="${escapar(botao.link)}" style="background:#f7931e;color:#0b1f3a;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:600;display:inline-block">${botao.texto}</a></p>`

@@ -3,7 +3,7 @@ import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import CriarTarefa from "../source/useCases/tarefas/CriarTarefa";
 import EditarTarefa from "../source/useCases/tarefas/EditarTarefa";
 import GerirCapacitacoes from "../source/useCases/capacitacoes/GerirCapacitacoes";
-import { avisarTarefaRecebida } from "../source/useCases/avisos/registrarAvisos";
+import { avisarAprovacao, avisarTarefaRecebida } from "../source/useCases/avisos/registrarAvisos";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { criarContexto, dataInicio, dataFim } from "./fixtures";
@@ -115,5 +115,70 @@ describe("aviso de capacitação nova", () => {
         expect(await avisos.listarDoUsuario(convidado.codigo)).toHaveLength(0);
         await servico.salvar(gestao, { titulo: "Editada" }, ficha.codigo);
         expect(await avisos.listarDoUsuario(membro.codigo)).toHaveLength(1);
+    });
+});
+
+describe("e-mails na fila", () => {
+    const fila = async (factory: any) => factory.emTransacao((f: any) => f.criarEmailPendenteRepository().pendentes(50));
+
+    test("receber tarefa enfileira para o novo responsável e não para o autor", async () => {
+        const { factory, membro, gerente, criar } = await cenario();
+        const t = await criar([membro, gerente]);
+        const itens = await fila(factory);
+        expect(itens).toHaveLength(1);
+        expect(itens).toMatchObject([
+            { codigoUsuario: gerente.codigo, tipo: "tarefa_recebida", codigoTarefa: t.codigo, codigoAutor: membro.codigo, diaPrazo: null },
+        ]);
+    });
+
+    test("aprovada e devolvida enfileiram para os responsáveis, menos o autor", async () => {
+        const { factory, membro, gerente, criar } = await cenario();
+        const t = await criar([membro, gerente]);
+        const projeto = (await factory.criarProjetoRepository().buscarPorCodigo("proj-av"))!;
+        await avisarAprovacao(factory, "aprovada", t, projeto, membro.codigo);
+        await avisarAprovacao(factory, "devolvida", t, projeto, membro.codigo);
+        const tipos = (await fila(factory)).map((e: any) => `${e.tipo}:${e.codigoUsuario}`);
+        expect(tipos).toEqual(expect.arrayContaining([`tarefa_aprovada:${gerente.codigo}`, `tarefa_devolvida:${gerente.codigo}`]));
+        expect(tipos.some((x: string) => x.endsWith(`:${membro.codigo}`))).toBe(false);
+    });
+
+    test("pedido enfileira tarefa_para_aprovar para o líder e não para o autor", async () => {
+        const { factory, membro, gerente, c, criar } = await cenario();
+        const t = await criar([membro]);
+        const projeto = new Projeto("P", "D", dataInicio, dataFim, undefined, [membro, gerente, c], "proj-lid", { lider: c });
+        await avisarAprovacao(factory, "pedido", t, projeto, membro.codigo);
+        const itens = await fila(factory);
+        expect(itens).toHaveLength(1);
+        expect(itens[0]).toMatchObject({
+            codigoUsuario: c.codigo,
+            tipo: "tarefa_para_aprovar",
+            codigoTarefa: t.codigo,
+            codigoAutor: membro.codigo,
+        });
+    });
+
+    test("reatribuir com aviso não lido grava 1 aviso e 1 e-mail", async () => {
+        const { factory, gerente, c, criar, editar, avisos } = await cenario();
+        const t = await criar([gerente, c]);
+        const sem = await editar(t, [gerente]);
+        await editar(sem, [gerente, c]);
+        expect(await avisos(c)).toHaveLength(1);
+        const deC = (await fila(factory)).filter((e: any) => e.codigoUsuario === c.codigo);
+        expect(deC).toHaveLength(1);
+    });
+
+    test("capacitação nova não enfileira e-mail", async () => {
+        const { factory, gerente } = await cenario();
+        const gestao = { codigo: gerente.codigo, ...efetivasDoPapel("diretor") } as any;
+        await new GerirCapacitacoes(factory).salvar(gestao, {
+            titulo: "Nova",
+            data: new Date("2026-12-01T00:00:00.000Z"),
+            hora: "18:00",
+            codigoInstrutor: gerente.codigo,
+            vagas: 5,
+            tipo: "computacao",
+            sala: "X",
+        });
+        expect(await fila(factory)).toHaveLength(0);
     });
 });

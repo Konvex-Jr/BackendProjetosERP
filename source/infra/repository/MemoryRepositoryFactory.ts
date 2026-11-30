@@ -1,6 +1,9 @@
 import TarefaEventoRepositoryMemory from "./memory/TarefaEventoRepositoryMemory";
 import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
+import ConfigAvisosRepositoryMemory from "./memory/ConfigAvisosRepositoryMemory";
+import EmailPendenteRepositoryMemory from "./memory/EmailPendenteRepositoryMemory";
+import RotinaExecucaoRepositoryMemory from "./memory/RotinaExecucaoRepositoryMemory";
 import ReuniaoRepositoryMemory from "./memory/ReuniaoRepositoryMemory";
 import EnvioEmailMemoria from "../email/EnvioEmailMemoria";
 import RegrasPrecificacaoRepositoryMemory from "./memory/RegrasPrecificacaoRepositoryMemory";
@@ -93,6 +96,9 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly refreshTokenRepository = new RefreshTokenRepositoryMemory();
     private readonly linkSenhaRepository = new LinkSenhaRepositoryMemory();
     private readonly avisoRepository = new AvisoRepositoryMemory();
+    private readonly emailPendenteRepository = new EmailPendenteRepositoryMemory();
+    private readonly configAvisosRepository = new ConfigAvisosRepositoryMemory();
+    private readonly rotinaExecucaoRepository = new RotinaExecucaoRepositoryMemory();
     private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
     private readonly reuniaoRepository = new ReuniaoRepositoryMemory();
     private readonly comentarioTarefaRepository = new ComentarioTarefaRepositoryMemory();
@@ -174,6 +180,18 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarAvisoRepository() {
         return this.avisoRepository;
+    }
+
+    criarEmailPendenteRepository() {
+        return this.emailPendenteRepository;
+    }
+
+    criarConfigAvisosRepository() {
+        return this.configAvisosRepository;
+    }
+
+    criarRotinaExecucaoRepository() {
+        return this.rotinaExecucaoRepository;
     }
 
     criarReuniaoRepository() {

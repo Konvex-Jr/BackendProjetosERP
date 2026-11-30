@@ -190,10 +190,10 @@ Legenda: ✅ pode · ❌ não pode · texto = pode, com a condição. "Código" 
 | Biblioteca | `biblioteca.gerir` | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `estrategia.ver` (Relatórios) | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `precificacao.simular` | ✅ | ✅ | ❌ | ❌ |
-| Gestão | `gestao.visoes` (Alocação, Campinho, ocupação de todos, passagens antigas no perfil) | ✅ | ✅ | ❌ | ❌ |
+| Gestão | `gestao.visoes` (Alocação, Campinho, ocupação de todos, passagens antigas no perfil, "Equipe" no sininho, ler o limite de sobrecarga) | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `areas.liderarTodas` | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `configuracoes.ver` | ✅ | ❌ | ❌ | ❌ |
-| Configurações | `config.estrutura` (áreas, cargos abaixo do seu, senioridades, projeto geral) | ✅ | ❌ | ❌ | ❌ |
+| Configurações | `config.estrutura` (áreas, cargos abaixo do seu, senioridades, projeto geral, limite de sobrecarga do sininho) | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `config.precificacao` | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `permissoes.gerir` (a grade) | ✅ | ❌ | ❌ | ❌ |
 
@@ -249,7 +249,7 @@ Dashboard e o próprio perfil ficam sempre abertos. A API cobra o "ver" só onde
 | Ver as contagens de ocupação de todos (abertas, vencem, atrasadas, em análise, projetos; 32b) | ✅ | ✅ | ✅ (trainee também) | `GET /ocupacao?de&ate` (todo logado; só números, sem tarefas) |
 | Ver o detalhe da ocupação de uma pessoa | ✅ | ✅ | ✅ (trainee também) | `GET /ocupacao/:codigoUsuario` / `ConsultarOcupacao.dePessoa` (`acessoAoProjeto` por tarefa) |
 
-Sessão 32b (ocupação por contagem; substitui a % da 24a): os números de cada pessoa são visíveis a todo logado, porque contam todas as tarefas (inclusive as de projetos que quem pede não abre). O detalhe mostra cada tarefa aberta ou atrasada pelo acesso de quem pede ao projeto dela: `completo` = linha da tarefa (título, prazo, projeto); `cartao` = uma linha por projeto com o nome e a quantidade, sem títulos; projeto que já não existe = "outras", só a quantidade. Não há mais aviso ao salvar nem sobrecarga no sininho (a 32c refaz).
+Sessão 32b (ocupação por contagem; substitui a % da 24a): os números de cada pessoa são visíveis a todo logado, porque contam todas as tarefas (inclusive as de projetos que quem pede não abre). O detalhe mostra cada tarefa aberta ou atrasada pelo acesso de quem pede ao projeto dela: `completo` = linha da tarefa (título, prazo, projeto); `cartao` = uma linha por projeto com o nome e a quantidade, sem títulos; projeto que já não existe = "outras", só a quantidade. Não há mais aviso ao salvar. A sobrecarga voltou ao sininho na 32c, pela contagem (seção 3, "Painel e telas da gestão").
 
 Sessão 23b: a tarefa avulsa acabou e a ação `tarefas.atribuir` saiu do catálogo (a gestão organiza qualquer tarefa com `tarefas.gerirTodas`). No projeto geral da área, quem tem período aberto é a equipe atual (desde a 32a, só ela abre o geral, além de quem lidera a área e da gestão com permissão) e quem tem cargo que lidera a área é líder (organiza, mas não é responsável).
 
@@ -298,10 +298,17 @@ Perdas da sessão 17: a área **Inovação** não cria mais nada de forma especi
 | Visão Estratégica | ✅ | ✅ | ❌ | `estrategia.ver` (menu) |
 | Simular precificação | ✅ | ✅ | ❌ | `precificacao.simular` (menu e `GET /config/precificacao`) |
 | Alterar as regras da precificação | ✅ | ❌ | ❌ | `configuracoes.editar` (`PUT /config/precificacao`) |
-| Avisos gravados (tarefa recebida, capacitação nova) e situação (atrasadas, a vencer, capacitação próxima) | ✅ | ✅ | ✅ | `GET /avisos` e `PATCH /avisos/lidos`: só login, sem permissão (`ConsultarAvisos.ts`) |
-| Aviso de sobrecarga (pessoas acima de 100% na semana) | ✅ | ✅ | ❌ | `projetos.verTodos` (hoje diretor e gerente) em `ConsultarAvisos.ts`; trainee e membro não recebem |
+| Sininho: "Precisa de você" (atrasadas, para aprovar, vence hoje ou amanhã, capacitação hoje ou amanhã) e "Novidades" (tarefa recebida, para aprovar, aprovada, devolvida, capacitação nova) | ✅ | ✅ | ✅ | `GET /avisos` e `PATCH /avisos/lidos`: só login, sem permissão (`ConsultarAvisos.ts`) |
+| Aprovar pelo sininho | se aprova a tarefa | se aprova a tarefa | se aprova a tarefa | `podeAprovar` em cada item "Para aprovar" = regra `aprovar` da tarefa; o botão chama `PATCH /tarefas/:codigo/status` (a regra vale no back) |
+| "Equipe" no sininho (pessoas acima do limite de sobrecarga) | ✅ | ✅ | ❌ | `gestao.visoes` em `ConsultarAvisos.ts`; vazio para os demais |
+| Ler o limite de sobrecarga | ✅ | ✅ | ❌ | `gestao.visoes` ou `config.estrutura` (`GET /config/avisos`, `SalvarConfigAvisos.ts`) |
+| Alterar o limite de sobrecarga | ✅ | ❌ | ❌ | `config.estrutura` (`PUT /config/avisos`, 1 a 99, padrão 8) |
+| Ligar e desligar os próprios avisos por e-mail | ✅ | ✅ | ✅ | `PUT /auth/perfil` com `avisosEmail`; só a própria pessoa (a gestão não muda o de outra) |
+| Visões Alocação e Campinho (Projetos) | ✅ | ✅ | ❌ | `gestao.visoes` (botões, dados e a tela; desde a 32c a tela não pede mais `projetos.editar`) |
 
-Os avisos só falam de tarefas de projetos com acesso **completo**: quem não abre o projeto deixa de receber os avisos das tarefas dele (omitidos na leitura, não apagados). O aviso de tarefa excluída some. A lista traz no máximo 30; `naoLidos` conta só os visíveis; lidos há mais de 30 dias são apagados ao consultar. Marcar como lido só vale para os avisos da própria pessoa.
+Os avisos só falam de tarefas de projetos com acesso **completo**: quem não abre o projeto deixa de receber os avisos das tarefas dele (omitidos na leitura, não apagados). O aviso de tarefa excluída some. Cada lista traz no máximo 30; `numero` = itens de "Precisa de você" + novidades não lidas, só os visíveis; lidos há mais de 30 dias são apagados ao consultar. Marcar como lido só vale para os avisos da própria pessoa e só mexe nas novidades. "Para aprovar" fica em "Precisa de você" (lido ou não) enquanto a tarefa está em análise e a pessoa pode aprová-la.
+
+**E-mails (sessão 32c, migração 034):** tarefa recebida, para aprovar, aprovada e devolvida entram numa fila (`emails_pendentes`) na mesma transação da ação; "vence amanhã" e "atrasou" entram pela rotina das 7h (São Paulo), uma vez por tarefa, pessoa e prazo. A rotina da fila (a cada minuto) confere tudo de novo antes de enviar: pessoa ativa, na EJ, sem convite pendente, com o e-mail ligado, acesso completo ao projeto, tarefa fora da lixeira (e, nos de prazo, ainda aberta com o mesmo prazo). Se algo não passa, a linha é descartada sem envio. O e-mail vai para o endereço da Konvex (`usuarios.email`) com o link `APP_URL/#/tarefas?tarefa=<codigo>`. Capacitação nova e sobrecarga ficam só no sininho.
 
 ## 4. Registro da decisão de 14/11/2026 (sessão 17)
 

@@ -6,4 +6,6 @@ export default interface EditarUsuarioInput extends EntradaPerfilPessoa {
     nome?: string;
     email?: string;
     senioridade?: SenioridadeUsuario | null;
+    /** Só o PUT /auth/perfil manda; a gestão não muda (sessão 32c). */
+    avisosEmail?: unknown;
 }

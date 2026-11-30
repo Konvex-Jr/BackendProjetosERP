@@ -349,14 +349,21 @@ const swaggerSpecification = {
             ),
         },
         "/tarefas/{codigo}/status": {
-            patch: operation(["Tarefas"], "Alterar status da tarefa.", {
-                parameters: [{ $ref: "#/components/parameters/codigo" }],
-                requestBody: jsonBody({
-                    type: "object",
-                    required: ["status"],
-                    properties: { status: { type: "string", enum: ["pendente", "andamento", "concluida"] } },
-                }),
-            }),
+            patch: operation(
+                ["Tarefas"],
+                "Alterar status da tarefa. statusEsperado (opcional, sessão 32c): se a tarefa não estiver nele, 409 TAREFA_MUDOU (o painel do sininho manda analise ao aprovar)",
+                {
+                    parameters: [{ $ref: "#/components/parameters/codigo" }],
+                    requestBody: jsonBody({
+                        type: "object",
+                        required: ["status"],
+                        properties: {
+                            status: { type: "string", enum: ["pendente", "andamento", "analise", "concluida"] },
+                            statusEsperado: { type: "string", enum: ["pendente", "andamento", "analise", "concluida"] },
+                        },
+                    }),
+                },
+            ),
         },
         "/tarefas/{codigo}/coluna": {
             patch: operation(
@@ -458,13 +465,13 @@ const swaggerSpecification = {
         "/avisos": {
             get: operation(
                 ["Painel"],
-                "Central de avisos de quem está logado: { naoLidos, gravados (no máximo 30: tarefa recebida e capacitação nova), situacao (atrasadas, a vencer, capacitação próxima) }. Tarefas só de projetos com acesso completo",
+                "Sininho de quem está logado (sessão 32c): { numero, acao (no máximo 30: atrasada, para_aprovar, vence_hoje, vence_amanha, capacitacao), novidades (no máximo 30 avisos gravados, autor com foto), equipe (só com gestao.visoes: carga da semana acima do limite), limiteSobrecarga (null sem gestao.visoes) }. numero = itens de ação + novidades não lidas. Tarefas só de projetos com acesso completo",
             ),
         },
         "/avisos/lidos": {
             patch: operation(
                 ["Painel"],
-                "Marcar avisos como lidos: { codigos?: string[] }, sem codigos marca todos; códigos de outra pessoa são ignorados. Devolve { naoLidos }. 400 AVISOS_CODIGOS_INVALIDOS",
+                "Marcar avisos como lidos: { codigos?: string[] }, sem codigos marca todos; códigos de outra pessoa são ignorados. Devolve { numero }. 400 AVISOS_CODIGOS_INVALIDOS",
                 {
                     requestBody: jsonBody({
                         type: "object",
@@ -700,7 +707,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/auth/perfil": {
         put: operation(
             ["Autenticação"],
-            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio)",
+            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
             json,
         ),
     },
@@ -779,6 +786,14 @@ const rotasFase1: Record<string, Record<string, object>> = {
         put: operation(
             ["Configurações"],
             "Gravar as regras da precificação (diretores; todos os campos obrigatórios; 400 REGRA_PRECIFICACAO_INVALIDA)",
+            json,
+        ),
+    },
+    "/config/avisos": {
+        get: operation(["Configurações"], "Limite de sobrecarga do sininho ({ limiteSobrecarga }; quem tem gestao.visoes)"),
+        put: operation(
+            ["Configurações"],
+            "Gravar o limite de sobrecarga ({ limiteSobrecarga } inteiro de 1 a 99; config.estrutura; 400 LIMITE_SOBRECARGA_INVALIDO)",
             json,
         ),
     },

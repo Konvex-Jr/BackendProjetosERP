@@ -850,6 +850,50 @@ curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/config/
 
 **Voltar:** a 033 apaga colunas. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
 
+### Publicação da sessão 32c (sininho refeito e avisos por e-mail): migração 034
+
+O que muda no banco: só cria. Coluna `usuarios.avisos_email` (ligada para todos), tabelas `emails_pendentes` (fila dos e-mails de aviso), `config_avisos` (limite de sobrecarga do sininho, padrão 8) e `rotinas_execucao` (dia em que cada rotina diária rodou). A API passa a ter duas rotinas novas: a fila de e-mails (a cada minuto, a primeira 30 s depois de subir) e a de prazos (7h de São Paulo, junto da lixeira e da limpeza da fila; se a API estava fora às 7h, roda ao subir). Back e front juntos.
+
+**Parte 0, conferir o `.env` e o compose (antes):** os e-mails usam o SMTP e o `APP_URL` da sessão 25a, que já chegam ao backend pelo `docker-compose.yml` (`APP_URL: https://${DOMINIO:-erp.konvexjr.com.br}`). Conferir que nada mudou:
+
+```bash
+cd /docker/erp-konvex
+grep -E '^(SMTP_HOST|SMTP_PORTA|SMTP_USUARIO|EMAIL_REMETENTE)=' .env | sed 's/=.*/=(definido)/'
+docker compose config | grep -E 'APP_URL|AGENDADOR'
+```
+
+Tem de listar as quatro variáveis do SMTP e o `APP_URL` com o domínio. `AGENDADOR` não deve aparecer (se aparecer `desligado`, os e-mails não saem).
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 034_avisos_email.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/config/avisos   # 401
+```
+
+**Parte 4, pela tela:** o sininho abre com "Precisa de você", "Novidades" e, para diretores e gerentes, "Equipe"; Configurações tem a aba **Avisos** com "Sobrecarga: mais de 8 tarefas abertas na semana"; Meu perfil tem o interruptor **Receber avisos por e-mail**. Passar uma tarefa a alguém de teste e conferir que o e-mail "Nova tarefa para você" chega em até 2 minutos. Se não chegar:
+
+```bash
+docker logs konvex-backend 2>&1 | grep -iE 'e-mail|smtp|agendador' | tail -20
+docker exec konvex-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT tipo, tentativas, ultimo_erro, enviado_em, descartado_em FROM emails_pendentes ORDER BY criado_em DESC LIMIT 10"'
+```
+
+`descartado_em` preenchido sem erro = a regra barrou (e-mail desligado, sem acesso ao projeto, convite pendente); `ultimo_erro` = falha do SMTP (tenta de novo a cada minuto, até 5 vezes).
+
+**Parte 5, na manhã seguinte (depois das 7h):** a rotina de prazos não escreve no log quando dá certo; só a falha aparece (`Agendador: a rotina "prazos" falhou: ...`). Conferir as duas coisas:
+
+```bash
+docker logs konvex-backend --since 12h 2>&1 | grep -i 'agendador' | tail -5     # vazio = sem falha
+docker exec konvex-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT nome, dia FROM rotinas_execucao ORDER BY nome"'
+```
+
+`prazos`, `lixeira` e `limpeza-emails` têm de estar com o dia de hoje.
+
+**Voltar:** a 034 só cria; o backend antigo ignora as tabelas e a coluna novas. Dá para voltar backend e frontend juntos sem restaurar o banco (os e-mails da fila param de sair). Restaurar o `pg_dump` só se a migração falhar no meio.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.

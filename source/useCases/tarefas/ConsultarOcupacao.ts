@@ -137,6 +137,11 @@ export default class ConsultarOcupacao {
         return { codigoUsuario, de: diaIso(de), ate: diaIso(ate), contagem, itens };
     }
 
+    /** Todas as tarefas já na forma da contagem (sessão 32c: carga da equipe no sininho). */
+    async tarefasParaContagem(): Promise<TarefaParaContagem[]> {
+        return (await this.carregar(await this.factory.criarTarefaRepository().listar())).tarefas;
+    }
+
     private semanaDe(dia: Date): Periodo {
         const de = segundaDaSemana(dia);
         return { de, ate: new Date(de.getTime() + 6 * DIA) };

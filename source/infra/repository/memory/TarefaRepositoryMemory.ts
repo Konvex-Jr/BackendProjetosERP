@@ -2,6 +2,7 @@ import StatusTarefa from "../../../domain/enum/StatusTarefa";
 import ItemChecklistTarefa from "../../../domain/entity/ItemChecklistTarefa";
 import Tarefa from "../../../domain/entity/Tarefa";
 import { fimDaSemana } from "../../../shared/datas";
+import { noDia } from "../../../domain/service/ocupacao";
 import TarefaRepositoryInterface, { ContagemTarefas, TarefaNaLixeira } from "../../../domain/interfaces/TarefaRepositoryInterface";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { reposicionar } from "../database/TarefaRepositoryDatabase";
@@ -80,6 +81,16 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
             else if (t.dataFim <= domingo) contagem.semana++;
         }
         return mapa;
+    }
+
+    async listarComPrazoEm(dias: Date[]): Promise<Tarefa[]> {
+        // Por dia, como o `data_fim = ANY($1::date[])` do banco: um prazo com hora (meio-dia vindo da tela) também conta.
+        const alvo = new Set(dias.map((d) => noDia(d).getTime()));
+        return this.ordenadas(
+            this.ativas.filter(
+                (t) => alvo.has(noDia(t.dataFim).getTime()) && t.status !== StatusTarefa.CONCLUIDA && t.status !== StatusTarefa.ANALISE,
+            ),
+        );
     }
 
     async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
@@ -175,6 +186,10 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     async travarNaLixeiraAntesDe(codigo: string, limite: Date): Promise<boolean> {
         const l = this.lixeira.get(codigo);
         return !!l && l.em.getTime() < limite.getTime();
+    }
+
+    async travarStatus(codigo: string): Promise<StatusTarefa | null> {
+        return this.ativas.find((t) => t.codigo === codigo)?.status ?? null;
     }
 
     async excluirPorProjeto(codigoProjeto: string): Promise<void> {

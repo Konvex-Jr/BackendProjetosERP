@@ -7,15 +7,19 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface {
     constructor(private readonly conexao: ConexaoBanco) {}
 
-    async criarVarios(avisos: NovoAviso[]): Promise<void> {
+    async criarVarios(avisos: NovoAviso[]): Promise<NovoAviso[]> {
+        const gravados: NovoAviso[] = [];
         for (const a of avisos) {
-            await this.conexao.consultar(
+            const linhas = await this.conexao.consultar(
                 `INSERT INTO avisos (usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo)
                  VALUES ($1, $2, $3, $4, $5)
-                 ON CONFLICT (usuario_codigo, tarefa_codigo) WHERE tipo = 'tarefa_recebida' AND lido_em IS NULL DO NOTHING`,
+                 ON CONFLICT (usuario_codigo, tarefa_codigo) WHERE tipo = 'tarefa_recebida' AND lido_em IS NULL DO NOTHING
+                 RETURNING codigo`,
                 [a.codigoUsuario, a.tipo, a.codigoTarefa, a.codigoCapacitacao, a.codigoAutor],
             );
+            if (linhas.length) gravados.push(a);
         }
+        return gravados;
     }
 
     async listarDoUsuario(codigoUsuario: string): Promise<RegistroAviso[]> {

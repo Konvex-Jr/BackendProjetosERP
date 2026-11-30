@@ -72,7 +72,7 @@ describe("Lixeira de tarefas (HTTP)", () => {
             expect((await servidor.chamar("get", `/tarefas/${t.codigo}/${rota}`, { usuario: bia })).status).toBe(404);
         }
         const avisos = (await servidor.chamar("get", "/avisos", { usuario: bia })).corpo;
-        expect(avisos.naoLidos).toBe(0);
+        expect(avisos.numero).toBe(0);
         expect(JSON.stringify(avisos)).not.toContain(t.codigo);
         const agenda = await servidor.chamar("get", `/agenda?de=${iso(dia)}&ate=${iso(dia)}`, { usuario: bia });
         expect(JSON.stringify(agenda.corpo)).not.toContain(t.codigo);

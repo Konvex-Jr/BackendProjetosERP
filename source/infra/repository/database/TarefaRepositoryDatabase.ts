@@ -106,6 +106,17 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         return mapa;
     }
 
+    async listarComPrazoEm(dias: Date[]): Promise<Tarefa[]> {
+        if (!dias.length) return [];
+        const linhas = await this.conexao.consultar(
+            `SELECT codigo FROM tarefas
+             WHERE excluida_em IS NULL AND status::text NOT IN ('concluida', 'analise') AND data_fim = ANY($1::date[])
+             ORDER BY posicao, data_fim, prioridade`,
+            [dias.map(dataParaSql)],
+        );
+        return this.carregar(linhas.map((l) => l.codigo));
+    }
+
     async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
         const linhas = await this.conexao.consultar(
             `SELECT t.codigo
@@ -262,6 +273,14 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
             limite,
         ]);
         return linhas.length > 0;
+    }
+
+    async travarStatus(codigo: string): Promise<StatusTarefa | null> {
+        const linhas = await this.conexao.consultar(
+            "SELECT status::text AS status FROM tarefas WHERE codigo = $1 AND excluida_em IS NULL FOR UPDATE",
+            [codigo],
+        );
+        return linhas.length ? (linhas[0].status as StatusTarefa) : null;
     }
 
     private async naLixeira(linhas: any[]): Promise<TarefaNaLixeira[]> {

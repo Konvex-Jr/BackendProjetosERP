@@ -16,6 +16,9 @@ export default class EditarUsuario {
 
     /** `autoEdicao` (PUT /auth/perfil): a pessoa não escolhe senioridade, então não se exige uma. */
     async execute(input: EditarUsuarioInput, opcoes: { autoEdicao?: boolean } = {}): Promise<Usuario> {
+        if (input.avisosEmail !== undefined && typeof input.avisosEmail !== "boolean") {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.USUARIO.AVISOS_EMAIL_INVALIDO, "AVISOS_EMAIL_INVALIDO");
+        }
         const usuarios = this.factory.criarUsuarioRepository();
         const atual = await usuarios.buscarPorCodigo(input.codigo);
         if (!atual) throw new ErroNaoEncontrado(MENSAGENS_DE_ERRO.USUARIO.NAO_ENCONTRADO);
@@ -47,6 +50,11 @@ export default class EditarUsuario {
             ...detalhes,
         });
         await usuarios.editar(editado);
+        // O `editar` não grava a coluna: só a própria pessoa liga ou desliga (e só se mandou o campo).
+        if (typeof input.avisosEmail === "boolean" && input.avisosEmail !== atual.avisosEmail) {
+            await usuarios.definirAvisosEmail(atual.codigo, input.avisosEmail);
+            return editado.copiar({ avisosEmail: input.avisosEmail });
+        }
         return editado;
     }
 }
