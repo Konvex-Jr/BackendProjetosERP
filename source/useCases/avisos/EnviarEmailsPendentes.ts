@@ -27,35 +27,70 @@ export default class EnviarEmailsPendentes {
         private readonly appUrl: string,
     ) {}
 
+    /**
+     * Uma transação por e-mail: um erro no meio não desfaz o `marcarEnviado` dos que já saíram (seria e-mail em dobro).
+     * Até 20 voltas; a linha que falhou continua na fila, então cada volta pula as já vistas nesta chamada.
+     */
     async processar(agora: Date): Promise<ResultadoEnvio> {
-        return this.factory.emTransacao(async (tx) => {
-            const resultado: ResultadoEnvio = { enviados: 0, descartados: 0, falhas: 0 };
-            const fila = tx.criarEmailPendenteRepository();
-            for (const email of await fila.pendentes(LOTE)) {
-                const montado = await this.montar(tx, email);
-                if (!montado) {
-                    await fila.descartar(email.codigo, agora);
-                    resultado.descartados++;
-                    continue;
+        const resultado: ResultadoEnvio = { enviados: 0, descartados: 0, falhas: 0 };
+        const vistos = new Set<string>();
+        for (let i = 0; i < LOTE; i++) {
+            let atual: string | null = null;
+            try {
+                const fim = await this.factory.emTransacao(async (tx) => {
+                    const fila = tx.criarEmailPendenteRepository();
+                    const email = (await fila.pendentes(vistos.size + 1)).find((e) => !vistos.has(e.codigo));
+                    if (!email) return true;
+                    atual = email.codigo;
+                    vistos.add(email.codigo);
+                    await this.tratar(tx, email, agora, resultado);
+                    return false;
+                });
+                if (fim) break;
+            } catch (erro) {
+                if (!atual) {
+                    console.error(`Falha ao ler a fila de e-mails: ${mensagemDe(erro)}`);
+                    break;
                 }
                 try {
-                    await tx.criarEnvioEmail().enviar(montado);
-                    await fila.marcarEnviado(email.codigo, agora);
-                    resultado.enviados++;
-                } catch (erro) {
-                    resultado.falhas++;
-                    const mensagem = erro instanceof Error ? erro.message : String(erro);
-                    const tentativas = await fila.registrarFalha(email.codigo, mensagem);
-                    if (tentativas >= MAX_TENTATIVAS) {
-                        await fila.descartar(email.codigo, agora);
-                        resultado.descartados++;
-                        // Sem corpo nem e-mail da pessoa no log.
-                        console.error(`E-mail de aviso ${email.codigo} descartado depois de ${tentativas} falhas: ${mensagem}`);
-                    }
+                    await this.registrarFalha(this.factory, atual, mensagemDe(erro), agora, resultado);
+                } catch (erro2) {
+                    console.error(`Falha ao registrar o erro do e-mail ${atual}: ${mensagemDe(erro2)}`);
+                    break;
                 }
             }
-            return resultado;
-        });
+        }
+        return resultado;
+    }
+
+    private async tratar(tx: RepositoryFactoryInterface, email: EmailPendente, agora: Date, resultado: ResultadoEnvio) {
+        const fila = tx.criarEmailPendenteRepository();
+        const montado = await this.montar(tx, email);
+        if (!montado) {
+            await fila.descartar(email.codigo, agora);
+            resultado.descartados++;
+            return;
+        }
+        try {
+            await tx.criarEnvioEmail().enviar(montado);
+        } catch (erro) {
+            await this.registrarFalha(tx, email.codigo, mensagemDe(erro), agora, resultado);
+            return;
+        }
+        await fila.marcarEnviado(email.codigo, agora);
+        resultado.enviados++;
+    }
+
+    private async registrarFalha(f: RepositoryFactoryInterface, codigo: string, mensagem: string, agora: Date, resultado: ResultadoEnvio) {
+        const fila = f.criarEmailPendenteRepository();
+        const tentativas = await fila.registrarFalha(codigo, mensagem);
+        resultado.falhas++;
+        if (tentativas >= MAX_TENTATIVAS) {
+            await fila.descartar(codigo, agora);
+            resultado.descartados++;
+            // Sem corpo nem e-mail da pessoa no log.
+            console.error(`E-mail de aviso ${codigo} descartado depois de ${tentativas} falhas: ${mensagem}`);
+        }
     }
 
     /** Apaga da fila o que foi enviado ou descartado há mais de 30 dias. */
@@ -96,4 +131,8 @@ export default class EnviarEmailsPendentes {
         });
         return { para: usuario.email, ...texto };
     }
+}
+
+function mensagemDe(erro: unknown): string {
+    return erro instanceof Error ? erro.message : String(erro);
 }

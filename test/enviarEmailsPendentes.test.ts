@@ -92,4 +92,32 @@ describe("EnviarEmailsPendentes", () => {
         expect(await envio.limpar(new Date("2026-10-25T00:00:00.000Z"))).toBe(0);
         expect(await envio.limpar(new Date("2026-12-01T00:00:00.000Z"))).toBe(1);
     });
+
+    it("erro ao montar o 2º não desfaz o 1º nem trava o 3º", async () => {
+        const { envio, enviados, tarefa, factory, membro, gerente, senioridade, fila } = await cenario();
+        const ruim = comPapel(new Usuario("Ruim", "ruim@konvex.com.br", true, "h", senioridade, "usr-ruim"), "membro");
+        await factory.criarUsuarioRepository().criar(ruim);
+        const novo = (codigoUsuario: string) => ({
+            codigoUsuario,
+            tipo: "tarefa_recebida" as const,
+            codigoTarefa: tarefa.codigo,
+            codigoAutor: gerente.codigo,
+            diaPrazo: null,
+        });
+        await fila.enfileirar([novo(membro.codigo)]);
+        await fila.enfileirar([novo(ruim.codigo)]);
+        await fila.enfileirar([novo(membro.codigo)]);
+        const repo = factory.criarUsuarioRepository();
+        const original = repo.buscarPorCodigo.bind(repo);
+        jest.spyOn(repo, "buscarPorCodigo").mockImplementation(async (c: string) => {
+            if (c === ruim.codigo) throw new Error("banco caiu");
+            return original(c);
+        });
+        const r = await envio.processar(AGORA);
+        expect(r).toMatchObject({ enviados: 2, falhas: 1 });
+        expect(enviados).toHaveLength(2);
+        const r2 = await envio.processar(AGORA);
+        expect(r2).toMatchObject({ enviados: 0, falhas: 1 });
+        expect(enviados).toHaveLength(2);
+    });
 });
