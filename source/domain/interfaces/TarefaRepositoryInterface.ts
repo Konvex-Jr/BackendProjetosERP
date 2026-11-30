@@ -29,6 +29,8 @@ export default interface TarefaRepositoryInterface {
     listarCodigosPorProjeto(codigoProjeto: string, opcoes?: { ativas?: boolean }): Promise<string[]>;
     /** Contagens por projeto (sem permissão: o progresso é igual para quem vê o projeto). `hoje` é o dia de São Paulo. */
     contarPorProjetos(codigosProjetos: string[], hoje: Date): Promise<Map<string, ContagemTarefas>>;
+    /** Tarefas abertas (nem concluída nem em análise) fora da lixeira com prazo em um dos dias (meia-noite UTC). */
+    listarComPrazoEm(dias: Date[]): Promise<Tarefa[]>;
     listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]>;
     buscarPorCodigo(codigo: string): Promise<Tarefa | null>;
     editar(tarefa: Tarefa): Promise<Tarefa>;

@@ -106,6 +106,17 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         return mapa;
     }
 
+    async listarComPrazoEm(dias: Date[]): Promise<Tarefa[]> {
+        if (!dias.length) return [];
+        const linhas = await this.conexao.consultar(
+            `SELECT codigo FROM tarefas
+             WHERE excluida_em IS NULL AND status::text NOT IN ('concluida', 'analise') AND data_fim = ANY($1::date[])
+             ORDER BY posicao, data_fim, prioridade`,
+            [dias.map(dataParaSql)],
+        );
+        return this.carregar(linhas.map((l) => l.codigo));
+    }
+
     async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
         const linhas = await this.conexao.consultar(
             `SELECT t.codigo

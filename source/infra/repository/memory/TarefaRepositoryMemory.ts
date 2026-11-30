@@ -82,6 +82,15 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         return mapa;
     }
 
+    async listarComPrazoEm(dias: Date[]): Promise<Tarefa[]> {
+        const alvo = new Set(dias.map((d) => d.getTime()));
+        return this.ordenadas(
+            this.ativas.filter(
+                (t) => alvo.has(t.dataFim.getTime()) && t.status !== StatusTarefa.CONCLUIDA && t.status !== StatusTarefa.ANALISE,
+            ),
+        );
+    }
+
     async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
         return this.ordenadas(this.ativas.filter((t) => t.responsaveis.some((r) => r.codigo === codigoUsuario)));
     }

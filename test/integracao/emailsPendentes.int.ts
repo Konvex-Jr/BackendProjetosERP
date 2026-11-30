@@ -159,4 +159,27 @@ descrever("fila de e-mails, config de avisos e rotinas contra PostgreSQL", () =>
         expect((await um("SELECT count(*)::int AS n FROM emails_pendentes")).n).toBe(1);
         expect((await um("SELECT count(*)::int AS n FROM avisos")).n).toBe(1);
     });
+
+    it("listarComPrazoEm: só abertas, fora da lixeira, nos dias pedidos", async () => {
+        const repo = factory.criarTarefaRepository();
+        const nova = async (titulo: string, fim: string, status = "pendente") =>
+            (
+                await um(
+                    `INSERT INTO tarefas (titulo, projeto_codigo, coluna_codigo, status, data_inicio, data_fim, prioridade, criada_por_codigo, data_conclusao)
+                     VALUES ($1, $2, $3, $4, '2026-11-02', $5, 'P3', $6, $7) RETURNING codigo`,
+                    [titulo, id.projeto, id.coluna, status, fim, id.ana, status === "concluida" ? "2026-12-01" : null],
+                )
+            ).codigo as string;
+        const a = await nova("prazo-a", "2026-12-10");
+        const b = await nova("prazo-b", "2026-12-12");
+        await nova("prazo-c", "2026-12-11");
+        await nova("concluida", "2026-12-10", "concluida");
+        await nova("analise", "2026-12-12", "analise");
+        const lixo = await nova("lixeira", "2026-12-10");
+        await pool.query("UPDATE tarefas SET excluida_em = now() WHERE codigo = $1", [lixo]);
+        const lista = await repo.listarComPrazoEm([new Date("2026-12-10T00:00:00.000Z"), new Date("2026-12-12T00:00:00.000Z")]);
+        expect(lista.map((t) => t.codigo).sort()).toEqual([a, b].sort());
+        expect(lista.find((t) => t.codigo === a)!.dataFim.toISOString()).toBe("2026-12-10T00:00:00.000Z");
+        expect(await repo.listarComPrazoEm([])).toEqual([]);
+    });
 });
