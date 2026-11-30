@@ -190,6 +190,13 @@ export const MENSAGENS_DE_ERRO = {
         PESSOA_NAO_ENCONTRADA: "Pessoa não encontrada.",
     },
 
+    PAUSA: {
+        NOME_INVALIDO: "O nome (nome) da pausa ou feriado deve ter de 1 a 80 caracteres.",
+        TIPO_INVALIDO: "O tipo (tipo) deve ser feriado ou pausa.",
+        FIM_ANTES_DO_INICIO: (nome: string) => `O fim (fim) de "${nome}" não pode ser antes do início (inicio).`,
+        LISTA_INVALIDA: "A lista de pausas (pausas) deve ser uma lista de objetos com nome, tipo, inicio e fim.",
+    },
+
     AVISOS: {
         LIMITE_SOBRECARGA_INVALIDO: "O limite de sobrecarga precisa ser um número inteiro de 1 a 99.",
         CODIGOS_INVALIDOS: "Os códigos (codigos) devem ser uma lista de textos.",

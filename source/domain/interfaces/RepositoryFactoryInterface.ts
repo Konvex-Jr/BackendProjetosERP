@@ -1,6 +1,7 @@
 import PermissoesRepositoryInterface from "./PermissoesRepositoryInterface";
 import TarefaEventoRepositoryInterface from "./TarefaEventoRepositoryInterface";
 import AvisoRepositoryInterface from "./AvisoRepositoryInterface";
+import PausaRepositoryInterface from "./PausaRepositoryInterface";
 import ConfigAvisosRepositoryInterface from "./ConfigAvisosRepositoryInterface";
 import EmailPendenteRepositoryInterface from "./EmailPendenteRepositoryInterface";
 import RotinaExecucaoRepositoryInterface from "./RotinaExecucaoRepositoryInterface";
@@ -58,6 +59,7 @@ export default interface RepositoryFactoryInterface {
     criarAvisoRepository(): AvisoRepositoryInterface;
     criarEmailPendenteRepository(): EmailPendenteRepositoryInterface;
     criarConfigAvisosRepository(): ConfigAvisosRepositoryInterface;
+    criarPausaRepository(): PausaRepositoryInterface;
     criarRotinaExecucaoRepository(): RotinaExecucaoRepositoryInterface;
     criarTarefaEventoRepository(): TarefaEventoRepositoryInterface;
     criarReuniaoRepository(): ReuniaoRepositoryInterface;

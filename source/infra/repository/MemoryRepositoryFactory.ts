@@ -1,6 +1,7 @@
 import TarefaEventoRepositoryMemory from "./memory/TarefaEventoRepositoryMemory";
 import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
+import PausaRepositoryMemory from "./memory/PausaRepositoryMemory";
 import ConfigAvisosRepositoryMemory from "./memory/ConfigAvisosRepositoryMemory";
 import EmailPendenteRepositoryMemory from "./memory/EmailPendenteRepositoryMemory";
 import RotinaExecucaoRepositoryMemory from "./memory/RotinaExecucaoRepositoryMemory";
@@ -106,6 +107,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly avisoRepository = new AvisoRepositoryMemory();
     private readonly emailPendenteRepository = new EmailPendenteRepositoryMemory();
     private readonly configAvisosRepository = new ConfigAvisosRepositoryMemory();
+    private readonly pausaRepository = new PausaRepositoryMemory();
     private readonly rotinaExecucaoRepository = new RotinaExecucaoRepositoryMemory();
     private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
     private readonly reuniaoRepository = new ReuniaoRepositoryMemory();
@@ -192,6 +194,10 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarEmailPendenteRepository() {
         return this.emailPendenteRepository;
+    }
+
+    criarPausaRepository() {
+        return this.pausaRepository;
     }
 
     criarConfigAvisosRepository() {

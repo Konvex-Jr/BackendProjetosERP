@@ -809,6 +809,19 @@ const rotasFase1: Record<string, Record<string, object>> = {
             json,
         ),
     },
+    "/pausas": {
+        get: operation(
+            ["Configurações"],
+            "Feriados e pausas da Konvex (todo logado): [{ codigo, nome, tipo, inicio, fim }], datas AAAA-MM-DD",
+        ),
+    },
+    "/config/pausas": {
+        put: operation(
+            ["Configurações"],
+            "Gravar a lista inteira de feriados e pausas ({ pausas: [{ codigo?, nome, tipo feriado|pausa, inicio, fim }] }; config.estrutura; 400 PAUSA_INVALIDA)",
+            json,
+        ),
+    },
     "/senioridades/{codigo}": {
         put: operation(["Configurações"], "Editar nome e ordem da senioridade (diretores)", comCodigo(json)),
         delete: operation(["Configurações"], "Excluir senioridade que ninguém usa (409 SENIORIDADE_EM_USO)", comCodigo()),
