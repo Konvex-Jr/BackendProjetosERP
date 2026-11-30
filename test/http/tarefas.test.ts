@@ -118,10 +118,13 @@ describe("Tarefas pela API", () => {
         expect(r.status).toBe(200);
         expect(r.corpo.prioridade).toBeUndefined();
         expect(r.corpo.dependeDe).toEqual([a.corpo.codigo]);
-        // dependeDe vale mais que o campo antigo; codigoDependencia nulo limpa.
+        // Front antigo em cache manda codigoDependencia nulo ao ler a lista nova: mantém as predecessoras.
+        expect((await editar({ codigoDependencia: null })).corpo.dependeDe).toEqual([a.corpo.codigo]);
+        expect((await editar({})).corpo.dependeDe).toEqual([a.corpo.codigo]);
+        // dependeDe vale mais que o campo antigo; lista vazia ou nula limpa.
         expect((await editar({ dependeDe: [], codigoDependencia: a.corpo.codigo })).corpo.dependeDe).toEqual([]);
         expect((await editar({ codigoDependencia: a.corpo.codigo })).corpo.dependeDe).toEqual([a.corpo.codigo]);
-        expect((await editar({ codigoDependencia: null })).corpo.dependeDe).toEqual([]);
+        expect((await editar({ dependeDe: null })).corpo.dependeDe).toEqual([]);
         const invalida = await editar({ dependeDe: "x" });
         expect(invalida.status).toBe(400);
         expect(invalida.corpo.codigo).toBe("DEPENDENCIAS_INVALIDAS");

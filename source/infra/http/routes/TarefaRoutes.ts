@@ -50,16 +50,19 @@ function lerChecklist(valor: unknown) {
 }
 
 /**
- * Predecessoras do corpo (sessão 33a). `dependeDe` (lista) vale mais; sem ela, o campo antigo `codigoDependencia`
- * (texto ou nulo, de front antigo em cache) vira lista de um ou vazia. Nenhum dos dois = undefined (mantém).
+ * Predecessoras do corpo (sessão 33a). `dependeDe` (lista) vale mais; nula ou vazia limpa. Sem ela, o campo antigo
+ * `codigoDependencia` (front antigo em cache) só conta se for texto (vira lista de um) ou lista; nulo ou ausente
+ * mantém as atuais: o front antigo manda nulo ao ler a lista nova, e isso não pode apagar as predecessoras.
  */
 function lerDependencias(body: any): string[] | undefined {
-    const valor = body.dependeDe !== undefined ? body.dependeDe : body.codigoDependencia;
-    if (valor === undefined) return undefined;
-    if (valor === null) return [];
-    if (typeof valor === "string" && body.dependeDe === undefined) return [valor];
-    if (Array.isArray(valor) && valor.every((c) => typeof c === "string")) return valor;
-    throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIAS_INVALIDAS, "DEPENDENCIAS_INVALIDAS");
+    const lista = (valor: unknown): string[] => {
+        if (Array.isArray(valor) && valor.every((c) => typeof c === "string")) return valor;
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIAS_INVALIDAS, "DEPENDENCIAS_INVALIDAS");
+    };
+    if (body.dependeDe !== undefined) return body.dependeDe === null ? [] : lista(body.dependeDe);
+    const antigo = body.codigoDependencia;
+    if (antigo === undefined || antigo === null) return undefined;
+    return typeof antigo === "string" ? [antigo] : lista(antigo);
 }
 
 /** Campos do cronograma do corpo (sessão 33a). Ausente = undefined (mantém ao editar); tipo errado = 400. */

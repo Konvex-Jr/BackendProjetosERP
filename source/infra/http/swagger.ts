@@ -149,7 +149,7 @@ const swaggerSpecification = {
                         type: "array",
                         items: { type: "string" },
                         description:
-                            "Predecessoras (sessão 33a), tarefas do mesmo projeto e sem ciclo. Ao editar, ausente mantém. Aceita também o campo antigo `codigoDependencia` (texto ou null). `prioridade` saiu e é ignorada.",
+                            "Predecessoras (sessão 33a), tarefas do mesmo projeto e sem ciclo. Ao editar, ausente mantém; lista vazia ou null limpa. Sem `dependeDe`, o campo antigo `codigoDependencia` em texto vira lista de um; null ou ausente mantém. `prioridade` saiu e é ignorada.",
                     },
                     codigoFase: {
                         type: "string",
