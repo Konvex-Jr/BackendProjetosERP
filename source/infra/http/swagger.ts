@@ -458,13 +458,13 @@ const swaggerSpecification = {
         "/avisos": {
             get: operation(
                 ["Painel"],
-                "Central de avisos de quem está logado: { naoLidos, gravados (no máximo 30: tarefa recebida e capacitação nova), situacao (atrasadas, a vencer, capacitação próxima) }. Tarefas só de projetos com acesso completo",
+                "Sininho de quem está logado (sessão 32c): { numero, acao (no máximo 30: atrasada, para_aprovar, vence_hoje, vence_amanha, capacitacao), novidades (no máximo 30 avisos gravados, autor com foto), equipe (só com gestao.visoes: carga da semana acima do limite), limiteSobrecarga (null sem gestao.visoes) }. numero = itens de ação + novidades não lidas. Tarefas só de projetos com acesso completo",
             ),
         },
         "/avisos/lidos": {
             patch: operation(
                 ["Painel"],
-                "Marcar avisos como lidos: { codigos?: string[] }, sem codigos marca todos; códigos de outra pessoa são ignorados. Devolve { naoLidos }. 400 AVISOS_CODIGOS_INVALIDOS",
+                "Marcar avisos como lidos: { codigos?: string[] }, sem codigos marca todos; códigos de outra pessoa são ignorados. Devolve { numero }. 400 AVISOS_CODIGOS_INVALIDOS",
                 {
                     requestBody: jsonBody({
                         type: "object",

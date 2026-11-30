@@ -4,7 +4,7 @@ import ModelRoutes from "./ModelRoutes";
 import ConsultarAvisos from "../../../useCases/avisos/ConsultarAvisos";
 import { exigirAutenticado } from "../../../shared/seguranca/permissoes";
 
-/** Central de avisos (sessão 26a): de todo logado; sem permissão no catálogo. */
+/** Sininho (sessões 26a e 32c): de todo logado; sem permissão no catálogo. Equipe e limite só com `gestao.visoes`. */
 export default class AvisoRoutes implements ModelRoutes {
     constructor(
         private readonly http: Http,

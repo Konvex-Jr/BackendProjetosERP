@@ -1,14 +1,31 @@
+import Tarefa from "../../domain/entity/Tarefa";
+import { STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
+import StatusTarefa from "../../domain/enum/StatusTarefa";
 import { TipoAviso } from "../../domain/interfaces/AvisoRepositoryInterface";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
-import { calcularSituacao, ItemSituacao, TarefaDoAviso, tarefaDoAviso } from "../../domain/service/situacaoAvisos";
+import {
+    CapacitacaoDoAviso,
+    ItemAcao,
+    MAXIMO_ACAO,
+    PedidoParaAprovar,
+    PessoaDoAviso,
+    TarefaDoAviso,
+    cargaDaSemana,
+    equipeSobrecarregada,
+    montarAcao,
+    tarefaDoAviso,
+} from "../../domain/service/situacaoAvisos";
 import { hoje as hojeEmSaoPaulo } from "../../shared/datas";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
-import { acessoAoProjeto } from "../../shared/seguranca/visibilidadeProjetos";
+import { regrasTarefa } from "../../shared/seguranca/regrasTarefa";
+import { acessoAoProjeto, temVisoesDaGestao } from "../../shared/seguranca/visibilidadeProjetos";
+import ConsultarOcupacao from "../tarefas/ConsultarOcupacao";
+import { contextosDasTarefas } from "../tarefas/contextoTarefa";
 
 const DIA = 86_400_000;
-const MAXIMO_GRAVADOS = 30;
+const MAXIMO_NOVIDADES = 30;
 const DIAS_DE_LIDO = 30;
 
 export type AvisoGravado = {
@@ -16,20 +33,26 @@ export type AvisoGravado = {
     tipo: TipoAviso;
     criadoEm: string;
     lido: boolean;
-    autor: { codigo: string; nome: string } | null;
-} & ({ tarefa: TarefaDoAviso } | { capacitacao: { codigo: string; titulo: string; data: string; hora: string } });
+    autor: PessoaDoAviso | null;
+} & ({ tarefa: TarefaDoAviso } | { capacitacao: CapacitacaoDoAviso });
 
 export interface RespostaAvisos {
-    naoLidos: number;
-    gravados: AvisoGravado[];
-    situacao: ItemSituacao[];
+    /** Itens de ação (todos, antes do corte de 30) + novidades não lidas (das mostradas). */
+    numero: number;
+    acao: ItemAcao[];
+    novidades: AvisoGravado[];
+    /** Só com `gestao.visoes`; vazio para os demais. */
+    equipe: (PessoaDoAviso & { carga: number })[];
+    /** Só com `gestao.visoes`; `null` para os demais. */
+    limiteSobrecarga: number | null;
 }
 
-/** Central de avisos (spec 26a): gravados (com sigilo na leitura) e situação calculada. */
+/** Sininho (sessão 32c, spec 5.1): ação ("Precisa de você"), novidades (avisos gravados) e equipe sobrecarregada. */
 export default class ConsultarAvisos {
     constructor(
         private readonly factory: RepositoryFactoryInterface,
         private readonly agora: () => Date = () => new Date(),
+        private readonly hoje: () => Date = hojeEmSaoPaulo,
     ) {}
 
     async listar(usuario: UsuarioAutenticado): Promise<RespostaAvisos> {
@@ -43,36 +66,60 @@ export default class ConsultarAvisos {
             f.criarCapacitacaoRepository().listar(),
         ]);
         const porProjeto = new Map(projetos.map((p) => [p.codigo, p]));
-        // Só tarefas de projetos com acesso completo: vale para os gravados e para a situação.
-        const visiveis = minhas.filter((t) => {
+        const completo = (t: Tarefa) => {
             const projeto = porProjeto.get(t.projeto.codigo);
             return !!projeto && acessoAoProjeto(usuario, projeto) === "completo";
-        });
+        };
+        // Só tarefas de projetos com acesso completo, antes de contar e cortar: vale para tudo o que segue.
+        const visiveis = minhas.filter(completo);
         const tarefas = new Map(visiveis.map((t) => [t.codigo, t]));
-        // Sessão 32a: avisos da aprovação falam de tarefas em que a pessoa não é responsável (o líder aprova).
+        // Avisos da aprovação falam de tarefas em que a pessoa não é responsável (quem aprova).
         const faltam = [...new Set(registros.map((r) => r.codigoTarefa).filter((c): c is string => !!c && !tarefas.has(c)))];
         for (const codigo of faltam) {
             const t = await f.criarTarefaRepository().buscarPorCodigo(codigo);
-            const projeto = t ? porProjeto.get(t.projeto.codigo) : undefined;
-            if (t && projeto && acessoAoProjeto(usuario, projeto) === "completo") tarefas.set(t.codigo, t);
+            if (t && completo(t)) tarefas.set(t.codigo, t);
         }
-        const porCapacitacao = new Map(capacitacoes.map((c) => [c.codigo, c]));
+
         const usuarios = f.criarUsuarioRepository();
-        const autores = new Map<string, { codigo: string; nome: string } | null>();
-        const autorDe = async (codigo: string | null) => {
+        const pessoas = new Map<string, PessoaDoAviso | null>();
+        const pessoaDe = async (codigo: string | null) => {
             if (!codigo) return null;
-            if (!autores.has(codigo)) {
+            if (!pessoas.has(codigo)) {
                 const u = await usuarios.buscarPorCodigo(codigo);
-                autores.set(codigo, u ? { codigo: u.codigo, nome: u.nomeExibicao || u.nome } : null);
+                pessoas.set(codigo, u ? { codigo: u.codigo, nome: u.nomeExibicao || u.nome, foto: u.foto } : null);
             }
-            return autores.get(codigo)!;
+            return pessoas.get(codigo)!;
         };
 
-        const gravados: AvisoGravado[] = [];
-        let naoLidos = 0;
+        // "Para aprovar": aviso gravado (lido ou não) enquanto a tarefa segue em análise e a regra `aprovar` vale agora.
+        // Um item por tarefa, com o pedido mais recente (o que está valendo).
+        const pedidos = new Map<string, { codigoAutor: string | null; criadoEm: Date }>();
         for (const r of registros) {
-            const base = { codigo: r.codigo, tipo: r.tipo, criadoEm: r.criadoEm.toISOString(), lido: !!r.lidoEm };
-            let alvo: { tarefa: TarefaDoAviso } | { capacitacao: { codigo: string; titulo: string; data: string; hora: string } };
+            if (r.tipo !== "tarefa_para_aprovar" || !r.codigoTarefa) continue;
+            const atual = pedidos.get(r.codigoTarefa);
+            if (!atual || r.criadoEm > atual.criadoEm) pedidos.set(r.codigoTarefa, { codigoAutor: r.codigoAutor, criadoEm: r.criadoEm });
+        }
+        const emAnalise = [...pedidos.keys()]
+            .map((c) => tarefas.get(c))
+            .filter((t): t is Tarefa => !!t && t.status === StatusTarefa.ANALISE);
+        const paraAprovar: PedidoParaAprovar[] = [];
+        if (emAnalise.length) {
+            const contexto = await contextosDasTarefas(f, emAnalise);
+            for (const t of emAnalise) {
+                const projeto = porProjeto.get(t.projeto.codigo)!;
+                if (!regrasTarefa(usuario, t, projeto, contexto(t, projeto)).aprovar) continue;
+                const pedido = pedidos.get(t.codigo)!;
+                paraAprovar.push({ tarefa: t, pedidoPor: await pessoaDe(pedido.codigoAutor), pedidoEm: pedido.criadoEm });
+            }
+        }
+
+        const todaAcao = montarAcao({ codigoUsuario: usuario.codigo, hoje: this.hoje(), tarefas: visiveis, paraAprovar, capacitacoes });
+
+        const porCapacitacao = new Map(capacitacoes.map((c) => [c.codigo, c]));
+        const novidades: AvisoGravado[] = [];
+        for (const r of registros) {
+            if (novidades.length >= MAXIMO_NOVIDADES) break;
+            let alvo: { tarefa: TarefaDoAviso } | { capacitacao: CapacitacaoDoAviso };
             if (r.tipo !== "capacitacao_nova") {
                 const t = r.codigoTarefa ? tarefas.get(r.codigoTarefa) : undefined;
                 if (!t) continue;
@@ -82,25 +129,44 @@ export default class ConsultarAvisos {
                 if (!c) continue;
                 alvo = { capacitacao: { codigo: c.codigo, titulo: c.titulo, data: c.data.toISOString().slice(0, 10), hora: c.hora } };
             }
-            if (!r.lidoEm) naoLidos++;
-            if (gravados.length < MAXIMO_GRAVADOS) gravados.push({ ...base, autor: await autorDe(r.codigoAutor), ...alvo });
+            novidades.push({
+                codigo: r.codigo,
+                tipo: r.tipo,
+                criadoEm: r.criadoEm.toISOString(),
+                lido: !!r.lidoEm,
+                autor: await pessoaDe(r.codigoAutor),
+                ...alvo,
+            });
         }
 
-        const situacao = calcularSituacao({
-            codigoUsuario: usuario.codigo,
-            hoje: hojeEmSaoPaulo(),
-            tarefas: visiveis,
-            capacitacoes,
-        });
-        return { naoLidos, gravados, situacao };
+        let equipe: RespostaAvisos["equipe"] = [];
+        let limiteSobrecarga: number | null = null;
+        if (temVisoesDaGestao(usuario)) {
+            limiteSobrecarga = (await f.criarConfigAvisosRepository().obter()).limiteSobrecarga;
+            const naEj = (await usuarios.listar({ status: STATUS_NA_EJ })).filter((u) => u.ativo && !u.convitePendente);
+            const contagem = await new ConsultarOcupacao(f, this.hoje).tarefasParaContagem();
+            const carga = cargaDaSemana(
+                contagem,
+                naEj.map((u) => u.codigo),
+                this.hoje(),
+            );
+            equipe = equipeSobrecarregada(
+                naEj.map((u) => ({ codigo: u.codigo, nome: u.nomeExibicao || u.nome, foto: u.foto })),
+                carga,
+                limiteSobrecarga,
+            );
+        }
+
+        const naoLidas = novidades.filter((n) => !n.lido).length;
+        return { numero: todaAcao.length + naoLidas, acao: todaAcao.slice(0, MAXIMO_ACAO), novidades, equipe, limiteSobrecarga };
     }
 
     /** Sem `codigos`: marca todos. Com `codigos`: precisa ser lista de textos; códigos que não são da pessoa são ignorados. */
-    async marcarLidos(usuario: UsuarioAutenticado, codigos?: unknown): Promise<{ naoLidos: number }> {
+    async marcarLidos(usuario: UsuarioAutenticado, codigos?: unknown): Promise<{ numero: number }> {
         if (codigos !== undefined && (!Array.isArray(codigos) || codigos.some((c) => typeof c !== "string"))) {
             throw new ErroValidacao(MENSAGENS_DE_ERRO.AVISOS.CODIGOS_INVALIDOS, "AVISOS_CODIGOS_INVALIDOS");
         }
         await this.factory.criarAvisoRepository().marcarLidos(usuario.codigo, codigos as string[] | undefined);
-        return { naoLidos: (await this.listar(usuario)).naoLidos };
+        return { numero: (await this.listar(usuario)).numero };
     }
 }
