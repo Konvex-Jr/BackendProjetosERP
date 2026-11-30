@@ -1,6 +1,5 @@
 import EditarTarefa from "../source/useCases/tarefas/EditarTarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { criarContexto, criarTarefa, dataInicio, dataFim } from "./fixtures";
 import Projeto from "../source/domain/entity/Projeto";
 
@@ -14,12 +13,10 @@ test("edita os dados de uma tarefa existente", async () => {
         dataInicio,
         dataFim,
         status: StatusTarefa.PENDENTE,
-        prioridade: PrioridadeTarefa.P1,
         codigosResponsaveis: [membro.codigo],
     });
 
     expect(atualizada.titulo).toBe("Tarefa Atualizada");
-    expect(atualizada.prioridade).toBe(PrioridadeTarefa.P1);
 });
 
 describe("colunas na edição", () => {
@@ -33,7 +30,6 @@ describe("colunas na edição", () => {
             dataInicio,
             dataFim,
             status: StatusTarefa.PENDENTE,
-            prioridade: PrioridadeTarefa.P2,
             codigosResponsaveis: [membro.codigo],
             quem: membro,
             ...extra,
@@ -52,7 +48,6 @@ describe("colunas na edição", () => {
             dataFim,
             status: StatusTarefa.CONCLUIDA,
             codigoColuna: revisando.codigo,
-            prioridade: PrioridadeTarefa.P2,
             codigosResponsaveis: [membro.codigo],
             quem: membro,
         });
@@ -98,7 +93,6 @@ describe("checklist na edição (sessão 24b)", () => {
                 dataInicio,
                 dataFim,
                 status: StatusTarefa.PENDENTE,
-                prioridade: PrioridadeTarefa.P2,
                 codigosResponsaveis: [membro.codigo, gerente.codigo],
                 ...extra,
             } as never);

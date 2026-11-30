@@ -25,7 +25,7 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
     }
 
     private semDependenciaNaLixeira(t: Tarefa): Tarefa {
-        return t.dependeDe && this.lixeira.has(t.dependeDe.codigo) ? t.semDependencia() : t;
+        return t.dependeDe.some((c) => this.lixeira.has(c)) ? t.comDependencias(t.dependeDe.filter((c) => !this.lixeira.has(c))) : t;
     }
 
     private fimDa(codigoColuna: string | undefined): number {
@@ -110,9 +110,9 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
 
         const anterior = this.tarefas[indice];
         if (anterior.coluna?.codigo !== tarefa.coluna?.codigo) this.posicoes.set(tarefa.codigo, this.fimDa(tarefa.coluna?.codigo));
-        // Predecessora na lixeira chega como nula: o vínculo fica para quando ela voltar (como no banco).
-        const manter = !tarefa.dependeDe && anterior.dependeDe && this.lixeira.has(anterior.dependeDe.codigo);
-        this.tarefas[indice] = manter ? tarefa.comDependencia(anterior.dependeDe) : tarefa;
+        // Predecessora na lixeira não chega na tarefa lida: o vínculo fica para quando ela voltar (como no banco).
+        const manter = anterior.dependeDe.filter((c) => this.lixeira.has(c) && !tarefa.dependeDe.includes(c));
+        this.tarefas[indice] = manter.length ? tarefa.comDependencias([...manter, ...tarefa.dependeDe]) : tarefa;
         return tarefa;
     }
 
@@ -146,7 +146,9 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         this.tarefas.splice(indice, 1);
         this.lixeira.delete(codigo);
         this.aoExcluir(codigo);
-        this.tarefas = this.tarefas.map((t) => (t.dependeDe?.codigo === codigo ? t.semDependencia() : t));
+        this.tarefas = this.tarefas.map((t) =>
+            t.dependeDe.includes(codigo) ? t.comDependencias(t.dependeDe.filter((c) => c !== codigo)) : t,
+        );
     }
 
     async moverParaLixeira(codigo: string, codigoUsuario: string, em: Date): Promise<void> {

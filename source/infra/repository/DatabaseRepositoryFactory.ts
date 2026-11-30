@@ -25,6 +25,8 @@ import TarefaRepositoryDatabase from "./database/TarefaRepositoryDatabase";
 import CapacitacaoRepositoryDatabase from "./database/CapacitacaoRepositoryDatabase";
 import CapacitacaoFeedbackRepositoryDatabase from "./database/CapacitacaoFeedbackRepositoryDatabase";
 import ColunaProjetoRepositoryDatabase from "./database/ColunaProjetoRepositoryDatabase";
+import FaseProjetoRepositoryInterface from "../../domain/interfaces/FaseProjetoRepositoryInterface";
+import FaseProjetoRepositoryDatabase from "./database/FaseProjetoRepositoryDatabase";
 import AreaRepositoryDatabase from "./database/AreaRepositoryDatabase";
 import CargoRepositoryDatabase from "./database/CargoRepositoryDatabase";
 import PeriodoAreaRepositoryDatabase from "./database/PeriodoAreaRepositoryDatabase";
@@ -83,6 +85,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarColunaProjetoRepository(): ColunaProjetoRepositoryInterface {
         return new ColunaProjetoRepositoryDatabase(this.conexao);
+    }
+
+    criarFaseProjetoRepository(): FaseProjetoRepositoryInterface {
+        return new FaseProjetoRepositoryDatabase(this.conexao);
     }
 
     criarCapacitacaoRepository(): CapacitacaoRepositoryInterface {

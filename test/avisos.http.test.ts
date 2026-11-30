@@ -4,7 +4,6 @@ import PeriodoArea from "../source/domain/entity/PeriodoArea";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import Usuario from "../source/domain/entity/Usuario";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import { hoje } from "../source/shared/datas";
@@ -32,10 +31,9 @@ describe("Avisos (HTTP)", () => {
             dia,
             new Date(dia.getTime() + 10 * UM_DIA),
             StatusTarefa.PENDENTE,
-            PrioridadeTarefa.P2,
             null,
             null,
-            null,
+            [],
             responsaveis,
             [],
             codigo,
@@ -112,10 +110,9 @@ describe("Avisos (HTTP)", () => {
             new Date(dia.getTime() - 10 * UM_DIA),
             new Date(dia.getTime() - 2 * UM_DIA),
             StatusTarefa.PENDENTE,
-            PrioridadeTarefa.P2,
             null,
             null,
-            null,
+            [],
             [outra],
             [],
             "t-sig",
@@ -134,10 +131,9 @@ describe("Avisos (HTTP)", () => {
                     atrasada.dataInicio,
                     atrasada.dataFim,
                     StatusTarefa.PENDENTE,
-                    PrioridadeTarefa.P2,
                     null,
                     null,
-                    null,
+                    [],
                     [diretor],
                     [],
                     "t-sig2",
@@ -160,10 +156,9 @@ describe("Avisos (HTTP)", () => {
                     new Date(dia.getTime() - 10 * UM_DIA),
                     new Date(dia.getTime() - 2 * UM_DIA),
                     StatusTarefa.PENDENTE,
-                    PrioridadeTarefa.P2,
                     null,
                     null,
-                    null,
+                    [],
                     [ctx.gerente],
                     [],
                     "t-res",

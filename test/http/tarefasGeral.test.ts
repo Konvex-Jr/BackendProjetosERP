@@ -5,7 +5,6 @@ import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import Usuario from "../../source/domain/entity/Usuario";
 import { novoGeral } from "../../source/domain/entity/ProjetoGeral";
-import PrioridadeTarefa from "../../source/domain/enum/PrioridadeTarefa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
 import { criarContexto } from "../fixtures";
 import { subirServidor } from "./servidorTeste";
@@ -49,10 +48,9 @@ describe("Tarefas no projeto geral da área", () => {
                     dia("2026-11-01"),
                     dia("2026-11-30"),
                     StatusTarefa.PENDENTE,
-                    PrioridadeTarefa.P2,
                     null,
                     null,
-                    null,
+                    [],
                     [responsavel],
                     [],
                     codigo,

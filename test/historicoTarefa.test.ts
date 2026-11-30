@@ -1,4 +1,4 @@
-import Tarefa from "../source/domain/entity/Tarefa";
+import Tarefa, { DadosCronograma } from "../source/domain/entity/Tarefa";
 import ItemChecklistTarefa from "../source/domain/entity/ItemChecklistTarefa";
 import Usuario from "../source/domain/entity/Usuario";
 import { eventosDaMudanca } from "../source/domain/service/historicoTarefa";
@@ -16,6 +16,8 @@ function copia(
         dataFim: Date;
         responsaveis: Usuario[];
         checklist: ItemChecklistTarefa[];
+        dependeDe: string[];
+        cronograma: DadosCronograma;
     }>,
 ) {
     return new Tarefa(
@@ -24,16 +26,16 @@ function copia(
         m.dataInicio ?? t.dataInicio,
         m.dataFim ?? t.dataFim,
         t.status,
-        t.prioridade,
         m.descricao !== undefined ? m.descricao : t.descricao,
         t.dataConclusao,
-        t.dependeDe,
+        m.dependeDe ?? t.dependeDe,
         m.responsaveis ?? t.responsaveis,
         m.checklist ?? t.checklist,
         t.codigo,
         t.concluidaPor,
         t.criadaPor,
         t.coluna,
+        m.cronograma ?? { codigoFase: t.codigoFase, prontoQuando: t.prontoQuando, horasEstimadas: t.horasEstimadas },
     );
 }
 
@@ -140,6 +142,28 @@ describe("eventosDaMudanca (sessão 32b)", () => {
             ["checklist", "responsavel", "i-b"],
             ["checklist", "retirado", "i-c"],
             ["checklist", "incluido", "i-d"],
+        ]);
+    });
+
+    it("33a: fase, pronto quando, horas e dependências: um evento cada; nada muda, nenhum", async () => {
+        const { tarefa } = await preparar();
+        expect(eventosDaMudanca(tarefa, copia(tarefa, {}), null)).toEqual([]);
+        const depois = copia(tarefa, {
+            dependeDe: ["t-x", "t-y"],
+            cronograma: { codigoFase: "fase-1", prontoQuando: "Tela aprovada", horasEstimadas: 6 },
+        });
+        expect(eventosDaMudanca(tarefa, depois, null)).toEqual([
+            { tipo: "fase", dados: { antes: null, depois: "fase-1" } },
+            { tipo: "pronto_quando", dados: { antes: null, depois: "Tela aprovada" } },
+            { tipo: "horas", dados: { antes: null, depois: 6 } },
+            { tipo: "dependencias", dados: { incluidas: ["t-x", "t-y"], retiradas: [] } },
+        ]);
+        const volta = copia(depois, { dependeDe: ["t-y"], cronograma: {} });
+        expect(eventosDaMudanca(depois, volta, null).map((e) => [e.tipo, e.dados])).toEqual([
+            ["fase", { antes: "fase-1", depois: null }],
+            ["pronto_quando", { antes: "Tela aprovada", depois: null }],
+            ["horas", { antes: 6, depois: null }],
+            ["dependencias", { incluidas: [], retiradas: ["t-x"] }],
         ]);
     });
 });

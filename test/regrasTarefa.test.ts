@@ -15,7 +15,7 @@ describe("regrasTarefa.editar (sessão 24b)", () => {
         const criador = comPapel(new Usuario("Bruno", "bruno@konvex.com.br", true, "x", senioridade, "usr-bruno"), "membro");
         const projeto = new Projeto("Time", "d", dataInicio, dataFim, undefined, [membro, criador], "proj-time", opcoes);
         const tarefa = (criadaPor: Usuario | null) =>
-            new Tarefa(projeto, "T", dataInicio, dataFim, undefined, undefined, null, null, null, [membro], [], "t-1", null, criadaPor);
+            new Tarefa(projeto, "T", dataInicio, dataFim, undefined, null, null, [], [membro], [], "t-1", null, criadaPor);
         return { membro, gerente, criador, projeto, tarefa };
     }
 
@@ -75,7 +75,7 @@ describe("sessão 32a: hierarquia e aprovação", () => {
         const pres = pessoa("Pres", "presidente");
         const projeto = new Projeto("Time", "d", dataInicio, dataFim, undefined, [lia, ana, bia], "proj-time", { lider: lia, ...detalhes });
         const tarefa = (criadaPor: Usuario | null, responsaveis: Usuario[] = [ana]) =>
-            new Tarefa(projeto, "T", dataInicio, dataFim, undefined, undefined, null, null, null, responsaveis, [], "t-1", null, criadaPor);
+            new Tarefa(projeto, "T", dataInicio, dataFim, undefined, null, null, [], responsaveis, [], "t-1", null, criadaPor);
         return { lia, ana, bia, gil, dora, pres, projeto, tarefa };
     }
 

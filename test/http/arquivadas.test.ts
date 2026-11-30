@@ -1,7 +1,6 @@
 import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../../source/domain/enum/PrioridadeTarefa";
 import { hoje } from "../../source/shared/datas";
 import { criarContexto } from "../fixtures";
 import { subirServidor } from "./servidorTeste";
@@ -40,10 +39,9 @@ describe("Tarefas arquivadas (HTTP)", () => {
                         new Date(dia.getTime() - 40 * DIA),
                         new Date(dia.getTime() - 30 * DIA),
                         diasAtras === null ? StatusTarefa.PENDENTE : StatusTarefa.CONCLUIDA,
-                        PrioridadeTarefa.P2,
                         null,
                         diasAtras === null ? null : new Date(dia.getTime() - diasAtras * DIA),
-                        null,
+                        [],
                         [ctx.membro],
                         [],
                         codigo,

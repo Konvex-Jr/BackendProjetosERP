@@ -143,10 +143,22 @@ const swaggerSpecification = {
                     titulo: { type: "string" },
                     dataInicio: { type: "string", format: "date-time" },
                     dataFim: { type: "string", format: "date-time" },
-                    prioridade: { type: "string", enum: ["P1", "P2", "P3", "P4"] },
                     descricao: { type: "string", nullable: true },
                     codigosResponsaveis: { type: "array", items: { type: "string" } },
-                    codigoDependencia: { type: "string", nullable: true },
+                    dependeDe: {
+                        type: "array",
+                        items: { type: "string" },
+                        description:
+                            "Predecessoras (sessão 33a), tarefas do mesmo projeto e sem ciclo. Ao editar, ausente mantém. Aceita também o campo antigo `codigoDependencia` (texto ou null). `prioridade` saiu e é ignorada.",
+                    },
+                    codigoFase: {
+                        type: "string",
+                        nullable: true,
+                        description:
+                            "Fase do cronograma do projeto (sessão 33a). Fase de outro projeto = 400 FASE_INVALIDA; no projeto geral = 400 PROJETO_GERAL_FIXO.",
+                    },
+                    prontoQuando: { type: "string", nullable: true, maxLength: 300 },
+                    horasEstimadas: { type: "number", nullable: true, minimum: 0.1, maximum: 9999.9, description: "Uma casa decimal." },
                     codigoColuna: {
                         type: "string",
                         nullable: true,

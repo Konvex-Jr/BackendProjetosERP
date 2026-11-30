@@ -2,7 +2,6 @@ import Area from "../source/domain/entity/Area";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import Usuario from "../source/domain/entity/Usuario";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import TipoProjeto from "../source/domain/enum/TipoProjeto";
@@ -39,10 +38,9 @@ describe("Visibilidade de projetos (HTTP)", () => {
             dia,
             dia,
             StatusTarefa.PENDENTE,
-            PrioridadeTarefa.P2,
             null,
             null,
-            null,
+            [],
             [responsavel],
             [],
             codigo,

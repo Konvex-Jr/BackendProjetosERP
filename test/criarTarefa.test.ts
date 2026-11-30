@@ -1,5 +1,4 @@
 import CriarTarefa from "../source/useCases/tarefas/CriarTarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { criarContexto, criarProjeto, dataInicio, dataFim } from "./fixtures";
 
 test("cria uma tarefa vinculada a um projeto e responsável", async () => {
@@ -11,7 +10,6 @@ test("cria uma tarefa vinculada a um projeto e responsável", async () => {
         titulo: " Nova tarefa ",
         dataInicio,
         dataFim,
-        prioridade: PrioridadeTarefa.P1,
         codigosResponsaveis: [membro.codigo],
     });
 
@@ -29,7 +27,6 @@ test("não aceita responsável que não está na equipe do projeto", async () =>
             titulo: "Tarefa",
             dataInicio,
             dataFim,
-            prioridade: PrioridadeTarefa.P1,
             codigosResponsaveis: [gerente.codigo],
         }),
     ).rejects.toMatchObject({ codigo: "RESPONSAVEL_FORA_DO_PROJETO" });
@@ -83,7 +80,6 @@ describe("checklist ao criar (sessão 24b)", () => {
                 titulo: "Tarefa",
                 dataInicio,
                 dataFim,
-                prioridade: PrioridadeTarefa.P1,
                 codigosResponsaveis: responsaveis === "membro" ? [membro.codigo] : [],
                 checklist,
             } as never),

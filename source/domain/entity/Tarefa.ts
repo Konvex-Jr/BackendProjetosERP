@@ -5,13 +5,22 @@ import Projeto from "./Projeto";
 import Usuario from "./Usuario";
 import ItemChecklistTarefa from "./ItemChecklistTarefa";
 import StatusTarefa from "../enum/StatusTarefa";
-import PrioridadeTarefa from "../enum/PrioridadeTarefa";
 import ColunaProjeto from "./ColunaProjeto";
 import { statusDoPapel, PapelColuna } from "../enum/ColunaProjeto";
 
+/** Campos do cronograma (sessão 33a). Ausente = nulo. */
+export interface DadosCronograma {
+    codigoFase?: string | null;
+    prontoQuando?: string | null;
+    horasEstimadas?: number | null;
+}
+
+export const MAX_PRONTO_QUANDO = 300;
+export const MAX_HORAS_ESTIMADAS = 9999.9;
+
 /**
  * Tarefa de projeto (toda tarefa tem projeto desde a sessão 23b). Como as outras entidades,
- * é imutável e se valida no construtor; mudar algo gera uma cópia (comStatus, semDependencia...).
+ * é imutável e se valida no construtor; mudar algo gera uma cópia (comStatus, comDependencias...).
  * Quem pode ver e alterar fica em shared/seguranca/regrasTarefa.ts.
  */
 export default class Tarefa {
@@ -21,10 +30,13 @@ export default class Tarefa {
     readonly dataInicio: Date;
     readonly dataFim: Date;
     readonly status: StatusTarefa;
-    readonly prioridade: PrioridadeTarefa;
     readonly descricao: string | null;
     readonly dataConclusao: Date | null;
-    readonly dependeDe: Tarefa | null;
+    /**
+     * Códigos das predecessoras (sessão 33a: várias). Mesmo projeto e sem ciclo são conferidos no caso de uso,
+     * só quando a lista muda. Na leitura, predecessora na lixeira fica de fora (o vínculo continua no banco).
+     */
+    readonly dependeDe: string[];
     readonly responsaveis: Usuario[];
     readonly checklist: ItemChecklistTarefa[];
     /** Quem concluiu (sessão 8b). Nulo se não concluída ou concluída antes do registro existir. */
@@ -33,7 +45,12 @@ export default class Tarefa {
     readonly criadaPor: Usuario | null;
     /** Coluna do kanban do projeto (sessão 21). O status vem do papel dela. */
     readonly coluna: ColunaProjeto;
-    /** Esforço da tarefa (sessão 24a). Nulo = ainda não estimada. */
+    /** Fase do cronograma (sessão 33a). Nula = "Sem fase". */
+    readonly codigoFase: string | null;
+    /** Critério de pronto (sessão 33a), até 300 caracteres. */
+    readonly prontoQuando: string | null;
+    /** Horas estimadas (sessão 33a), só para o cronograma: > 0, até 9999,9, uma casa. */
+    readonly horasEstimadas: number | null;
 
     constructor(
         projeto: Projeto,
@@ -41,16 +58,16 @@ export default class Tarefa {
         dataInicio: Date,
         dataFim: Date,
         status: StatusTarefa = StatusTarefa.PENDENTE,
-        prioridade: PrioridadeTarefa = PrioridadeTarefa.P3,
         descricao: string | null = null,
         dataConclusao: Date | null = null,
-        dependeDe: Tarefa | null = null,
+        dependeDe: string[] = [],
         responsaveis: Usuario[] = [],
         checklist: ItemChecklistTarefa[] = [],
         codigo?: string,
         concluidaPor: Usuario | null = null,
         criadaPor: Usuario | null = null,
         coluna: ColunaProjeto | null = null,
+        cronograma: DadosCronograma = {},
     ) {
         if (!projeto) {
             throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.PROJETO_OBRIGATORIO, "PROJETO_OBRIGATORIO");
@@ -69,16 +86,19 @@ export default class Tarefa {
         this.dataInicio = dataInicio;
         this.dataFim = dataFim;
         this.status = status;
-        this.prioridade = prioridade;
         this.descricao = descricao;
         this.dataConclusao = dataConclusao;
-        this.dependeDe = dependeDe;
+        this.dependeDe = [...new Set(dependeDe ?? [])];
         this.responsaveis = responsaveis;
         this.checklist = checklist;
         // Reabrir a tarefa apaga quem concluiu.
         this.concluidaPor = status === StatusTarefa.CONCLUIDA ? concluidaPor : null;
         this.criadaPor = criadaPor;
         this.coluna = colunaFinal;
+        this.codigoFase = cronograma.codigoFase ?? null;
+        const pronto = cronograma.prontoQuando == null ? "" : String(cronograma.prontoQuando).trim();
+        this.prontoQuando = pronto || null;
+        this.horasEstimadas = cronograma.horasEstimadas ?? null;
 
         this.validar();
     }
@@ -93,7 +113,6 @@ export default class Tarefa {
             this.dataInicio,
             this.dataFim,
             status,
-            this.prioridade,
             this.descricao,
             dataConclusao,
             this.dependeDe,
@@ -104,6 +123,7 @@ export default class Tarefa {
             this.criadaPor,
             // Mantém a coluna se ela já serve ao novo status; senão, a que corresponde a ele.
             statusValido ? this.projeto.colunaParaStatus(status, this.coluna) : null,
+            this.cronograma,
         );
     }
 
@@ -120,7 +140,6 @@ export default class Tarefa {
             this.dataInicio,
             this.dataFim,
             statusDoPapel(coluna.papel),
-            this.prioridade,
             this.descricao,
             concluida ? (jaConcluida ? this.dataConclusao : hoje) : null,
             this.dependeDe,
@@ -130,6 +149,7 @@ export default class Tarefa {
             concluida ? (jaConcluida ? this.concluidaPor : quem) : null,
             this.criadaPor,
             coluna,
+            this.cronograma,
         );
     }
 
@@ -150,7 +170,6 @@ export default class Tarefa {
             this.dataInicio,
             this.dataFim,
             this.status,
-            this.prioridade,
             this.descricao,
             data,
             this.dependeDe,
@@ -160,6 +179,7 @@ export default class Tarefa {
             this.concluidaPor,
             this.criadaPor,
             this.coluna,
+            this.cronograma,
         );
     }
 
@@ -182,7 +202,6 @@ export default class Tarefa {
             this.dataInicio,
             this.dataFim,
             this.status,
-            this.prioridade,
             this.descricao,
             this.dataConclusao,
             this.dependeDe,
@@ -192,23 +211,18 @@ export default class Tarefa {
             this.concluidaPor,
             this.criadaPor,
             this.coluna,
+            this.cronograma,
         );
     }
 
-    /** Cópia sem a predecessora (quando ela é excluída). */
-    semDependencia(): Tarefa {
-        return this.comDependencia(null);
-    }
-
-    /** Cópia com outra predecessora (ou nenhuma). */
-    comDependencia(dependeDe: Tarefa | null): Tarefa {
+    /** Cópia com outras predecessoras (lista de códigos; vazia = nenhuma). */
+    comDependencias(dependeDe: string[]): Tarefa {
         return new Tarefa(
             this.projeto,
             this.titulo,
             this.dataInicio,
             this.dataFim,
             this.status,
-            this.prioridade,
             this.descricao,
             this.dataConclusao,
             dependeDe,
@@ -218,7 +232,34 @@ export default class Tarefa {
             this.concluidaPor,
             this.criadaPor,
             this.coluna,
+            this.cronograma,
         );
+    }
+
+    /** Cópia com outros campos do cronograma (fase, pronto quando, horas). */
+    comCronograma(cronograma: DadosCronograma): Tarefa {
+        return new Tarefa(
+            this.projeto,
+            this.titulo,
+            this.dataInicio,
+            this.dataFim,
+            this.status,
+            this.descricao,
+            this.dataConclusao,
+            this.dependeDe,
+            this.responsaveis,
+            this.checklist,
+            this.codigo,
+            this.concluidaPor,
+            this.criadaPor,
+            this.coluna,
+            cronograma,
+        );
+    }
+
+    /** Fase, pronto quando e horas, para passar adiante numa cópia. */
+    get cronograma(): DadosCronograma {
+        return { codigoFase: this.codigoFase, prontoQuando: this.prontoQuando, horasEstimadas: this.horasEstimadas };
     }
 
     toJSON() {
@@ -238,10 +279,6 @@ export default class Tarefa {
             throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.TITULO_OBRIGATORIO, "TITULO_TAREFA_OBRIGATORIO");
         }
 
-        if (!Object.values(PrioridadeTarefa).includes(this.prioridade)) {
-            throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.PRIORIDADE_INVALIDA, "PRIORIDADE_TAREFA_INVALIDA");
-        }
-
         if (!Object.values(StatusTarefa).includes(this.status)) {
             throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.STATUS_INVALIDO, "STATUS_TAREFA_INVALIDO");
         }
@@ -254,14 +291,16 @@ export default class Tarefa {
             throw new ErroValidacao("O prazo não pode ser anterior à data de início da tarefa.", "PERIODO_TAREFA_INVALIDO");
         }
 
-        if (this.dependeDe) {
-            if (this.dependeDe.codigo === this.codigo) {
-                throw new ErroValidacao("Uma tarefa não pode depender dela mesma.", "DEPENDENCIA_CIRCULAR");
-            }
+        if (this.dependeDe.includes(this.codigo)) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIA_PROPRIA, "DEPENDENCIA_PROPRIA");
+        }
 
-            if (this.dependeDe.projeto?.codigo !== this.projeto.codigo) {
-                throw new ErroValidacao("A tarefa predecessora deve pertencer ao mesmo projeto.", "DEPENDENCIA_OUTRO_PROJETO");
-            }
+        if (this.prontoQuando !== null && this.prontoQuando.length > MAX_PRONTO_QUANDO) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.PRONTO_QUANDO_LONGO, "PRONTO_QUANDO_LONGO");
+        }
+
+        if (this.horasEstimadas !== null && !horasValidas(this.horasEstimadas)) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.HORAS_INVALIDAS, "HORAS_INVALIDAS");
         }
 
         const codigosResponsaveis = this.responsaveis.map((r) => r.codigo);
@@ -273,4 +312,11 @@ export default class Tarefa {
         // ler do banco, e quem saiu da equipe continua responsável pelas tarefas antigas. A regra
         // vale só ao criar e editar (CriarTarefa e EditarTarefa).
     }
+}
+
+/** Horas estimadas: número maior que zero, até 9999,9, com no máximo uma casa decimal. */
+function horasValidas(horas: unknown): boolean {
+    if (typeof horas !== "number" || !Number.isFinite(horas)) return false;
+    if (horas <= 0 || horas > MAX_HORAS_ESTIMADAS) return false;
+    return Math.abs(Math.round(horas * 10) - horas * 10) < 1e-9;
 }

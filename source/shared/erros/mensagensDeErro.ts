@@ -137,7 +137,17 @@ export const MENSAGENS_DE_ERRO = {
         CONCLUIDA_NAO_EXCLUI: "Tarefa concluída não pode ser excluída.",
         SEM_PERMISSAO_RESTAURAR: "Só quem excluiu a tarefa ou quem pode editá-la a restaura.",
         TITULO_OBRIGATORIO: "O título da tarefa é obrigatório.",
-        PRIORIDADE_INVALIDA: "Prioridade inválida. Use P1, P2, P3 ou P4.",
+        DEPENDENCIA_PROPRIA: "Uma tarefa não pode depender dela mesma.",
+        DEPENDENCIA_OUTRO_PROJETO: "A tarefa predecessora deve pertencer ao mesmo projeto.",
+        DEPENDENCIA_NAO_ENCONTRADA: (codigo: string) => `Tarefa predecessora não encontrada: ${codigo}.`,
+        DEPENDENCIA_CIRCULAR: (titulo: string) => `A dependência criaria um ciclo: a tarefa "${titulo}" já depende desta.`,
+        DEPENDENCIAS_INVALIDAS: "Envie as predecessoras (dependeDe) como uma lista de códigos de tarefas.",
+        PRONTO_QUANDO_LONGO: 'O campo "Pronto quando" (prontoQuando) deve ter no máximo 300 caracteres.',
+        HORAS_INVALIDAS:
+            "As horas estimadas (horasEstimadas) devem ser um número maior que zero, até 9999,9, com no máximo uma casa decimal.",
+        FASE_INVALIDA: "A fase (codigoFase) não existe neste projeto.",
+        FASE_INVALIDA_FORMATO: "A fase (codigoFase) deve ser o código de uma fase (texto) ou null.",
+        PRONTO_QUANDO_INVALIDO: 'O campo "Pronto quando" (prontoQuando) deve ser texto ou null.',
         STATUS_INVALIDO: "Situação inválida. Use pendente, andamento, analise ou concluida.",
         COLUNA_OBRIGATORIA: "Informe a coluna de destino (campo codigoColuna).",
         ANTES_DE_INVALIDO: "O campo antesDe deve ser o código de uma tarefa ou nulo.",
@@ -190,6 +200,18 @@ export const MENSAGENS_DE_ERRO = {
             campo === "periodo"
                 ? "O fim do período (ate) não pode ser antes do início (de)."
                 : `A data (${campo}) deve existir e estar no formato AAAA-MM-DD.`,
+    },
+
+    FASE: {
+        NOME_INVALIDO: (nome: string) =>
+            nome
+                ? `O nome da fase "${nome}" deve ter de 1 a 80 caracteres.`
+                : "O nome da fase é obrigatório e deve ter de 1 a 80 caracteres.",
+        ENTREGA_LONGA: (nome: string) => `A entrega da fase "${nome}" deve ter no máximo 300 caracteres.`,
+        COR_INVALIDA: (nome: string) =>
+            `A cor da fase "${nome}" é inválida. Use cinza, azul, verde, amarelo, laranja, vermelho, roxo ou rosa.`,
+        GERAL_SEM_FASES: "O projeto geral da área não tem cronograma nem fases.",
+        CRONOGRAMA_MUDOU: "O cronograma mudou desde que você abriu. Recarregue e tente de novo.",
     },
 
     COLUNA: {

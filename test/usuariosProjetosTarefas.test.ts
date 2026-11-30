@@ -3,7 +3,6 @@ import MemoryRepositoryFactory from "../source/infra/repository/MemoryRepository
 import Usuario from "../source/domain/entity/Usuario";
 import SenioridadeUsuario from "../source/domain/entity/SenioridadeUsuario";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import CriarProjeto from "../source/useCases/projetos/CriarProjeto";
 import ListarProjetos from "../source/useCases/projetos/ListarProjetos";
 import EditarProjeto from "../source/useCases/projetos/EditarProjeto";
@@ -90,7 +89,6 @@ describe("Casos de uso de usuários, projetos e tarefas", () => {
             titulo: " Tarefa A ",
             dataInicio: inicio,
             dataFim: fim,
-            prioridade: PrioridadeTarefa.P2,
             codigosResponsaveis: [membro.codigo],
         });
         expect(tarefa.titulo).toBe("Tarefa A");
@@ -102,7 +100,6 @@ describe("Casos de uso de usuários, projetos e tarefas", () => {
             dataInicio: inicio,
             dataFim: fim,
             status: StatusTarefa.PENDENTE,
-            prioridade: PrioridadeTarefa.P1,
             codigosResponsaveis: [membro.codigo],
         });
         expect(editada.titulo).toBe("Tarefa B");

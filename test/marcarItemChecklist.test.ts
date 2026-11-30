@@ -1,7 +1,6 @@
 import MarcarItemChecklist from "../source/useCases/tarefas/MarcarItemChecklist";
 import EditarTarefa from "../source/useCases/tarefas/EditarTarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { criarContexto, criarTarefa, dataInicio, dataFim } from "./fixtures";
 
 const preparar = async () => {
@@ -13,7 +12,6 @@ const preparar = async () => {
         dataInicio,
         dataFim,
         status: StatusTarefa.PENDENTE,
-        prioridade: PrioridadeTarefa.P2,
         codigosResponsaveis: [membro.codigo],
         checklist: [{ texto: "A", feito: false }],
     } as never);

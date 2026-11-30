@@ -11,6 +11,7 @@ import { colunaDoProjeto } from "./colunaDoProjeto";
 import { limparResponsaveisQueSairam, montarChecklist } from "./montarChecklist";
 import { destinoNoQuadro, EfeitoNoQuadro } from "./destinoNoQuadro";
 import { avisarAprovacao } from "../avisos/registrarAvisos";
+import { conferirDependencias, conferirFase } from "./conferirCronograma";
 
 export default class EditarTarefa {
     private readonly tarefas;
@@ -38,15 +39,21 @@ export default class EditarTarefa {
                       throw new ErroValidacao(`${u.nome} não está na equipe do projeto.`, "RESPONSAVEL_FORA_DO_PROJETO");
                   return u;
               });
-        let dependencia = null;
-        if (input.codigoDependencia) {
-            dependencia = await this.tarefas.buscarPorCodigo(input.codigoDependencia);
-            if (!dependencia) throw new ErroNaoEncontrado("Tarefa predecessora não encontrada.");
-            if (dependencia.projeto?.codigo !== atual.projeto.codigo)
-                throw new ErroValidacao("A tarefa predecessora deve pertencer ao mesmo projeto.", "DEPENDENCIA_OUTRO_PROJETO");
-            if (await this.criaCiclo(input.codigo, dependencia.codigo))
-                throw new ErroValidacao("A dependência criaria um ciclo.", "DEPENDENCIA_CIRCULAR");
-        }
+        // Sessão 33a: ausente mantém; conferido só o que muda (dado antigo não trava a edição do resto).
+        const dependencias = input.codigosDependencias === undefined ? atual.dependeDe : [...new Set(input.codigosDependencias)];
+        await conferirDependencias(
+            this.factory,
+            projeto,
+            atual.codigo,
+            dependencias.filter((c) => !atual.dependeDe.includes(c)),
+        );
+        const codigoFase = input.codigoFase === undefined ? atual.codigoFase : input.codigoFase;
+        if (codigoFase !== atual.codigoFase) await conferirFase(this.factory, projeto, codigoFase);
+        const cronograma = {
+            codigoFase,
+            prontoQuando: input.prontoQuando === undefined ? atual.prontoQuando : input.prontoQuando,
+            horasEstimadas: input.horasEstimadas === undefined ? atual.horasEstimadas : input.horasEstimadas,
+        };
         // Com coluna, ela vale; sem, o status escolhe a coluna.
         let coluna = null;
         const status = input.manterSituacao ? atual.status : input.status;
@@ -71,16 +78,16 @@ export default class EditarTarefa {
             input.dataInicio,
             input.dataFim,
             status,
-            input.prioridade,
             input.descricao ?? null,
             concluida ? (atual.dataConclusao ?? hoje()) : null,
-            dependencia,
+            dependencias,
             responsaveis,
             checklist,
             atual.codigo,
             concluida ? (atual.dataConclusao ? atual.concluidaPor : (input.quem ?? null)) : null,
             atual.criadaPor,
             coluna,
+            cronograma,
         );
         editada.exigirConclusaoCoerente();
         // Corrigir a data só vale para quem pode mudar a situação, se a tarefa já era concluída, segue concluída
@@ -96,15 +103,5 @@ export default class EditarTarefa {
         if (efeito) await avisarAprovacao(this.factory, efeito, gravada, projeto, input.quem?.codigo ?? null);
         await registrarMudanca(this.factory, atual, gravada, input.quem?.codigo ?? null, efeito);
         return gravada;
-    }
-    private async criaCiclo(codigoAtual: string, codigoPredecessora: string): Promise<boolean> {
-        let atual = await this.tarefas.buscarPorCodigo(codigoPredecessora);
-        const vistos = new Set<string>([codigoAtual]);
-        while (atual) {
-            if (vistos.has(atual.codigo)) return true;
-            vistos.add(atual.codigo);
-            atual = atual.dependeDe ? await this.tarefas.buscarPorCodigo(atual.dependeDe.codigo) : null;
-        }
-        return false;
     }
 }

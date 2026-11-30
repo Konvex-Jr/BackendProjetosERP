@@ -2,7 +2,6 @@ import { PapelColuna } from "../../../domain/enum/ColunaProjeto";
 import { hoje } from "../../../shared/datas";
 import { lerDataObrigatoria } from "../../../shared/entradas";
 import RepositoryFactoryInterface from "../../../domain/interfaces/RepositoryFactoryInterface";
-import PrioridadeTarefa from "../../../domain/enum/PrioridadeTarefa";
 import StatusTarefa from "../../../domain/enum/StatusTarefa";
 import Tarefa from "../../../domain/entity/Tarefa";
 import ComentarioTarefa from "../../../domain/entity/ComentarioTarefa";
@@ -48,6 +47,32 @@ function lerChecklist(valor: unknown) {
             codigoResponsavel: item.codigoResponsavel,
         };
     });
+}
+
+/**
+ * Predecessoras do corpo (sessão 33a). `dependeDe` (lista) vale mais; sem ela, o campo antigo `codigoDependencia`
+ * (texto ou nulo, de front antigo em cache) vira lista de um ou vazia. Nenhum dos dois = undefined (mantém).
+ */
+function lerDependencias(body: any): string[] | undefined {
+    const valor = body.dependeDe !== undefined ? body.dependeDe : body.codigoDependencia;
+    if (valor === undefined) return undefined;
+    if (valor === null) return [];
+    if (typeof valor === "string" && body.dependeDe === undefined) return [valor];
+    if (Array.isArray(valor) && valor.every((c) => typeof c === "string")) return valor;
+    throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIAS_INVALIDAS, "DEPENDENCIAS_INVALIDAS");
+}
+
+/** Campos do cronograma do corpo (sessão 33a). Ausente = undefined (mantém ao editar); tipo errado = 400. */
+function lerCronograma(body: any): { codigoFase?: string | null; prontoQuando?: string | null; horasEstimadas?: number | null } {
+    const { codigoFase, prontoQuando, horasEstimadas } = body;
+    if (codigoFase !== undefined && codigoFase !== null && typeof codigoFase !== "string") {
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.FASE_INVALIDA_FORMATO, "FASE_INVALIDA");
+    }
+    if (prontoQuando !== undefined && prontoQuando !== null && typeof prontoQuando !== "string") {
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.PRONTO_QUANDO_INVALIDO, "PRONTO_QUANDO_INVALIDO");
+    }
+    // Número de verdade ou nulo; o resto (texto, lista) o construtor da tarefa recusa com HORAS_INVALIDAS.
+    return { codigoFase, prontoQuando, horasEstimadas };
 }
 
 /** Tarefas e comentários. Quem pode o quê: `regrasTarefa.ts` (sessões 8b, 20 e 23b). */
@@ -176,12 +201,13 @@ export default class TarefaRoutes implements ModelRoutes {
                     titulo: body.titulo ?? "",
                     dataInicio: lerDataObrigatoria(body.dataInicio, "dataInicio"),
                     dataFim: lerDataObrigatoria(body.dataFim, "dataFim"),
-                    prioridade: body.prioridade as PrioridadeTarefa,
                     codigoColuna,
                     descricao: body.descricao ?? null,
                     codigosResponsaveis,
                     checklist: lerChecklist(body.checklist),
                     criadaPor: autor,
+                    codigosDependencias: lerDependencias(body),
+                    ...lerCronograma(body),
                 });
                 await avisarTarefaRecebida(tx, null, nova, usuario.codigo);
                 if (virouPedido) await avisarAprovacao(tx, "pedido", nova, projeto!, usuario.codigo);
@@ -201,14 +227,14 @@ export default class TarefaRoutes implements ModelRoutes {
                     dataInicio: lerDataObrigatoria(body.dataInicio, "dataInicio"),
                     dataFim: lerDataObrigatoria(body.dataFim, "dataFim"),
                     status: body.status as StatusTarefa,
-                    prioridade: body.prioridade as PrioridadeTarefa,
                     codigoColuna: body.codigoColuna ?? null,
                     descricao: body.descricao ?? null,
                     codigosResponsaveis: body.codigosResponsaveis ?? [],
                     manterResponsaveis: !regras.organizar,
                     manterSituacao: !regras.mudarStatus,
                     dataConclusao: body.dataConclusao ? lerDataObrigatoria(body.dataConclusao, "dataConclusao") : undefined,
-                    codigoDependencia: body.codigoDependencia ?? null,
+                    codigosDependencias: lerDependencias(body),
+                    ...lerCronograma(body),
                     checklist: lerChecklist(body.checklist),
                     quem,
                     regras,

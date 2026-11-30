@@ -328,7 +328,6 @@ async function main() {
                 titulo,
                 dataInicio: dia(ini),
                 dataFim: dia(fim),
-                prioridade: "P2",
                 codigosResponsaveis: [quem.codigo],
             });
         }
@@ -365,7 +364,6 @@ async function main() {
                 titulo,
                 dataInicio: dia(ini),
                 dataFim: dia(fim),
-                prioridade: "P2",
                 codigosResponsaveis: [quem.codigo],
             }),
         );
@@ -387,7 +385,6 @@ async function main() {
                 titulo,
                 dataInicio: dia(ini),
                 dataFim: dia(fim),
-                prioridade: "P2",
                 codigosResponsaveis: [quem.codigo],
             }),
         );
@@ -441,7 +438,6 @@ async function main() {
             titulo: "Montar a proposta",
             dataInicio: dia(-2),
             dataFim: dia(15),
-            prioridade: "P2",
             codigosResponsaveis: [davi.codigo],
         });
         console.log("Tarefa do trainee no projeto fechado criada.");
