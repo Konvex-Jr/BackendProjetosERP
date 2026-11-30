@@ -7,6 +7,7 @@ import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import DatabaseRepositoryFactory from "../../source/infra/repository/DatabaseRepositoryFactory";
+import { avisarTarefaRecebida } from "../../source/useCases/avisos/registrarAvisos";
 import { NovoEmail } from "../../source/domain/interfaces/EmailPendenteRepositoryInterface";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
@@ -134,5 +135,28 @@ descrever("fila de e-mails, config de avisos e rotinas contra PostgreSQL", () =>
         await repo.registrar("prazos", new Date("2026-11-29T00:00:00.000Z"));
         await repo.registrar("prazos", new Date("2026-11-30T00:00:00.000Z"));
         expect(await repo.ultimoDia("prazos")).toEqual(new Date("2026-11-30T00:00:00.000Z"));
+    });
+
+    it("rollback depois de avisarTarefaRecebida desfaz aviso e e-mail", async () => {
+        await pool.query("DELETE FROM avisos");
+        const t = await novaTarefa("R");
+        const outro = (
+            await um(
+                `INSERT INTO usuarios (nome, email, ativo, senha_hash, status, data_entrada)
+                 VALUES ('Bia', 'bia@x.com', true, 'h', 'ativo', '2025-03-01') RETURNING codigo`,
+            )
+        ).codigo;
+        const tarefa = { codigo: t, responsaveis: [{ codigo: id.ana }] } as any;
+        await expect(
+            factory.emTransacao(async (tx) => {
+                await avisarTarefaRecebida(tx, null, tarefa, outro);
+                throw new Error("falhou");
+            }),
+        ).rejects.toThrow("falhou");
+        expect((await um("SELECT count(*)::int AS n FROM emails_pendentes")).n).toBe(0);
+        expect((await um("SELECT count(*)::int AS n FROM avisos")).n).toBe(0);
+        await factory.emTransacao((tx) => avisarTarefaRecebida(tx, null, tarefa, outro));
+        expect((await um("SELECT count(*)::int AS n FROM emails_pendentes")).n).toBe(1);
+        expect((await um("SELECT count(*)::int AS n FROM avisos")).n).toBe(1);
     });
 });

@@ -3,7 +3,7 @@ import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import CriarTarefa from "../source/useCases/tarefas/CriarTarefa";
 import EditarTarefa from "../source/useCases/tarefas/EditarTarefa";
 import GerirCapacitacoes from "../source/useCases/capacitacoes/GerirCapacitacoes";
-import { avisarTarefaRecebida } from "../source/useCases/avisos/registrarAvisos";
+import { avisarAprovacao, avisarTarefaRecebida } from "../source/useCases/avisos/registrarAvisos";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { criarContexto, dataInicio, dataFim } from "./fixtures";
@@ -115,5 +115,43 @@ describe("aviso de capacitação nova", () => {
         expect(await avisos.listarDoUsuario(convidado.codigo)).toHaveLength(0);
         await servico.salvar(gestao, { titulo: "Editada" }, ficha.codigo);
         expect(await avisos.listarDoUsuario(membro.codigo)).toHaveLength(1);
+    });
+});
+
+describe("e-mails na fila", () => {
+    const fila = async (factory: any) => factory.emTransacao((f: any) => f.criarEmailPendenteRepository().pendentes(50));
+
+    test("receber tarefa enfileira para o novo responsável e não para o autor", async () => {
+        const { factory, membro, gerente, criar } = await cenario();
+        const t = await criar([membro, gerente]);
+        expect(await fila(factory)).toMatchObject([
+            { codigoUsuario: gerente.codigo, tipo: "tarefa_recebida", codigoTarefa: t.codigo, codigoAutor: membro.codigo, diaPrazo: null },
+        ]);
+    });
+
+    test("aprovada e devolvida enfileiram para os responsáveis, menos o autor", async () => {
+        const { factory, membro, gerente, criar } = await cenario();
+        const t = await criar([membro, gerente]);
+        const projeto = (await factory.criarProjetoRepository().buscarPorCodigo("proj-av"))!;
+        await avisarAprovacao(factory, "aprovada", t, projeto, membro.codigo);
+        await avisarAprovacao(factory, "devolvida", t, projeto, membro.codigo);
+        const tipos = (await fila(factory)).map((e: any) => `${e.tipo}:${e.codigoUsuario}`);
+        expect(tipos).toEqual(expect.arrayContaining([`tarefa_aprovada:${gerente.codigo}`, `tarefa_devolvida:${gerente.codigo}`]));
+        expect(tipos.some((x: string) => x.endsWith(`:${membro.codigo}`))).toBe(false);
+    });
+
+    test("capacitação nova não enfileira e-mail", async () => {
+        const { factory, gerente } = await cenario();
+        const gestao = { codigo: gerente.codigo, ...efetivasDoPapel("diretor") } as any;
+        await new GerirCapacitacoes(factory).salvar(gestao, {
+            titulo: "Nova",
+            data: new Date("2026-12-01T00:00:00.000Z"),
+            hora: "18:00",
+            codigoInstrutor: gerente.codigo,
+            vagas: 5,
+            tipo: "computacao",
+            sala: "X",
+        });
+        expect(await fila(factory)).toHaveLength(0);
     });
 });

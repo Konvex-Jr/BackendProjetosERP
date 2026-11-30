@@ -17,13 +17,37 @@ export async function avisarTarefaRecebida(
     const tinham = new Set((antes?.responsaveis ?? []).map((r) => r.codigo));
     const novos = depois.responsaveis.filter((r) => !tinham.has(r.codigo) && r.codigo !== codigoAutor);
     if (!novos.length) return;
-    await factory.criarAvisoRepository().criarVarios(
+    await gravarAvisosEEmails(
+        factory,
         novos.map((r) => ({
             codigoUsuario: r.codigo,
             tipo: "tarefa_recebida" as const,
             codigoTarefa: depois.codigo,
             codigoCapacitacao: null,
             codigoAutor,
+        })),
+    );
+}
+
+type TipoAvisoDeTarefa = "tarefa_recebida" | "tarefa_para_aprovar" | "tarefa_aprovada" | "tarefa_devolvida";
+
+/**
+ * Grava os avisos de tarefa e enfileira um e-mail por destinatário, na mesma conexão (o rollback desfaz os dois).
+ * O repositório de avisos não devolve quais linhas gravou (o índice único de `tarefa_recebida` não lido ignora
+ * repetidas), então o e-mail vai para todo destinatário que o código decidiu avisar. O filtro de pessoa fica no envio.
+ */
+async function gravarAvisosEEmails(
+    factory: RepositoryFactoryInterface,
+    avisos: { codigoUsuario: string; tipo: TipoAvisoDeTarefa; codigoTarefa: string; codigoCapacitacao: null; codigoAutor: string | null }[],
+): Promise<void> {
+    await factory.criarAvisoRepository().criarVarios(avisos);
+    await factory.criarEmailPendenteRepository().enfileirar(
+        avisos.map((a) => ({
+            codigoUsuario: a.codigoUsuario,
+            tipo: a.tipo,
+            codigoTarefa: a.codigoTarefa,
+            codigoAutor: a.codigoAutor,
+            diaPrazo: null,
         })),
     );
 }
@@ -69,11 +93,10 @@ export async function avisarAprovacao(
     const alvos = [...new Set(destinatarios)].filter((c) => c !== codigoAutor);
     if (!alvos.length) return;
     const tipo = efeito === "pedido" ? "tarefa_para_aprovar" : efeito === "aprovada" ? "tarefa_aprovada" : "tarefa_devolvida";
-    await factory
-        .criarAvisoRepository()
-        .criarVarios(
-            alvos.map((codigoUsuario) => ({ codigoUsuario, tipo, codigoTarefa: tarefa.codigo, codigoCapacitacao: null, codigoAutor })),
-        );
+    await gravarAvisosEEmails(
+        factory,
+        alvos.map((codigoUsuario) => ({ codigoUsuario, tipo, codigoTarefa: tarefa.codigo, codigoCapacitacao: null, codigoAutor })),
+    );
 }
 
 async function quemAprova(factory: RepositoryFactoryInterface, tarefa: Tarefa, projeto: Projeto): Promise<string[]> {
