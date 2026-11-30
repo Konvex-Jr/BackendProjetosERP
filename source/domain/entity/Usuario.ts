@@ -30,6 +30,8 @@ export interface DetalhesPessoa {
     emailPessoal?: string | null;
     /** Motivo da saída; só a mudança de status grava. */
     motivoSaida?: string | null;
+    /** Quer receber os avisos de tarefa por e-mail (padrão sim); só definirAvisosEmail grava (sessão 32c). */
+    avisosEmail?: boolean;
     /** Dia em que deixou de ser trainee. */
     fimTrainee?: Date | null;
     /** Ingresso na faculdade, `AAAA/1` ou `AAAA/2` (conferido em dadosPessoa; sessão 25b). */
@@ -63,6 +65,7 @@ export default class Usuario {
     readonly status: StatusPessoa;
     readonly nomeExibicao: string | null;
     readonly foto: string | null;
+    readonly avisosEmail: boolean;
     readonly telefone: string | null;
     readonly linkedinUrl: string | null;
     readonly calendarioUrl: string | null;
@@ -98,6 +101,7 @@ export default class Usuario {
         this.naEj = STATUS_NA_EJ.includes(this.status);
         this.nomeExibicao = textoOuNulo(detalhes.nomeExibicao);
         this.foto = textoOuNulo(detalhes.foto);
+        this.avisosEmail = detalhes.avisosEmail ?? true;
         this.telefone = textoOuNulo(detalhes.telefone);
         this.linkedinUrl = textoOuNulo(detalhes.linkedinUrl);
         this.calendarioUrl = textoOuNulo(detalhes.calendarioUrl);
@@ -139,6 +143,7 @@ export default class Usuario {
             status: pick("status"),
             nomeExibicao: pick("nomeExibicao"),
             foto: pick("foto"),
+            avisosEmail: pick("avisosEmail"),
             telefone: pick("telefone"),
             linkedinUrl: pick("linkedinUrl"),
             calendarioUrl: pick("calendarioUrl"),
@@ -168,6 +173,7 @@ export default class Usuario {
             status: this.status,
             nomeExibicao: this.nomeExibicao,
             foto: this.foto,
+            avisosEmail: this.avisosEmail,
             telefone: this.telefone,
             linkedinUrl: this.linkedinUrl,
             calendarioUrl: this.calendarioUrl,

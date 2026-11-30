@@ -20,6 +20,7 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     USUARIO: {
+        AVISOS_EMAIL_INVALIDO: "Avisos por e-mail precisa ser verdadeiro ou falso.",
         CURSO_OBRIGATORIO: "Informe o curso (curso).",
         CURSO_INVALIDO: (cursos: readonly string[]) => `O curso (curso) deve ser um destes: ${cursos.join(", ")}.`,
         TELEFONE_INVALIDO: "O telefone (telefone) deve ter 10 ou 11 dígitos, como (11) 98765-4321.",

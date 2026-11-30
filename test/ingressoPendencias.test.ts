@@ -118,3 +118,37 @@ describe("rotas devolvem pendenciasPerfil", () => {
         expect(usuario.pendenciasPerfil).toEqual(["telefone", "emailPessoal", "ingresso", "calendarioUrl"]);
     });
 });
+
+describe("avisosEmail no perfil", () => {
+    async function rotas() {
+        const { factory, membro, gerente } = await criarContexto();
+        const r: Record<string, any> = {};
+        new Router(
+            { route: (m: string, u: string, _a: boolean, cb: any) => (r[`${m} ${u}`] = cb), swagger: () => undefined } as any,
+            factory,
+        ).init();
+        return { r, factory, eu: autenticado(membro), membro, gerente: autenticado(gerente) };
+    }
+    test("padrão é verdadeiro; gravar false lê false; ausente não muda", async () => {
+        const { r, eu } = await rotas();
+        expect((await r["get /auth/me"]({}, { user: eu })).avisosEmail).toBe(true);
+        expect((await r["put /auth/perfil"]({}, { user: eu, avisosEmail: false })).avisosEmail).toBe(false);
+        expect((await r["get /auth/me"]({}, { user: eu })).avisosEmail).toBe(false);
+        expect((await r["put /auth/perfil"]({}, { user: eu, bio: "oi" })).avisosEmail).toBe(false);
+        expect((await r["put /auth/perfil"]({}, { user: eu, avisosEmail: true })).avisosEmail).toBe(true);
+    });
+    test("valor que não é booleano dá 400", async () => {
+        const { r, eu } = await rotas();
+        await expect(r["put /auth/perfil"]({}, { user: eu, avisosEmail: "nao" })).rejects.toMatchObject({
+            codigo: "AVISOS_EMAIL_INVALIDO",
+            message: "Avisos por e-mail precisa ser verdadeiro ou falso.",
+        });
+    });
+    test("gestão editando outra pessoa não muda o campo", async () => {
+        const { r, eu, membro, gerente } = await rotas();
+        await r["put /auth/perfil"]({}, { user: eu, avisosEmail: false });
+        const ed = await r["put /usuarios/:codigo"]({ codigo: membro.codigo }, { user: gerente, bio: "x", avisosEmail: true });
+        expect(ed.avisosEmail).toBe(false);
+        expect((await r["get /auth/me"]({}, { user: eu })).avisosEmail).toBe(false);
+    });
+});

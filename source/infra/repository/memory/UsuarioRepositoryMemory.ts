@@ -77,4 +77,10 @@ export default class UsuarioRepositoryMemory implements UsuarioRepositoryInterfa
         this.usuarios[indice] = this.usuarios[indice].copiar({ foto });
         return anterior;
     }
+
+    async definirAvisosEmail(codigo: string, avisosEmail: boolean): Promise<void> {
+        const indice = this.usuarios.findIndex((u) => u.codigo === codigo);
+        if (indice === -1) throw new ErroNaoEncontrado("Usuário não encontrado.");
+        this.usuarios[indice] = this.usuarios[indice].copiar({ avisosEmail });
+    }
 }
