@@ -894,6 +894,25 @@ docker exec konvex-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT 
 
 **Voltar:** a 034 só cria; o backend antigo ignora as tabelas e a coluna novas. Dá para voltar backend e frontend juntos sem restaurar o banco (os e-mails da fila param de sair). Restaurar o `pg_dump` só se a migração falhar no meio.
 
+### Publicação da sessão 33a (cronograma do projeto): migração 035
+
+O que muda no banco: cria `fases_projeto`, `pausas_konvex` e `tarefa_dependencias` (as dependências antigas são copiadas); `tarefas` ganha `fase_codigo`, `pronto_quando` e `horas_estimadas`; **apaga** `tarefas.depende_de_codigo`, `tarefas.prioridade` e o tipo `prioridade_tarefa` (a prioridade das tarefas é descartada, decisão do usuário). O histórico ganha tipos de evento novos. Sem consulta prévia. Back e front juntos.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 035_cronograma.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/pausas                 # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/projetos/x/fases       # 401
+```
+
+**Parte 4, pela tela:** Configurações tem a aba **Pausas e feriados** (a diretoria cadastra o recesso e os feriados do ano); num projeto, o botão **Cronograma** mostra a grade e o **PDF** (Visão geral e Detalhado); um projeto novo abre já no Cronograma; as tarefas não mostram mais prioridade. Conferir uma tarefa que tinha dependência: a ficha mostra a predecessora em "Depende de".
+
+**Voltar:** a 035 apaga colunas. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.
