@@ -1,5 +1,5 @@
 export interface ConfigAvisos {
-    /** Porcentagem de ocupação a partir da qual avisa sobrecarga. */
+    /** Número de tarefas abertas acima do qual avisa sobrecarga. */
     limiteSobrecarga: number;
 }
 

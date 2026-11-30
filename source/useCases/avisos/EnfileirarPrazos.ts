@@ -1,5 +1,6 @@
 import { NovoEmail } from "../../domain/interfaces/EmailPendenteRepositoryInterface";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
+import { noDia } from "../../domain/service/ocupacao";
 
 const DIA_MS = 86_400_000;
 
@@ -19,9 +20,10 @@ export default class EnfileirarPrazos {
         const itens: NovoEmail[] = [];
         for (const t of tarefas) {
             if (!t.projeto.ativo) continue;
-            const tipo = t.dataFim.getTime() === amanha.getTime() ? "tarefa_vence_amanha" : "tarefa_atrasou";
+            const diaPrazo = noDia(t.dataFim);
+            const tipo = diaPrazo.getTime() === noDia(amanha).getTime() ? "tarefa_vence_amanha" : "tarefa_atrasou";
             for (const r of t.responsaveis) {
-                itens.push({ codigoUsuario: r.codigo, tipo, codigoTarefa: t.codigo, codigoAutor: null, diaPrazo: t.dataFim });
+                itens.push({ codigoUsuario: r.codigo, tipo, codigoTarefa: t.codigo, codigoAutor: null, diaPrazo });
             }
         }
         if (itens.length) await this.factory.criarEmailPendenteRepository().enfileirar(itens);

@@ -1,4 +1,6 @@
+import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
+import StatusProjeto from "../source/domain/enum/StatusProjeto";
 import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import EnfileirarPrazos from "../source/useCases/avisos/EnfileirarPrazos";
@@ -11,10 +13,10 @@ async function cenario() {
     const ctx = await criarContexto();
     const projeto = await criarProjeto(ctx.factory, ctx.membro);
     const repo = ctx.factory.criarTarefaRepository();
-    const nova = (codigo: string, fim: Date, status = StatusTarefa.PENDENTE) =>
+    const nova = (codigo: string, fim: Date, status = StatusTarefa.PENDENTE, noProjeto = projeto) =>
         repo.criar(
             new Tarefa(
-                projeto,
+                noProjeto,
                 "T " + codigo,
                 dia(-10),
                 fim,
@@ -62,6 +64,25 @@ describe("EnfileirarPrazos", () => {
         await nova("an", dia(1), StatusTarefa.ANALISE);
         await nova("lx", dia(1));
         await repo.moverParaLixeira("lx", membro.codigo, HOJE);
+        expect(await rotina.executar(HOJE)).toBe(0);
+        expect(await fila.pendentes(10)).toHaveLength(0);
+    });
+
+    it("prazo com horário (meio-dia vindo da tela) conta pelo dia", async () => {
+        const { nova, fila, rotina } = await cenario();
+        await nova("hr", new Date(dia(1).getTime() + 15 * 3_600_000));
+        expect(await rotina.executar(HOJE)).toBe(2);
+        const itens = await fila.pendentes(10);
+        expect(itens.map((i) => i.tipo)).toEqual(["tarefa_vence_amanha", "tarefa_vence_amanha"]);
+        expect(itens[0].diaPrazo).toEqual(dia(1));
+    });
+
+    it("ignora projeto inativo", async () => {
+        const { nova, rotina, fila, factory, membro } = await cenario();
+        const inativo = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Encerrado", "d", dia(-30), dia(30), StatusProjeto.CONCLUIDO, [membro], "projeto-inativo"));
+        await nova("pi", dia(1), StatusTarefa.PENDENTE, inativo);
         expect(await rotina.executar(HOJE)).toBe(0);
         expect(await fila.pendentes(10)).toHaveLength(0);
     });
