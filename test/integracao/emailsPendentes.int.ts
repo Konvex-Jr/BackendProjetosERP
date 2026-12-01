@@ -22,8 +22,8 @@ descrever("fila de e-mails, config de avisos e rotinas contra PostgreSQL", () =>
     const novaTarefa = async (titulo: string) =>
         (
             await um(
-                `INSERT INTO tarefas (titulo, projeto_codigo, coluna_codigo, status, data_inicio, data_fim, prioridade, criada_por_codigo)
-                 VALUES ($1, $2, $3, 'pendente', '2026-11-02', '2026-11-20', 'P3', $4) RETURNING codigo`,
+                `INSERT INTO tarefas (titulo, projeto_codigo, coluna_codigo, status, data_inicio, data_fim, criada_por_codigo)
+                 VALUES ($1, $2, $3, 'pendente', '2026-11-02', '2026-11-20', $4) RETURNING codigo`,
                 [titulo, id.projeto, id.coluna, id.ana],
             )
         ).codigo as string;
@@ -165,8 +165,8 @@ descrever("fila de e-mails, config de avisos e rotinas contra PostgreSQL", () =>
         const nova = async (titulo: string, fim: string, status = "pendente") =>
             (
                 await um(
-                    `INSERT INTO tarefas (titulo, projeto_codigo, coluna_codigo, status, data_inicio, data_fim, prioridade, criada_por_codigo, data_conclusao)
-                     VALUES ($1, $2, $3, $4, '2026-11-02', $5, 'P3', $6, $7) RETURNING codigo`,
+                    `INSERT INTO tarefas (titulo, projeto_codigo, coluna_codigo, status, data_inicio, data_fim, criada_por_codigo, data_conclusao)
+                     VALUES ($1, $2, $3, $4, '2026-11-02', $5, $6, $7) RETURNING codigo`,
                     [titulo, id.projeto, id.coluna, status, fim, id.ana, status === "concluida" ? "2026-12-01" : null],
                 )
             ).codigo as string;

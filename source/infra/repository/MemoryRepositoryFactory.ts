@@ -1,6 +1,7 @@
 import TarefaEventoRepositoryMemory from "./memory/TarefaEventoRepositoryMemory";
 import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
+import PausaRepositoryMemory from "./memory/PausaRepositoryMemory";
 import ConfigAvisosRepositoryMemory from "./memory/ConfigAvisosRepositoryMemory";
 import EmailPendenteRepositoryMemory from "./memory/EmailPendenteRepositoryMemory";
 import RotinaExecucaoRepositoryMemory from "./memory/RotinaExecucaoRepositoryMemory";
@@ -16,6 +17,8 @@ import CapacitacaoRepositoryInterface from "../../domain/interfaces/CapacitacaoR
 import CapacitacaoFeedbackRepositoryInterface from "../../domain/interfaces/CapacitacaoFeedbackRepositoryInterface";
 import ColunaProjetoRepositoryInterface from "../../domain/interfaces/ColunaProjetoRepositoryInterface";
 import ColunaProjetoRepositoryMemory from "./memory/ColunaProjetoRepositoryMemory";
+import FaseProjetoRepositoryInterface from "../../domain/interfaces/FaseProjetoRepositoryInterface";
+import FaseProjetoRepositoryMemory from "./memory/FaseProjetoRepositoryMemory";
 import UsuarioRepositoryMemory from "./memory/UsuarioRepositoryMemory";
 import SenioridadeRepositoryMemory from "./memory/SenioridadeRepositoryMemory";
 import ClasseProjetoRepositoryMemory from "./memory/ClasseProjetoRepositoryMemory";
@@ -46,6 +49,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly projetoRepository: ProjetoRepositoryInterface;
     private readonly tarefaRepository: TarefaRepositoryInterface;
     private readonly colunaProjetoRepository: ColunaProjetoRepositoryInterface;
+    private readonly faseProjetoRepository: FaseProjetoRepositoryInterface;
     private readonly capacitacaoRepository: CapacitacaoRepositoryInterface;
     private readonly capacitacaoFeedbackRepository: CapacitacaoFeedbackRepositoryInterface;
 
@@ -55,6 +59,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         this.projetoRepository = new ProjetoRepositoryMemory(this.periodoAreaRepository, this.areaRepository, this.usuarioRepository);
         this.tarefaRepository = new TarefaRepositoryMemory((codigo) => this.tarefaEventoRepository.desligarTarefa(codigo));
         this.colunaProjetoRepository = new ColunaProjetoRepositoryMemory(this.projetoRepository, this.tarefaRepository);
+        this.faseProjetoRepository = new FaseProjetoRepositoryMemory(this.tarefaRepository, this.projetoRepository);
         this.capacitacaoRepository = new CapacitacaoRepositoryMemory();
         this.capacitacaoFeedbackRepository = new CapacitacaoFeedbackRepositoryMemory();
     }
@@ -79,6 +84,10 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         return this.colunaProjetoRepository;
     }
 
+    criarFaseProjetoRepository(): FaseProjetoRepositoryInterface {
+        return this.faseProjetoRepository;
+    }
+
     criarCapacitacaoRepository(): CapacitacaoRepositoryInterface {
         return this.capacitacaoRepository;
     }
@@ -98,6 +107,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly avisoRepository = new AvisoRepositoryMemory();
     private readonly emailPendenteRepository = new EmailPendenteRepositoryMemory();
     private readonly configAvisosRepository = new ConfigAvisosRepositoryMemory();
+    private readonly pausaRepository = new PausaRepositoryMemory();
     private readonly rotinaExecucaoRepository = new RotinaExecucaoRepositoryMemory();
     private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
     private readonly reuniaoRepository = new ReuniaoRepositoryMemory();
@@ -184,6 +194,10 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarEmailPendenteRepository() {
         return this.emailPendenteRepository;
+    }
+
+    criarPausaRepository() {
+        return this.pausaRepository;
     }
 
     criarConfigAvisosRepository() {

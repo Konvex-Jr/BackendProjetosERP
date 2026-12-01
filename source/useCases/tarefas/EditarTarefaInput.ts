@@ -1,6 +1,5 @@
 import { RegrasTarefa } from "../../shared/seguranca/regrasTarefa";
 import StatusTarefa from "../../domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../../domain/enum/PrioridadeTarefa";
 import Usuario from "../../domain/entity/Usuario";
 export default interface EditarTarefaInput {
     codigo: string;
@@ -8,7 +7,6 @@ export default interface EditarTarefaInput {
     dataInicio: Date;
     dataFim: Date;
     status: StatusTarefa;
-    prioridade: PrioridadeTarefa;
     /** Se vier, a coluna vale mais que o `status`. */
     codigoColuna?: string | null;
     descricao?: string | null;
@@ -19,7 +17,17 @@ export default interface EditarTarefaInput {
     manterSituacao?: boolean;
     /** Corrige a data de conclusão. Só vale se a tarefa segue concluída e `manterSituacao` é falso; ausente mantém. */
     dataConclusao?: Date | null;
-    codigoDependencia?: string | null;
+    /**
+     * Sessão 33a: predecessoras (lista inteira). Ausente mantém as atuais. Só as que entram são conferidas
+     * (existem, mesmo projeto, sem ciclo).
+     */
+    codigosDependencias?: string[];
+    /** Sessão 33a: ausente mantém; conferida (existe no projeto, não é o geral) só quando muda. */
+    codigoFase?: string | null;
+    /** Sessão 33a: ausente mantém. */
+    prontoQuando?: string | null;
+    /** Sessão 33a: ausente mantém. */
+    horasEstimadas?: number | null;
     checklist?: EditarTarefaChecklistInput[];
     /** Quem está editando; vira `concluidaPor` se a edição concluir a tarefa. */
     quem?: Usuario | null;

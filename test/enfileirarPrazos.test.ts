@@ -1,7 +1,6 @@
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import StatusProjeto from "../source/domain/enum/StatusProjeto";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import EnfileirarPrazos from "../source/useCases/avisos/EnfileirarPrazos";
 import { criarContexto, criarProjeto } from "./fixtures";
@@ -14,22 +13,7 @@ async function cenario() {
     const projeto = await criarProjeto(ctx.factory, ctx.membro);
     const repo = ctx.factory.criarTarefaRepository();
     const nova = (codigo: string, fim: Date, status = StatusTarefa.PENDENTE, noProjeto = projeto) =>
-        repo.criar(
-            new Tarefa(
-                noProjeto,
-                "T " + codigo,
-                dia(-10),
-                fim,
-                status,
-                PrioridadeTarefa.P2,
-                "d",
-                null,
-                null,
-                [ctx.membro, ctx.gerente],
-                [],
-                codigo,
-            ),
-        );
+        repo.criar(new Tarefa(noProjeto, "T " + codigo, dia(-10), fim, status, "d", null, [], [ctx.membro, ctx.gerente], [], codigo));
     const fila = ctx.factory.criarEmailPendenteRepository();
     return { ...ctx, repo, nova, fila, rotina: new EnfileirarPrazos(ctx.factory) };
 }
@@ -101,20 +85,7 @@ describe("EnfileirarPrazos", () => {
         await rotina.executar(HOJE);
         const t = (await repo.buscarPorCodigo("a"))!;
         await repo.editar(
-            new Tarefa(
-                t.projeto,
-                t.titulo,
-                t.dataInicio,
-                dia(2),
-                t.status,
-                t.prioridade,
-                t.descricao,
-                null,
-                null,
-                t.responsaveis,
-                [],
-                t.codigo,
-            ),
+            new Tarefa(t.projeto, t.titulo, t.dataInicio, dia(2), t.status, t.descricao, null, [], t.responsaveis, [], t.codigo),
         );
         expect(await rotina.executar(dia(1))).toBe(2);
         expect(await fila.pendentes(10)).toHaveLength(4);

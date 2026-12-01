@@ -103,11 +103,37 @@ describe("Tarefas pela API", () => {
         expect((await servidor.chamar("get", "/tarefas", { usuario: ctx.gerente })).corpo).toEqual([]);
     });
 
-    it("prioridade e situação inválidas dão 400 com mensagem clara (não 500)", async () => {
-        const r = await servidor.chamar("post", "/tarefas", { usuario: ctx.gerente, corpo: corpo({ prioridade: "alta" }) });
-        expect(r.status).toBe(400);
-        expect(r.corpo.message).toContain("P1, P2, P3 ou P4");
+    it("sessão 33a: prioridade é ignorada e codigoDependencia antigo vira a lista dependeDe", async () => {
+        const a = await servidor.chamar("post", "/tarefas", { usuario: ctx.gerente, corpo: corpo({ prioridade: "alta" }) });
+        expect(a.status).toBe(200);
+        expect(a.corpo.prioridade).toBeUndefined();
+        expect(a.corpo.dependeDe).toEqual([]);
+        const b = await servidor.chamar("post", "/tarefas", { usuario: ctx.gerente, corpo: corpo({ titulo: "B" }) });
+        const editar = (extra: object) =>
+            servidor.chamar("put", `/tarefas/${b.corpo.codigo}`, {
+                usuario: ctx.gerente,
+                corpo: corpo({ titulo: "B", status: "pendente", ...extra }),
+            });
+        const r = await editar({ prioridade: "P1", codigoDependencia: a.corpo.codigo });
+        expect(r.status).toBe(200);
+        expect(r.corpo.prioridade).toBeUndefined();
+        expect(r.corpo.dependeDe).toEqual([a.corpo.codigo]);
+        // Front antigo em cache manda codigoDependencia nulo ao ler a lista nova: mantém as predecessoras.
+        expect((await editar({ codigoDependencia: null })).corpo.dependeDe).toEqual([a.corpo.codigo]);
+        expect((await editar({})).corpo.dependeDe).toEqual([a.corpo.codigo]);
+        // dependeDe vale mais que o campo antigo; lista vazia ou nula limpa.
+        expect((await editar({ dependeDe: [], codigoDependencia: a.corpo.codigo })).corpo.dependeDe).toEqual([]);
+        expect((await editar({ codigoDependencia: a.corpo.codigo })).corpo.dependeDe).toEqual([a.corpo.codigo]);
+        expect((await editar({ dependeDe: null })).corpo.dependeDe).toEqual([]);
+        const invalida = await editar({ dependeDe: "x" });
+        expect(invalida.status).toBe(400);
+        expect(invalida.corpo.codigo).toBe("DEPENDENCIAS_INVALIDAS");
+        const horas = await editar({ horasEstimadas: "muito" });
+        expect(horas.status).toBe(400);
+        expect(horas.corpo.codigo).toBe("HORAS_INVALIDAS");
+    });
 
+    it("situação inválida dá 400 com mensagem clara (não 500)", async () => {
         const criada = await servidor.chamar("post", "/tarefas", { usuario: ctx.gerente, corpo: corpo() });
         const s = await servidor.chamar("patch", `/tarefas/${criada.corpo.codigo}/status`, {
             usuario: ctx.gerente,
@@ -223,16 +249,16 @@ describe("Tarefas pela API", () => {
                     dataInicio: "2026-10-12T12:00:00.000Z",
                     dataFim: "2026-10-16T12:00:00.000Z",
                     status: tarefa.status,
-                    prioridade: tarefa.prioridade,
                     ...extra,
                 },
             });
 
-        it("criador muda a prioridade", async () => {
+        it("criador muda o pronto quando (33a; a prioridade saiu)", async () => {
             const t = await criarPor(colega);
-            const r = await editar(colega, t, { prioridade: "P1", codigosResponsaveis: [colega.codigo] });
+            const r = await editar(colega, t, { prontoQuando: "Tela aprovada", codigosResponsaveis: [colega.codigo] });
             expect(r.status).toBe(200);
-            expect(r.corpo.prioridade).toBe("P1");
+            expect(r.corpo.prontoQuando).toBe("Tela aprovada");
+            expect(r.corpo.prioridade).toBeUndefined();
         });
 
         it("criador troca os responsáveis (32a: quem edita organiza)", async () => {
@@ -246,9 +272,9 @@ describe("Tarefas pela API", () => {
             const t = await criarPor(colega);
             // A gestão passa a tarefa para outra pessoa; o criador deixa de ser responsável.
             await editar(ctx.gerente, t, { codigosResponsaveis: [ctx.membro.codigo] });
-            const r = await editar(colega, t, { status: "concluida", prioridade: "P1" });
+            const r = await editar(colega, t, { status: "concluida", horasEstimadas: 2 });
             expect(r.status).toBe(200);
-            expect(r.corpo.prioridade).toBe("P1");
+            expect(r.corpo.horasEstimadas).toBe(2);
             expect(r.corpo.status).toBe("analise");
             expect(r.corpo.dataConclusao).toBeNull();
         });
@@ -264,7 +290,7 @@ describe("Tarefas pela API", () => {
             const projeto = (await ctx.factory.criarProjetoRepository().buscarPorCodigo("proj-time"))!;
             const part = projeto.participacaoAtivaDe(colega.codigo)!;
             await servidor.chamar("post", `/projetos/proj-time/membros/${part.codigo}/encerrar`, { usuario: ctx.gerente, corpo: {} });
-            expect((await editar(colega, t, { prioridade: "P1" })).status).toBe(403);
+            expect((await editar(colega, t, { titulo: "Outro" })).status).toBe(403);
         });
     });
 
@@ -379,7 +405,7 @@ describe("Tarefas pela API", () => {
             return r.corpo.codigo as string;
         };
 
-        it("PUT que muda só a prioridade, com a mesma data de conclusão, dá 200", async () => {
+        it("PUT que muda só as horas, com a mesma data de conclusão, dá 200", async () => {
             const codigo = await criar();
             const concluida = await servidor.chamar("patch", `/tarefas/${codigo}/status`, {
                 usuario: ctx.gerente,
@@ -388,10 +414,10 @@ describe("Tarefas pela API", () => {
             expect(concluida.status).toBe(200);
             const r = await servidor.chamar("put", `/tarefas/${codigo}`, {
                 usuario: ctx.gerente,
-                corpo: futuro({ prioridade: "P1", status: "concluida", dataConclusao: concluida.corpo.dataConclusao }),
+                corpo: futuro({ horasEstimadas: 3, status: "concluida", dataConclusao: concluida.corpo.dataConclusao }),
             });
             expect(r.status).toBe(200);
-            expect(r.corpo.prioridade).toBe("P1");
+            expect(r.corpo.horasEstimadas).toBe(3);
             expect(r.corpo.dataConclusao).toBe(concluida.corpo.dataConclusao);
         });
 
@@ -399,11 +425,11 @@ describe("Tarefas pela API", () => {
             const codigo = await criar();
             const r = await servidor.chamar("put", `/tarefas/${codigo}`, {
                 usuario: ctx.gerente,
-                corpo: futuro({ prioridade: "P1", status: "concluida", dataConclusao: hojeNoFuso().toISOString() }),
+                corpo: futuro({ horasEstimadas: 3, status: "concluida", dataConclusao: hojeNoFuso().toISOString() }),
             });
             expect(r.status).toBe(200);
             expect(r.corpo.status).toBe("concluida");
-            expect(r.corpo.prioridade).toBe("P1");
+            expect(r.corpo.horasEstimadas).toBe(3);
         });
     });
 
@@ -486,7 +512,6 @@ describe("Tarefas pela API", () => {
                     dataInicio: "2026-10-12T12:00:00.000Z",
                     dataFim: "2026-10-16T12:00:00.000Z",
                     status: t.status,
-                    prioridade: t.prioridade,
                     codigosResponsaveis: [ctx.membro.codigo],
                     checklist: t.checklist.map((i: any) => ({
                         codigo: i.codigo,
@@ -509,7 +534,6 @@ describe("Tarefas pela API", () => {
                     dataInicio: "2026-10-12T12:00:00.000Z",
                     dataFim: "2026-10-16T12:00:00.000Z",
                     status: t.status,
-                    prioridade: t.prioridade,
                     codigosResponsaveis: [colega.codigo],
                     checklist: t.checklist.map((i: any) => ({
                         codigo: i.codigo,

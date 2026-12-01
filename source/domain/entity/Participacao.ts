@@ -38,13 +38,18 @@ export default class Participacao {
         return this.dataSaida === null;
     }
 
-    copiar(alteracoes: { funcao?: string | null; responsabilidades?: string | null; dataSaida?: Date | null }): Participacao {
+    copiar(alteracoes: {
+        funcao?: string | null;
+        responsabilidades?: string | null;
+        dataEntrada?: Date;
+        dataSaida?: Date | null;
+    }): Participacao {
         return new Participacao(
             this.usuario,
             {
                 funcao: alteracoes.funcao !== undefined ? alteracoes.funcao : this.funcao,
                 responsabilidades: alteracoes.responsabilidades !== undefined ? alteracoes.responsabilidades : this.responsabilidades,
-                dataEntrada: this.dataEntrada,
+                dataEntrada: alteracoes.dataEntrada ?? this.dataEntrada,
                 dataSaida: alteracoes.dataSaida !== undefined ? alteracoes.dataSaida : this.dataSaida,
             },
             this.codigo,

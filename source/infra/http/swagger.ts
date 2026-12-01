@@ -143,10 +143,22 @@ const swaggerSpecification = {
                     titulo: { type: "string" },
                     dataInicio: { type: "string", format: "date-time" },
                     dataFim: { type: "string", format: "date-time" },
-                    prioridade: { type: "string", enum: ["P1", "P2", "P3", "P4"] },
                     descricao: { type: "string", nullable: true },
                     codigosResponsaveis: { type: "array", items: { type: "string" } },
-                    codigoDependencia: { type: "string", nullable: true },
+                    dependeDe: {
+                        type: "array",
+                        items: { type: "string" },
+                        description:
+                            "Predecessoras (sessão 33a), tarefas do mesmo projeto e sem ciclo. Ao editar, ausente mantém; lista vazia ou null limpa. Sem `dependeDe`, o campo antigo `codigoDependencia` em texto vira lista de um; null ou ausente mantém. `prioridade` saiu e é ignorada.",
+                    },
+                    codigoFase: {
+                        type: "string",
+                        nullable: true,
+                        description:
+                            "Fase do cronograma do projeto (sessão 33a). Fase de outro projeto = 400 FASE_INVALIDA; no projeto geral = 400 PROJETO_GERAL_FIXO.",
+                    },
+                    prontoQuando: { type: "string", nullable: true, maxLength: 300 },
+                    horasEstimadas: { type: "number", nullable: true, minimum: 0.1, maximum: 9999.9, description: "Uma casa decimal." },
                     codigoColuna: {
                         type: "string",
                         nullable: true,
@@ -797,6 +809,19 @@ const rotasFase1: Record<string, Record<string, object>> = {
             json,
         ),
     },
+    "/pausas": {
+        get: operation(
+            ["Configurações"],
+            "Feriados e pausas da Konvex (todo logado): [{ codigo, nome, tipo, inicio, fim }], datas AAAA-MM-DD",
+        ),
+    },
+    "/config/pausas": {
+        put: operation(
+            ["Configurações"],
+            "Gravar a lista inteira de feriados e pausas ({ pausas: [{ codigo?, nome, tipo feriado|pausa, inicio, fim }] }; config.estrutura; 400 PAUSA_INVALIDA)",
+            json,
+        ),
+    },
     "/senioridades/{codigo}": {
         put: operation(["Configurações"], "Editar nome e ordem da senioridade (diretores)", comCodigo(json)),
         delete: operation(["Configurações"], "Excluir senioridade que ninguém usa (409 SENIORIDADE_EM_USO)", comCodigo()),
@@ -811,6 +836,13 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/projetos/{codigo}/membros": { post: operation(["Projetos"], "Adicionar pessoa à equipe (RF-022)", comCodigo(json)) },
     "/projetos/{codigo}/membros/{codigoParticipacao}": {
         put: operation(["Projetos"], "Editar função e responsabilidades", { ...participacao, ...json }),
+    },
+    "/projetos/{codigo}/membros/{codigoParticipacao}/datas": {
+        patch: operation(
+            ["Projetos"],
+            "Corrigir datas na equipe (sessão 33a): { dataEntrada, dataSaida? }; dataSaida só de quem já saiu (400 PARTICIPACAO_ATIVA); datas no futuro = 400 ENTRADA_NO_FUTURO / SAIDA_NO_FUTURO; passagens da mesma pessoa não se cruzam (400 PARTICIPACOES_SOBREPOSTAS)",
+            { ...participacao, ...json },
+        ),
     },
     "/projetos/{codigo}/membros/{codigoParticipacao}/encerrar": {
         post: operation(["Projetos"], "Encerrar participação", { ...participacao, ...json }),
@@ -834,6 +866,18 @@ const rotasFase1: Record<string, Record<string, object>> = {
         put: operation(
             ["Projetos"],
             "Gravar as colunas do quadro ({ colunas: [{ codigo?, nome, cor, papel }] na ordem, destinos?: { codigoDaColunaExcluida: codigoDoDestino } }; só o líder e a gestão; 2 a 12 colunas, uma entrada e uma concluida; 400 DESTINO_COLUNA_OBRIGATORIO, 409 QUADRO_MUDOU). Devolve as colunas gravadas. O projeto (GET /projetos e /projetos/{codigo}) traz `colunas`; o cartão não. Quem só tem o cartão: 403 PROJETO_SEM_ACESSO.",
+            comCodigo(json),
+        ),
+    },
+    "/projetos/{codigo}/fases": {
+        get: operation(
+            ["Projetos"],
+            "Fases do cronograma na ordem ([{ codigo, nome, entrega, cor, ordem }]); só quem tem o projeto completo (cartão: 403 PROJETO_SEM_ACESSO).",
+            comCodigo(),
+        ),
+        put: operation(
+            ["Projetos"],
+            "Gravar as fases ({ fases: [{ codigo?, nome, entrega?, cor }] na ordem, conhecidas?: códigos das fases que a tela viu (outra pessoa criou ou excluiu fase = 409 CRONOGRAMA_MUDOU); só o líder e a gestão; nome 1 a 80, entrega até 300; 400 FASES_INVALIDAS, 400 FASE_NOME_REPETIDO, 400 PROJETO_GERAL_FIXO, 409 CRONOGRAMA_MUDOU). Tarefas das fases excluídas ficam sem fase. Devolve as fases gravadas.",
             comCodigo(json),
         ),
     },

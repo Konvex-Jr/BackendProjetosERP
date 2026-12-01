@@ -15,7 +15,6 @@ import SenioridadeUsuario from "../../source/domain/entity/SenioridadeUsuario";
 import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../../source/domain/enum/PrioridadeTarefa";
 import GerirAnexos from "../../source/useCases/anexos/GerirAnexos";
 import ExcluirProjeto from "../../source/useCases/projetos/ExcluirProjeto";
 import { mkdtempSync, rmSync } from "fs";
@@ -93,21 +92,7 @@ descrever("anexos contra PostgreSQL", () => {
                 .criar(new Projeto("Projeto a excluir", "Descrição", inicio, fim, undefined, [pessoa], crypto.randomUUID()));
             const tarefa = await factory
                 .criarTarefaRepository()
-                .criar(
-                    new Tarefa(
-                        projeto,
-                        "Tarefa",
-                        inicio,
-                        fim,
-                        StatusTarefa.PENDENTE,
-                        PrioridadeTarefa.P2,
-                        "Descrição",
-                        null,
-                        null,
-                        [pessoa],
-                        [],
-                    ),
-                );
+                .criar(new Tarefa(projeto, "Tarefa", inicio, fim, StatusTarefa.PENDENTE, "Descrição", null, [], [pessoa], []));
             const anexo = await new GerirAnexos(factory).enviar(autenticado(pessoa), DonoAnexo.TAREFA, tarefa.codigo, {
                 nome: "entrega.pdf",
                 conteudo: Buffer.from("%PDF-1.4 teste"),
@@ -137,8 +122,7 @@ descrever("anexos contra PostgreSQL", () => {
         const novoProjeto = () => projetos.criar(new Projeto("Projeto", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
         const [projeto, outro] = [await novoProjeto(), await novoProjeto()];
         const tarefas = factory.criarTarefaRepository();
-        const criar = (p: Projeto) =>
-            tarefas.criar(new Tarefa(p, "T", inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, "D", null, null, [], []));
+        const criar = (p: Projeto) => tarefas.criar(new Tarefa(p, "T", inicio, fim, StatusTarefa.PENDENTE, "D", null, [], [], []));
         const [t1, t2] = [await criar(projeto), await criar(projeto)];
         await criar(outro);
 

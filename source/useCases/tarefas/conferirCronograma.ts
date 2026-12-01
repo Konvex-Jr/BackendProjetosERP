@@ -1,0 +1,56 @@
+import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
+import Projeto from "../../domain/entity/Projeto";
+import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
+import { ErroValidacao } from "../../shared/erros/ErroValidacao";
+import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
+
+/**
+ * Predecessoras novas (sessão 33a): existem, são do mesmo projeto e não fecham ciclo. Só as `incluidas`
+ * (as que não estavam na tarefa) são conferidas: dado antigo não trava a edição do resto (lição da 24b).
+ * `codigoTarefa` nulo = tarefa nova (ninguém depende dela ainda, então não há ciclo possível).
+ */
+export async function conferirDependencias(
+    factory: RepositoryFactoryInterface,
+    projeto: Projeto,
+    codigoTarefa: string | null,
+    incluidas: string[],
+): Promise<void> {
+    if (incluidas.length === 0) return;
+    if (codigoTarefa && incluidas.includes(codigoTarefa)) {
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIA_PROPRIA, "DEPENDENCIA_PROPRIA");
+    }
+    const tarefas = factory.criarTarefaRepository();
+    const doProjeto = new Map((await tarefas.listarPorProjeto(projeto.codigo)).map((t) => [t.codigo, t]));
+    for (const codigo of incluidas) {
+        if (doProjeto.has(codigo)) continue;
+        const achada = await tarefas.buscarPorCodigo(codigo);
+        if (!achada) throw new ErroNaoEncontrado(MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIA_NAO_ENCONTRADA(codigo));
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIA_OUTRO_PROJETO, "DEPENDENCIA_OUTRO_PROJETO");
+    }
+    if (!codigoTarefa) return;
+    // Ciclo: alguma predecessora nova já depende (direta ou indiretamente) desta tarefa.
+    for (const codigo of incluidas) {
+        const vistos = new Set<string>();
+        const pilha = [codigo];
+        while (pilha.length) {
+            const atual = pilha.pop()!;
+            if (atual === codigoTarefa) {
+                throw new ErroValidacao(
+                    MENSAGENS_DE_ERRO.TAREFA.DEPENDENCIA_CIRCULAR(doProjeto.get(codigo)!.titulo),
+                    "DEPENDENCIA_CIRCULAR",
+                );
+            }
+            if (vistos.has(atual)) continue;
+            vistos.add(atual);
+            pilha.push(...(doProjeto.get(atual)?.dependeDe ?? []));
+        }
+    }
+}
+
+/** Fase escolhida (sessão 33a): existe no projeto; o projeto geral não tem fases. Nula sempre passa. */
+export async function conferirFase(factory: RepositoryFactoryInterface, projeto: Projeto, codigoFase: string | null): Promise<void> {
+    if (codigoFase === null) return;
+    if (projeto.geralDaArea) throw new ErroValidacao(MENSAGENS_DE_ERRO.FASE.GERAL_SEM_FASES, "PROJETO_GERAL_FIXO");
+    const fases = await factory.criarFaseProjetoRepository().listarDoProjeto(projeto.codigo);
+    if (!fases.some((f) => f.codigo === codigoFase)) throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.FASE_INVALIDA, "FASE_INVALIDA");
+}

@@ -95,5 +95,17 @@ export function eventosDaMudanca(antes: Tarefa | null, depois: Tarefa, efeito: E
         eventos.push({ tipo: "descricao", dados: { antes: antes.descricao ?? null, depois: depois.descricao ?? null } });
     }
     eventos.push(...eventosDoChecklist(antes, depois));
+    // Sessão 33a: campos do cronograma.
+    if (antes.codigoFase !== depois.codigoFase)
+        eventos.push({ tipo: "fase", dados: { antes: antes.codigoFase, depois: depois.codigoFase } });
+    if (antes.prontoQuando !== depois.prontoQuando) {
+        eventos.push({ tipo: "pronto_quando", dados: { antes: antes.prontoQuando, depois: depois.prontoQuando } });
+    }
+    if (antes.horasEstimadas !== depois.horasEstimadas) {
+        eventos.push({ tipo: "horas", dados: { antes: antes.horasEstimadas, depois: depois.horasEstimadas } });
+    }
+    const incluidas = depois.dependeDe.filter((c) => !antes.dependeDe.includes(c));
+    const retiradas = antes.dependeDe.filter((c) => !depois.dependeDe.includes(c));
+    if (incluidas.length || retiradas.length) eventos.push({ tipo: "dependencias", dados: { incluidas, retiradas } });
     return eventos;
 }

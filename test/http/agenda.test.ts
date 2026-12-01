@@ -1,7 +1,6 @@
 import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import Usuario from "../../source/domain/entity/Usuario";
-import PrioridadeTarefa from "../../source/domain/enum/PrioridadeTarefa";
 import StatusPessoa from "../../source/domain/enum/StatusPessoa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
 import { criarContexto } from "../fixtures";
@@ -124,10 +123,9 @@ describe("Agenda e reuniões (HTTP)", () => {
                 d("2026-11-01"),
                 d(fim),
                 status,
-                PrioridadeTarefa.P2,
                 null,
                 status === StatusTarefa.CONCLUIDA ? d(fim) : null,
-                null,
+                [],
                 [ctx.membro],
                 [],
                 codigo,

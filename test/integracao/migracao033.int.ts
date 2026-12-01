@@ -3,14 +3,12 @@
  * Uso: DATABASE_URL_TESTE=postgresql://... npm run test:integracao
  * ATENÇÃO: apaga e recria o schema "public" do banco informado.
  */
-import path from "path";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import { pastaAte } from "./pastaMigracoes";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
-const PASTA = path.resolve(__dirname, "../../migrations");
 const silencio = () => undefined;
 
 descrever("migração 033 sobre a 032", () => {
@@ -71,7 +69,8 @@ descrever("migração 033 sobre a 032", () => {
         await pool.query("INSERT INTO cargo_permissoes (cargo_codigo, permissao) VALUES ($1, 'config.dificuldade')", [cargo]);
         checksAntes = await checksDeTarefas();
 
-        await aplicarMigracoes(pool, PASTA, silencio);
+        // Só até a 033: a 035 acrescenta o CHECK das horas estimadas.
+        await aplicarMigracoes(pool, pastaAte("034"), silencio);
     });
 
     afterAll(async () => {

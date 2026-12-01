@@ -2,7 +2,6 @@ import Usuario from "../../source/domain/entity/Usuario";
 import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../../source/domain/enum/PrioridadeTarefa";
 import { criarContexto, criarTarefa, dataFim, dataInicio } from "../fixtures";
 import { subirServidor } from "./servidorTeste";
 import { comPapel } from "../papel";
@@ -86,10 +85,9 @@ describe("Visibilidade de projetos", () => {
                     dataInicio,
                     dataFim,
                     status,
-                    PrioridadeTarefa.P2,
                     null,
                     status === StatusTarefa.CONCLUIDA ? dataFim : null,
-                    null,
+                    [],
                     [responsavel],
                     [],
                     codigo,

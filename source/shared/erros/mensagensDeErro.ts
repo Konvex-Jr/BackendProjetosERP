@@ -58,6 +58,10 @@ export const MENSAGENS_DE_ERRO = {
         CLIENTES_SEM_PERMISSAO: 'Só quem tem a permissão "Vê dados do cliente e contratos" altera os clientes do projeto.',
         GERAL_COM_TAREFAS: (quantidade: number) =>
             `O projeto geral desta área tem ${quantidade} ${quantidade === 1 ? "tarefa" : "tarefas"}. Mova ou exclua as tarefas antes.`,
+        ENTRADA_EQUIPE_NO_FUTURO: "A entrada na equipe (dataEntrada) não pode ser no futuro.",
+        SAIDA_EQUIPE_NO_FUTURO: "A saída da equipe (dataSaida) não pode ser no futuro.",
+        SAIDA_DE_QUEM_ESTA: "Quem está na equipe não tem data de saída (dataSaida): use Encerrar para tirar a pessoa.",
+        PARTICIPACOES_SOBREPOSTAS: "Essas datas cruzam outra passagem da mesma pessoa por este projeto.",
     },
 
     CLIENTES: {
@@ -137,7 +141,17 @@ export const MENSAGENS_DE_ERRO = {
         CONCLUIDA_NAO_EXCLUI: "Tarefa concluída não pode ser excluída.",
         SEM_PERMISSAO_RESTAURAR: "Só quem excluiu a tarefa ou quem pode editá-la a restaura.",
         TITULO_OBRIGATORIO: "O título da tarefa é obrigatório.",
-        PRIORIDADE_INVALIDA: "Prioridade inválida. Use P1, P2, P3 ou P4.",
+        DEPENDENCIA_PROPRIA: "Uma tarefa não pode depender dela mesma.",
+        DEPENDENCIA_OUTRO_PROJETO: "A tarefa predecessora deve pertencer ao mesmo projeto.",
+        DEPENDENCIA_NAO_ENCONTRADA: (codigo: string) => `Tarefa predecessora não encontrada: ${codigo}.`,
+        DEPENDENCIA_CIRCULAR: (titulo: string) => `A dependência criaria um ciclo: a tarefa "${titulo}" já depende desta.`,
+        DEPENDENCIAS_INVALIDAS: "Envie as predecessoras (dependeDe) como uma lista de códigos de tarefas.",
+        PRONTO_QUANDO_LONGO: 'O campo "Pronto quando" (prontoQuando) deve ter no máximo 300 caracteres.',
+        HORAS_INVALIDAS:
+            "As horas estimadas (horasEstimadas) devem ser um número maior que zero, até 9999,9, com no máximo uma casa decimal.",
+        FASE_INVALIDA: "A fase (codigoFase) não existe neste projeto.",
+        FASE_INVALIDA_FORMATO: "A fase (codigoFase) deve ser o código de uma fase (texto) ou null.",
+        PRONTO_QUANDO_INVALIDO: 'O campo "Pronto quando" (prontoQuando) deve ser texto ou null.',
         STATUS_INVALIDO: "Situação inválida. Use pendente, andamento, analise ou concluida.",
         COLUNA_OBRIGATORIA: "Informe a coluna de destino (campo codigoColuna).",
         ANTES_DE_INVALIDO: "O campo antesDe deve ser o código de uma tarefa ou nulo.",
@@ -180,6 +194,15 @@ export const MENSAGENS_DE_ERRO = {
         PESSOA_NAO_ENCONTRADA: "Pessoa não encontrada.",
     },
 
+    PAUSA: {
+        NOME_INVALIDO: "O nome (nome) da pausa ou feriado deve ter de 1 a 80 caracteres.",
+        TIPO_INVALIDO: "O tipo (tipo) deve ser feriado ou pausa.",
+        FIM_ANTES_DO_INICIO: (nome: string) => `O fim (fim) de "${nome}" não pode ser antes do início (inicio).`,
+        CODIGO_INVALIDO: "O código (codigo) da pausa deve ser um UUID válido.",
+        CODIGO_REPETIDO: "Há pausas com o mesmo código (codigo) na lista.",
+        LISTA_INVALIDA: "A lista de pausas (pausas) deve ser uma lista de objetos com nome, tipo, inicio e fim.",
+    },
+
     AVISOS: {
         LIMITE_SOBRECARGA_INVALIDO: "O limite de sobrecarga precisa ser um número inteiro de 1 a 99.",
         CODIGOS_INVALIDOS: "Os códigos (codigos) devem ser uma lista de textos.",
@@ -190,6 +213,21 @@ export const MENSAGENS_DE_ERRO = {
             campo === "periodo"
                 ? "O fim do período (ate) não pode ser antes do início (de)."
                 : `A data (${campo}) deve existir e estar no formato AAAA-MM-DD.`,
+    },
+
+    FASE: {
+        NOME_INVALIDO: (nome: string) =>
+            nome
+                ? `O nome da fase "${nome}" deve ter de 1 a 80 caracteres.`
+                : "O nome da fase é obrigatório e deve ter de 1 a 80 caracteres.",
+        ENTREGA_LONGA: (nome: string) => `A entrega da fase "${nome}" deve ter no máximo 300 caracteres.`,
+        COR_INVALIDA: (nome: string) =>
+            `A cor da fase "${nome}" é inválida. Use cinza, azul, verde, amarelo, laranja, vermelho, roxo ou rosa.`,
+        GERAL_SEM_FASES: "O projeto geral da área não tem cronograma nem fases.",
+        CRONOGRAMA_MUDOU: "O cronograma mudou desde que você abriu. Recarregue e tente de novo.",
+        FASES_INVALIDAS: "Envie as fases como lista de objetos { codigo?, nome, entrega?, cor }.",
+        NOME_REPETIDO: (nome: string) => `Já existe uma fase chamada "${nome}" neste projeto. Os nomes não podem se repetir.`,
+        SEM_PERMISSAO: "Só o líder do projeto e a gestão editam as fases.",
     },
 
     COLUNA: {

@@ -11,7 +11,13 @@ import CriarProjeto from "../../../useCases/projetos/CriarProjeto";
 import EditarProjeto from "../../../useCases/projetos/EditarProjeto";
 import ExcluirProjeto from "../../../useCases/projetos/ExcluirProjeto";
 import AlternarStatusProjeto from "../../../useCases/projetos/AlternarStatusProjeto";
-import { AdicionarParticipante, DefinirLider, EditarParticipacao, EncerrarParticipacao } from "../../../useCases/projetos/Equipe";
+import {
+    AdicionarParticipante,
+    DefinirLider,
+    EditarDatasParticipacao,
+    EditarParticipacao,
+    EncerrarParticipacao,
+} from "../../../useCases/projetos/Equipe";
 import { EntradaDetalhesProjeto } from "../../../useCases/projetos/dadosProjeto";
 import { exigirAutenticado, exigirPermissao, Permissao, temPermissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
 import LixeiraTarefas from "../../../useCases/tarefas/LixeiraTarefas";
@@ -23,6 +29,7 @@ import { normalizarBusca } from "../../../shared/texto";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { ErroProibido } from "../../../shared/erros/ErroProibido";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
+import GerirFasesProjeto from "../../../useCases/projetos/GerirFasesProjeto";
 import GerirColunasProjeto from "../../../useCases/projetos/GerirColunasProjeto";
 import { papelNoProjeto } from "../../../shared/seguranca/regrasTarefa";
 
@@ -235,6 +242,20 @@ export default class ProjetoRoutes implements ModelRoutes {
             });
         });
 
+        // Fases do cronograma (sessão 33a): ler = acesso completo; gravar = líder e gestão, como as colunas.
+        this.http.route("get", "/projetos/:codigo/fases", true, async (params: any, body: any) => {
+            const usuario = exigirAutenticado(body?.user);
+            await this.carregarParaEscrita(usuario, params.codigo);
+            return f.criarFaseProjetoRepository().listarDoProjeto(params.codigo);
+        });
+        this.http.route("put", "/projetos/:codigo/fases", true, async (params: any, body: any) => {
+            const usuario = exigirAutenticado(body?.user);
+            const projeto = await this.carregarParaEscrita(usuario, params.codigo);
+            const papel = papelNoProjeto(usuario, projeto);
+            if (papel !== "gestao" && papel !== "lider") throw new ErroProibido(MENSAGENS_DE_ERRO.FASE.SEM_PERMISSAO);
+            return new GerirFasesProjeto(f).execute({ codigoProjeto: params.codigo, fases: body?.fases, conhecidas: body?.conhecidas });
+        });
+
         // Equipe (PR-06)
         this.http.route("post", "/projetos/:codigo/membros", true, async (params: any, body: any) => {
             const usuario = exigirPermissao(body.user, Permissao.PROJETOS_EDITAR);
@@ -256,6 +277,18 @@ export default class ProjetoRoutes implements ModelRoutes {
                 codigoParticipacao: params.codigoParticipacao,
                 funcao: body.funcao,
                 responsabilidades: body.responsabilidades,
+            });
+        });
+
+        // Sessão 33a: corrigir a entrada (e a saída, de quem já saiu) na equipe.
+        this.http.route("patch", "/projetos/:codigo/membros/:codigoParticipacao/datas", true, async (params: any, body: any) => {
+            const usuario = exigirPermissao(body.user, Permissao.PROJETOS_EDITAR);
+            await this.carregarParaEscrita(usuario, params.codigo);
+            return new EditarDatasParticipacao(f).execute({
+                codigoProjeto: params.codigo,
+                codigoParticipacao: params.codigoParticipacao,
+                dataEntrada: lerDataObrigatoria(body.dataEntrada, "dataEntrada"),
+                dataSaida: lerData(body.dataSaida, "dataSaida"),
             });
         });
 

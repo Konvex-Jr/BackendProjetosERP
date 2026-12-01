@@ -1,6 +1,7 @@
 import PermissoesRepositoryInterface from "./PermissoesRepositoryInterface";
 import TarefaEventoRepositoryInterface from "./TarefaEventoRepositoryInterface";
 import AvisoRepositoryInterface from "./AvisoRepositoryInterface";
+import PausaRepositoryInterface from "./PausaRepositoryInterface";
 import ConfigAvisosRepositoryInterface from "./ConfigAvisosRepositoryInterface";
 import EmailPendenteRepositoryInterface from "./EmailPendenteRepositoryInterface";
 import RotinaExecucaoRepositoryInterface from "./RotinaExecucaoRepositoryInterface";
@@ -22,6 +23,7 @@ import RefreshTokenRepositoryInterface from "./RefreshTokenRepositoryInterface";
 import ComentarioTarefaRepositoryInterface from "./ComentarioTarefaRepositoryInterface";
 import BibliotecaRepositoryInterface from "./BibliotecaRepositoryInterface";
 import ColunaProjetoRepositoryInterface from "./ColunaProjetoRepositoryInterface";
+import FaseProjetoRepositoryInterface from "./FaseProjetoRepositoryInterface";
 import AnexoRepositoryInterface from "./AnexoRepositoryInterface";
 import ArmazenamentoAnexosInterface from "./ArmazenamentoAnexosInterface";
 import ArmazenamentoFotosInterface from "./ArmazenamentoFotosInterface";
@@ -43,6 +45,8 @@ export default interface RepositoryFactoryInterface {
     criarProjetoRepository(): ProjetoRepositoryInterface;
     criarTarefaRepository(): TarefaRepositoryInterface;
     criarColunaProjetoRepository(): ColunaProjetoRepositoryInterface;
+    /** Fases do cronograma (sessão 33a). */
+    criarFaseProjetoRepository(): FaseProjetoRepositoryInterface;
     criarCapacitacaoRepository(): CapacitacaoRepositoryInterface;
     criarCapacitacaoFeedbackRepository(): CapacitacaoFeedbackRepositoryInterface;
     criarAreaRepository(): AreaRepositoryInterface;
@@ -55,6 +59,7 @@ export default interface RepositoryFactoryInterface {
     criarAvisoRepository(): AvisoRepositoryInterface;
     criarEmailPendenteRepository(): EmailPendenteRepositoryInterface;
     criarConfigAvisosRepository(): ConfigAvisosRepositoryInterface;
+    criarPausaRepository(): PausaRepositoryInterface;
     criarRotinaExecucaoRepository(): RotinaExecucaoRepositoryInterface;
     criarTarefaEventoRepository(): TarefaEventoRepositoryInterface;
     criarReuniaoRepository(): ReuniaoRepositoryInterface;

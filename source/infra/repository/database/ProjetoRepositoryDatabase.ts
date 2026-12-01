@@ -183,6 +183,7 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
                  ON CONFLICT (codigo) DO UPDATE SET
                     funcao = EXCLUDED.funcao,
                     responsabilidades = EXCLUDED.responsabilidades,
+                    data_entrada = EXCLUDED.data_entrada,
                     data_saida = EXCLUDED.data_saida`,
                 [
                     p.codigo,

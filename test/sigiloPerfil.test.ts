@@ -2,7 +2,6 @@ import Participacao from "../source/domain/entity/Participacao";
 import Projeto from "../source/domain/entity/Projeto";
 import Usuario from "../source/domain/entity/Usuario";
 import Tarefa from "../source/domain/entity/Tarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import { hoje } from "../source/shared/datas";
 import ObterPerfilPessoa from "../source/useCases/pessoas/ObterPerfilPessoa";
@@ -100,10 +99,9 @@ describe("Perfil da pessoa com projetos fechados (31a: era o sigiloso)", () => {
             new Date(hojeSp.getTime() - 7 * dia),
             new Date(hojeSp.getTime() + 7 * dia),
             StatusTarefa.PENDENTE,
-            PrioridadeTarefa.P2,
             null,
             null,
-            null,
+            [],
             [outro],
             [],
             undefined,

@@ -11,7 +11,6 @@ import TipoCapacitacao from "../source/domain/enum/TipoCapacitacao";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { comPapel } from "./papel";
 
 export const dataInicio = new Date("2026-10-12T00:00:00.000Z");
@@ -55,10 +54,9 @@ export async function criarTarefa(factory: MemoryRepositoryFactory, membro: Usua
         dataInicio,
         dataFim,
         StatusTarefa.PENDENTE,
-        PrioridadeTarefa.P2,
         "Descrição da tarefa",
         null,
-        null,
+        [],
         [membro],
         [],
         codigo,

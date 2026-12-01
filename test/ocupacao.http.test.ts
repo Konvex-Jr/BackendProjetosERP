@@ -4,7 +4,6 @@ import PeriodoArea from "../source/domain/entity/PeriodoArea";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import Usuario from "../source/domain/entity/Usuario";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
 import { hoje } from "../source/shared/datas";
@@ -28,20 +27,7 @@ describe("Ocupação por contagem (HTTP)", () => {
     const dia = hoje();
 
     const novaTarefa = (projeto: Projeto, titulo: string, status = StatusTarefa.PENDENTE, codigo?: string) =>
-        new Tarefa(
-            projeto,
-            titulo,
-            dia,
-            dia,
-            status,
-            PrioridadeTarefa.P2,
-            null,
-            status === StatusTarefa.CONCLUIDA ? dia : null,
-            null,
-            [assessor],
-            [],
-            codigo,
-        );
+        new Tarefa(projeto, titulo, dia, dia, status, null, status === StatusTarefa.CONCLUIDA ? dia : null, [], [assessor], [], codigo);
 
     beforeEach(async () => {
         ctx = await criarContexto();

@@ -1,7 +1,6 @@
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { cartaoProjeto } from "../source/useCases/projetos/cartaoProjeto";
 import Area from "../source/domain/entity/Area";
 import TipoProjeto from "../source/domain/enum/TipoProjeto";
@@ -99,10 +98,9 @@ describe("contarPorProjetos (memória)", () => {
                     dataInicio,
                     new Date(`${fim}T00:00:00.000Z`),
                     status,
-                    PrioridadeTarefa.P2,
                     null,
                     status === StatusTarefa.CONCLUIDA ? dataFim : null,
-                    null,
+                    [],
                     [membro],
                     [],
                 ),

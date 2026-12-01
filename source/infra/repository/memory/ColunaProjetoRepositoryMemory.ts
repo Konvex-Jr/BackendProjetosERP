@@ -49,7 +49,6 @@ export default class ColunaProjetoRepositoryMemory implements ColunaProjetoRepos
                 naColuna.dataInicio,
                 naColuna.dataFim,
                 naColuna.status,
-                naColuna.prioridade,
                 naColuna.descricao,
                 naColuna.dataConclusao,
                 naColuna.dependeDe,
@@ -59,6 +58,7 @@ export default class ColunaProjetoRepositoryMemory implements ColunaProjetoRepos
                 naColuna.concluidaPor,
                 naColuna.criadaPor,
                 coluna,
+                naColuna.cronograma,
             );
         });
 

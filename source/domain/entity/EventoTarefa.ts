@@ -1,4 +1,4 @@
-/** Tipos de evento do histórico da tarefa (sessão 32b; mesma lista do CHECK da migração 033). */
+/** Tipos de evento do histórico da tarefa (sessão 32b; 33a: fase a dependencias; mesma lista do CHECK da migração 035). */
 export type TipoEventoTarefa =
     | "criada"
     | "movida"
@@ -15,7 +15,11 @@ export type TipoEventoTarefa =
     | "checklist"
     | "comentario"
     | "excluida"
-    | "restaurada";
+    | "restaurada"
+    | "fase"
+    | "pronto_quando"
+    | "horas"
+    | "dependencias";
 
 export interface NovoEvento {
     tipo: TipoEventoTarefa;

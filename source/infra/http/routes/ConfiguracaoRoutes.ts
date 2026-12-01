@@ -6,6 +6,7 @@ import GerirPermissoes from "../../../useCases/config/GerirPermissoes";
 import SalvarCargo from "../../../useCases/config/SalvarCargo";
 import SalvarRegrasPrecificacao from "../../../useCases/config/SalvarRegrasPrecificacao";
 import SalvarConfigAvisos from "../../../useCases/config/SalvarConfigAvisos";
+import SalvarPausas from "../../../useCases/config/SalvarPausas";
 import SalvarSenioridade from "../../../useCases/config/SalvarSenioridade";
 import SalvarClasseProjeto from "../../../useCases/config/SalvarClasseProjeto";
 import { exigirPermissao, Permissao } from "../../../shared/seguranca/permissoes";
@@ -84,6 +85,12 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
         this.http.route("get", "/config/avisos", true, async (_p: any, body: any) => new SalvarConfigAvisos(f).obter(body.user));
         this.http.route("put", "/config/avisos", true, async (_p: any, body: any) =>
             new SalvarConfigAvisos(f).execute({ limiteSobrecarga: body.limiteSobrecarga, quem: body.user }),
+        );
+
+        // Feriados e pausas da Konvex (sessão 33a): todos leem; grava quem configura a estrutura.
+        this.http.route("get", "/pausas", true, async () => new SalvarPausas(f).listar());
+        this.http.route("put", "/config/pausas", true, async (_p: any, body: any) =>
+            new SalvarPausas(f).execute({ pausas: body.pausas, quem: body.user }),
         );
 
         // Classes de projeto (sessão 31b): todos leem (formulário do projeto); escreve quem configura a estrutura.

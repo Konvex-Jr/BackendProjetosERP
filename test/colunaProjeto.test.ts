@@ -31,7 +31,7 @@ function tarefaDe(
     coluna: ColunaProjeto | null = null,
     dataConclusao: Date | null = null,
 ) {
-    return new Tarefa(projeto, "Tarefa", inicio, fim, status, undefined, null, dataConclusao, null, [], [], undefined, null, null, coluna);
+    return new Tarefa(projeto, "Tarefa", inicio, fim, status, null, dataConclusao, [], [], [], undefined, null, null, coluna);
 }
 
 describe("ColunaProjeto", () => {

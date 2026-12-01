@@ -5,7 +5,6 @@ import EditarTarefa from "../source/useCases/tarefas/EditarTarefa";
 import GerirCapacitacoes from "../source/useCases/capacitacoes/GerirCapacitacoes";
 import { avisarAprovacao, avisarTarefaRecebida } from "../source/useCases/avisos/registrarAvisos";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../source/domain/enum/PrioridadeTarefa";
 import { criarContexto, dataInicio, dataFim } from "./fixtures";
 import Projeto from "../source/domain/entity/Projeto";
 import { comPapel, efetivasDoPapel } from "./papel";
@@ -32,7 +31,6 @@ async function cenario() {
                 titulo: "T",
                 dataInicio,
                 dataFim,
-                prioridade: PrioridadeTarefa.P1,
                 codigosResponsaveis: responsaveis.map((r) => r.codigo),
                 criadaPor: membro,
             });
@@ -47,7 +45,6 @@ async function cenario() {
                 dataInicio,
                 dataFim,
                 status: StatusTarefa.PENDENTE,
-                prioridade: PrioridadeTarefa.P1,
                 descricao: null,
                 codigosResponsaveis: responsaveis.map((r) => r.codigo),
                 quem: membro,

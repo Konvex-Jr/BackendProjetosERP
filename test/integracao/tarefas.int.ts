@@ -12,8 +12,8 @@ import SenioridadeUsuario from "../../source/domain/entity/SenioridadeUsuario";
 import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
-import PrioridadeTarefa from "../../source/domain/enum/PrioridadeTarefa";
 import Cargo from "../../source/domain/entity/Cargo";
+import FaseProjeto from "../../source/domain/entity/FaseProjeto";
 import CriarTarefa from "../../source/useCases/tarefas/CriarTarefa";
 import EditarTarefa from "../../source/useCases/tarefas/EditarTarefa";
 import { Papel, comPapel } from "../papel";
@@ -57,9 +57,7 @@ descrever("tarefas contra PostgreSQL", () => {
             .criarProjetoRepository()
             .criar(new Projeto("Projeto", "Descrição", inicio, fim, undefined, [pessoa], crypto.randomUUID()));
         const tarefas = factory.criarTarefaRepository();
-        const tarefa = await tarefas.criar(
-            new Tarefa(projeto, "Tarefa", inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [pessoa], []),
-        );
+        const tarefa = await tarefas.criar(new Tarefa(projeto, "Tarefa", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [pessoa], []));
         // A pessoa sai do projeto, mas continua responsável pela tarefa.
         await pool.query("UPDATE projeto_membros SET data_saida = data_entrada WHERE projeto_codigo = $1", [projeto.codigo]);
 
@@ -74,7 +72,6 @@ descrever("tarefas contra PostgreSQL", () => {
             dataInicio: inicio,
             dataFim: fim,
             status: StatusTarefa.CONCLUIDA,
-            prioridade: PrioridadeTarefa.P1,
             descricao: null,
             codigosResponsaveis: [pessoa.codigo],
             quem: pessoa,
@@ -91,7 +88,7 @@ descrever("tarefas contra PostgreSQL", () => {
             .criar(new Projeto("Quadro", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
         const tarefas = factory.criarTarefaRepository();
         const nova = (titulo: string) =>
-            tarefas.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+            tarefas.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], []));
         const a = await nova("A");
         const b = await nova("B");
         const c = await nova("C");
@@ -119,7 +116,7 @@ descrever("tarefas contra PostgreSQL", () => {
             .criar(new Projeto("Histórico", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
         const t = await factory
             .criarTarefaRepository()
-            .criar(new Tarefa(projeto, "Com histórico", inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+            .criar(new Tarefa(projeto, "Com histórico", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], []));
         await registrarMudanca(factory, null, t, null);
         const fazendo = projeto.colunas.find((x) => x.papel === "meio")!;
         const regras = { reordenar: true, mudarStatus: true, aprovar: true, concluiDireto: true, retirar: false } as never;
@@ -144,7 +141,7 @@ descrever("tarefas contra PostgreSQL", () => {
             .criar(new Projeto("Lixeira", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
         const repo = factory.criarTarefaRepository();
         const nova = (titulo: string) =>
-            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], []));
         const a = await nova("A");
         await nova("B");
         const pessoa = comPapel(
@@ -171,7 +168,7 @@ descrever("tarefas contra PostgreSQL", () => {
         expect(await repo.buscarNaLixeira(a.codigo)).toBeNull();
     });
 
-    test("sessão 32b: gravar com a predecessora na lixeira mantém o vínculo no banco", async () => {
+    test("sessão 32b/33a: várias predecessoras; a da lixeira some da leitura e o vínculo volta com ela", async () => {
         const inicio = new Date("2026-10-12T00:00:00.000Z");
         const fim = new Date("2026-10-30T00:00:00.000Z");
         const projeto = await factory
@@ -179,10 +176,12 @@ descrever("tarefas contra PostgreSQL", () => {
             .criar(new Projeto("Dependência", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
         const repo = factory.criarTarefaRepository();
         const nova = (titulo: string) =>
-            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [], []));
+            repo.criar(new Tarefa(projeto, titulo, inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], []));
         const a = await nova("A");
         const b = await nova("B");
-        await repo.editar(b.comDependencia(a));
+        const c = await nova("C");
+        await repo.editar(b.comDependencias([a.codigo, c.codigo]));
+        expect([...(await repo.buscarPorCodigo(b.codigo))!.dependeDe].sort()).toEqual([a.codigo, c.codigo].sort());
         const pessoa = comPapel(
             new Usuario("Quem exclui 2", `${crypto.randomUUID()}@teste.com`, true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75)),
             "membro",
@@ -190,10 +189,53 @@ descrever("tarefas contra PostgreSQL", () => {
         await factory.criarUsuarioRepository().criar(pessoa);
         await repo.moverParaLixeira(a.codigo, pessoa.codigo, new Date());
         const lida = (await repo.buscarPorCodigo(b.codigo))!;
-        expect(lida.dependeDe).toBeNull();
-        await repo.editar(lida);
+        expect(lida.dependeDe).toEqual([c.codigo]);
+        await new EditarTarefa(factory).execute({
+            codigo: b.codigo,
+            titulo: "B editada",
+            dataInicio: inicio,
+            dataFim: fim,
+            status: StatusTarefa.PENDENTE,
+            codigosResponsaveis: [],
+            codigosDependencias: lida.dependeDe,
+        });
         await repo.restaurar(a.codigo);
-        expect((await repo.buscarPorCodigo(b.codigo))!.dependeDe?.codigo).toBe(a.codigo);
+        expect([...(await repo.buscarPorCodigo(b.codigo))!.dependeDe].sort()).toEqual([a.codigo, c.codigo].sort());
+        // Tirar uma predecessora ativa apaga só esse vínculo.
+        await repo.editar((await repo.buscarPorCodigo(b.codigo))!.comDependencias([a.codigo]));
+        expect((await repo.buscarPorCodigo(b.codigo))!.dependeDe).toEqual([a.codigo]);
+    });
+
+    test("sessão 33a: fase, pronto quando e horas gravam e leem; substituir fases solta as tarefas da fase que saiu", async () => {
+        const inicio = new Date("2026-10-12T00:00:00.000Z");
+        const fim = new Date("2026-10-30T00:00:00.000Z");
+        const projeto = await factory
+            .criarProjetoRepository()
+            .criar(new Projeto("Cronograma", "Descrição", inicio, fim, undefined, [], crypto.randomUUID()));
+        const fases = factory.criarFaseProjetoRepository();
+        const f1 = new FaseProjeto("Descoberta", "Escopo fechado", "azul", 0);
+        const f2 = new FaseProjeto("Entrega", null, "verde", 1);
+        await fases.substituir(projeto.codigo, [f1, f2]);
+        expect((await fases.listarDoProjeto(projeto.codigo)).map((f) => [f.nome, f.entrega, f.cor, f.ordem])).toEqual([
+            ["Descoberta", "Escopo fechado", "azul", 0],
+            ["Entrega", null, "verde", 1],
+        ]);
+        const repo = factory.criarTarefaRepository();
+        const t = await repo.criar(
+            new Tarefa(projeto, "T", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], [], undefined, null, null, null, {
+                codigoFase: f1.codigo,
+                prontoQuando: "Escopo assinado",
+                horasEstimadas: 12.5,
+            }),
+        );
+        const lida = (await repo.buscarPorCodigo(t.codigo))!;
+        expect([lida.codigoFase, lida.prontoQuando, lida.horasEstimadas]).toEqual([f1.codigo, "Escopo assinado", 12.5]);
+        // Renomeia e reordena: a fase 2 vem antes e a 1 sai; a tarefa da 1 fica sem fase.
+        await fases.substituir(projeto.codigo, [new FaseProjeto("Entrega final", null, "roxo", 0, f2.codigo)]);
+        expect((await fases.listarDoProjeto(projeto.codigo)).map((f) => [f.codigo, f.nome, f.ordem])).toEqual([
+            [f2.codigo, "Entrega final", 0],
+        ]);
+        expect((await repo.buscarPorCodigo(t.codigo))!.codigoFase).toBeNull();
     });
 
     test("checklist: responsável do item grava e lê; marcar na hora; PUT não desfaz a marcação", async () => {
@@ -232,7 +274,6 @@ descrever("tarefas contra PostgreSQL", () => {
             dataInicio: inicio,
             dataFim: fim,
             status: StatusTarefa.PENDENTE,
-            prioridade: PrioridadeTarefa.P2,
             codigosResponsaveis: [pessoa.codigo],
             checklist: lida.checklist.map((i) => ({ codigo: i.codigo, texto: i.texto, feito: false, codigoResponsavel: pessoa.codigo })),
         });
@@ -259,7 +300,7 @@ descrever("tarefas contra PostgreSQL", () => {
             .criar(new Projeto("Sigiloso", "Descrição", inicio, fim, undefined, [equipe], crypto.randomUUID(), { criadoPor: null }));
         const tarefa = await factory
             .criarTarefaRepository()
-            .criar(new Tarefa(projeto, "Segredo", inicio, fim, StatusTarefa.PENDENTE, PrioridadeTarefa.P2, null, null, null, [equipe], []));
+            .criar(new Tarefa(projeto, "Segredo", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [equipe], []));
         const servidor = await subirServidor(factory);
         try {
             const doGerente = await servidor.chamar("get", "/tarefas", { usuario: gerenteFora });
@@ -299,10 +340,9 @@ descrever("tarefas contra PostgreSQL", () => {
                     dia("2026-11-01"),
                     dia(fim),
                     status,
-                    PrioridadeTarefa.P2,
                     null,
                     status === StatusTarefa.CONCLUIDA ? dia(fim) : null,
-                    null,
+                    [],
                     [pessoa],
                     [],
                 ),
@@ -353,10 +393,9 @@ descrever("tarefas contra PostgreSQL", () => {
                     dia,
                     dia,
                     StatusTarefa.PENDENTE,
-                    PrioridadeTarefa.P2,
                     null,
                     null,
-                    null,
+                    [],
                     [assessor],
                     [],
                     undefined,
