@@ -18,4 +18,6 @@ export default interface CriarTarefaInput {
     codigoFase?: string | null;
     prontoQuando?: string | null;
     horasEstimadas?: number | null;
+    /** Códigos dos requisitos do projeto (sessão 33b). Ausente = nenhum (criar) ou mantém (editar). */
+    requisitos?: string[];
 }

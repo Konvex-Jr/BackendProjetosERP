@@ -30,6 +30,7 @@ import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { ErroProibido } from "../../../shared/erros/ErroProibido";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 import GerirFasesProjeto from "../../../useCases/projetos/GerirFasesProjeto";
+import GerirRequisitos from "../../../useCases/projetos/GerirRequisitos";
 import GerirColunasProjeto from "../../../useCases/projetos/GerirColunasProjeto";
 import { papelNoProjeto } from "../../../shared/seguranca/regrasTarefa";
 
@@ -240,6 +241,33 @@ export default class ProjetoRoutes implements ModelRoutes {
                 destinos: body.destinos,
                 quem: await f.criarUsuarioRepository().buscarPorCodigo(usuario.codigo),
             });
+        });
+
+        // Requisitos (sessão 33b): ler = acesso completo; criar, editar e excluir = líder e gestão, como as fases.
+        const exigirGerirRequisitos = async (usuario: UsuarioAutenticado, codigo: string) => {
+            const projeto = await this.carregarParaEscrita(usuario, codigo);
+            const papel = papelNoProjeto(usuario, projeto);
+            if (papel !== "gestao" && papel !== "lider")
+                throw new ErroProibido(MENSAGENS_DE_ERRO.REQUISITO.SEM_PERMISSAO, "REQUISITO_SEM_PERMISSAO");
+            return projeto;
+        };
+        this.http.route("get", "/projetos/:codigo/requisitos", true, async (params: any, body: any) => {
+            const usuario = exigirAutenticado(body?.user);
+            await this.carregarParaEscrita(usuario, params.codigo);
+            return f.criarRequisitoRepository().listarDoProjeto(params.codigo);
+        });
+        this.http.route("post", "/projetos/:codigo/requisitos", true, async (params: any, body: any) => {
+            const projeto = await exigirGerirRequisitos(exigirAutenticado(body?.user), params.codigo);
+            return new GerirRequisitos(f).criar(projeto, body?.tipo, body?.textos);
+        });
+        this.http.route("put", "/projetos/:codigo/requisitos/:requisito", true, async (params: any, body: any) => {
+            const projeto = await exigirGerirRequisitos(exigirAutenticado(body?.user), params.codigo);
+            return new GerirRequisitos(f).editar(projeto, params.requisito, body?.texto);
+        });
+        this.http.route("delete", "/projetos/:codigo/requisitos/:requisito", true, async (params: any, body: any) => {
+            const projeto = await exigirGerirRequisitos(exigirAutenticado(body?.user), params.codigo);
+            await new GerirRequisitos(f).excluir(projeto, params.requisito);
+            return { ok: true };
         });
 
         // Fases do cronograma (sessão 33a): ler = acesso completo; gravar = líder e gestão, como as colunas.

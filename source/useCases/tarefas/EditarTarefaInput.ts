@@ -28,6 +28,8 @@ export default interface EditarTarefaInput {
     prontoQuando?: string | null;
     /** Sessão 33a: ausente mantém. */
     horasEstimadas?: number | null;
+    /** Códigos dos requisitos do projeto (sessão 33b). Ausente = nenhum (criar) ou mantém (editar). */
+    requisitos?: string[];
     checklist?: EditarTarefaChecklistInput[];
     /** Quem está editando; vira `concluidaPor` se a edição concluir a tarefa. */
     quem?: Usuario | null;

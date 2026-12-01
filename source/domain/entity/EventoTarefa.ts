@@ -19,7 +19,8 @@ export type TipoEventoTarefa =
     | "fase"
     | "pronto_quando"
     | "horas"
-    | "dependencias";
+    | "dependencias"
+    | "requisitos";
 
 export interface NovoEvento {
     tipo: TipoEventoTarefa;

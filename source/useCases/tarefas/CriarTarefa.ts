@@ -9,7 +9,7 @@ import { hoje } from "../../shared/datas";
 import CriarTarefaInput from "./CriarTarefaInput";
 import { colunaDoProjeto } from "./colunaDoProjeto";
 import { montarChecklist } from "./montarChecklist";
-import { conferirDependencias, conferirFase } from "./conferirCronograma";
+import { conferirDependencias, conferirFase, conferirRequisitos } from "./conferirCronograma";
 
 export default class CriarTarefa {
     private readonly tarefas;
@@ -28,9 +28,11 @@ export default class CriarTarefa {
         }
         const dependencias = [...new Set(input.codigosDependencias ?? [])];
         const codigoFase = input.codigoFase ?? null;
+        const requisitos = [...new Set(input.requisitos ?? [])];
         if (projeto) {
             await conferirFase(this.factory, projeto, codigoFase);
             await conferirDependencias(this.factory, projeto, null, dependencias);
+            await conferirRequisitos(this.factory, projeto, requisitos);
         }
         const coluna = projeto ? (input.codigoColuna ? colunaDoProjeto(projeto, input.codigoColuna) : projeto.colunaDeEntrada) : null;
         const nasceConcluida = coluna?.papel === PapelColuna.CONCLUIDA;
@@ -58,7 +60,7 @@ export default class CriarTarefa {
             nasceConcluida ? (input.criadaPor ?? null) : null,
             input.criadaPor ?? null,
             coluna,
-            { codigoFase, prontoQuando: input.prontoQuando ?? null, horasEstimadas: input.horasEstimadas ?? null },
+            { codigoFase, prontoQuando: input.prontoQuando ?? null, horasEstimadas: input.horasEstimadas ?? null, requisitos },
         );
         tarefa.exigirConclusaoCoerente();
         const criada = await this.tarefas.criar(tarefa);

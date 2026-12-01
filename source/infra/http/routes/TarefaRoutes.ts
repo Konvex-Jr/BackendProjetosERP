@@ -24,6 +24,7 @@ import { ErroValidacao } from "../../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 import ListarProjetos from "../../../useCases/projetos/ListarProjetos";
 import { acessoAoProjeto, exigirAcessoCompleto } from "../../../shared/seguranca/visibilidadeProjetos";
+import { temCamposDeCronograma } from "../../../useCases/tarefas/conferirCronograma";
 import { papelNoProjeto, regrasTarefa, RegrasTarefa } from "../../../shared/seguranca/regrasTarefa";
 import { contextosDasTarefas } from "../../../useCases/tarefas/contextoTarefa";
 import { carregarTarefa } from "../../../useCases/tarefas/carregarTarefa";
@@ -66,8 +67,22 @@ function lerDependencias(body: any): string[] | undefined {
 }
 
 /** Campos do cronograma do corpo (sessão 33a). Ausente = undefined (mantém ao editar); tipo errado = 400. */
-function lerCronograma(body: any): { codigoFase?: string | null; prontoQuando?: string | null; horasEstimadas?: number | null } {
+function lerCronograma(body: any): {
+    codigoFase?: string | null;
+    prontoQuando?: string | null;
+    horasEstimadas?: number | null;
+    requisitos?: string[];
+} {
     const { codigoFase, prontoQuando, horasEstimadas } = body;
+    // Sessão 33b: lista de códigos; nulo = nenhum; ausente = mantém (editar) ou nenhum (criar).
+    let requisitos: string[] | undefined;
+    if (body.requisitos === null) requisitos = [];
+    else if (body.requisitos !== undefined) {
+        if (!Array.isArray(body.requisitos) || !body.requisitos.every((c: unknown) => typeof c === "string")) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.REQUISITOS_INVALIDOS, "REQUISITOS_INVALIDOS");
+        }
+        requisitos = body.requisitos;
+    }
     if (codigoFase !== undefined && codigoFase !== null && typeof codigoFase !== "string") {
         throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.FASE_INVALIDA_FORMATO, "FASE_INVALIDA");
     }
@@ -75,7 +90,7 @@ function lerCronograma(body: any): { codigoFase?: string | null; prontoQuando?: 
         throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.PRONTO_QUANDO_INVALIDO, "PRONTO_QUANDO_INVALIDO");
     }
     // Número de verdade ou nulo; o resto (texto, lista) o construtor da tarefa recusa com HORAS_INVALIDAS.
-    return { codigoFase, prontoQuando, horasEstimadas };
+    return { codigoFase, prontoQuando, horasEstimadas, ...(requisitos !== undefined ? { requisitos } : {}) };
 }
 
 /** Tarefas e comentários. Quem pode o quê: `regrasTarefa.ts` (sessões 8b, 20 e 23b). */
@@ -120,6 +135,7 @@ export default class TarefaRoutes implements ModelRoutes {
             const projeto = projetos.get(t.projeto.codigo) ?? null;
             const r = regrasTarefa(usuario, t, projeto, contexto(t, projeto));
             const pode = {
+                cronograma: r.cronograma,
                 editar: r.editar,
                 mudarStatus: r.mudarStatus,
                 reordenar: r.reordenar,
@@ -187,6 +203,16 @@ export default class TarefaRoutes implements ModelRoutes {
             // Sessão 32a: todos da equipe criam com responsáveis da equipe (o CriarTarefa recusa quem está fora);
             // sem ninguém escolhido, o participante fica como responsável.
             if (papel === "participante" && codigosResponsaveis.length === 0) codigosResponsaveis = [usuario.codigo];
+            // Sessão 33b: cronograma só do líder e da gestão (o geral, sem cronograma, fica de fora).
+            const cronograma = lerCronograma(body);
+            const codigosDependencias = lerDependencias(body);
+            if (
+                papel === "participante" &&
+                !projeto?.geralDaArea &&
+                temCamposDeCronograma({ ...cronograma, dependeDe: codigosDependencias })
+            ) {
+                throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.CRONOGRAMA_SO_LIDER, "CRONOGRAMA_SO_LIDER");
+            }
             const autor = await this.usuarioAtual(usuario);
             // Sessão 32a: criar já em "Em análise" ou "Concluído" só para quem tem tarefas.aprovar; os demais
             // criam como pedido de revisão (Em análise), e quem aprova é avisado.
@@ -209,8 +235,8 @@ export default class TarefaRoutes implements ModelRoutes {
                     codigosResponsaveis,
                     checklist: lerChecklist(body.checklist),
                     criadaPor: autor,
-                    codigosDependencias: lerDependencias(body),
-                    ...lerCronograma(body),
+                    codigosDependencias,
+                    ...cronograma,
                 });
                 await avisarTarefaRecebida(tx, null, nova, usuario.codigo);
                 if (virouPedido) await avisarAprovacao(tx, "pedido", nova, projeto!, usuario.codigo);

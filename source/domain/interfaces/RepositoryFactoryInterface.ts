@@ -24,6 +24,7 @@ import ComentarioTarefaRepositoryInterface from "./ComentarioTarefaRepositoryInt
 import BibliotecaRepositoryInterface from "./BibliotecaRepositoryInterface";
 import ColunaProjetoRepositoryInterface from "./ColunaProjetoRepositoryInterface";
 import FaseProjetoRepositoryInterface from "./FaseProjetoRepositoryInterface";
+import RequisitoRepositoryInterface from "./RequisitoRepositoryInterface";
 import AnexoRepositoryInterface from "./AnexoRepositoryInterface";
 import ArmazenamentoAnexosInterface from "./ArmazenamentoAnexosInterface";
 import ArmazenamentoFotosInterface from "./ArmazenamentoFotosInterface";
@@ -47,6 +48,7 @@ export default interface RepositoryFactoryInterface {
     criarColunaProjetoRepository(): ColunaProjetoRepositoryInterface;
     /** Fases do cronograma (sessão 33a). */
     criarFaseProjetoRepository(): FaseProjetoRepositoryInterface;
+    criarRequisitoRepository(): RequisitoRepositoryInterface;
     criarCapacitacaoRepository(): CapacitacaoRepositoryInterface;
     criarCapacitacaoFeedbackRepository(): CapacitacaoFeedbackRepositoryInterface;
     criarAreaRepository(): AreaRepositoryInterface;

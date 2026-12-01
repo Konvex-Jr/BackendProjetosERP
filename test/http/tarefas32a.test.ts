@@ -53,6 +53,7 @@ describe("Tarefas pela API (sessão 32a)", () => {
             corpo: corpo({ codigosResponsaveis: [bia.codigo] }),
         });
         expect(criada.corpo.pode).toEqual({
+            cronograma: false,
             editar: true,
             mudarStatus: true,
             reordenar: true,

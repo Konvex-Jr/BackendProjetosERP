@@ -48,6 +48,17 @@ export function responderErro(res: any, exception: any): void {
             res.status(400).json({ message: MENSAGENS_DE_ERRO.TAREFA.FASE_INVALIDA, codigo: "FASE_INVALIDA" });
             return;
         }
+        // 23503 na ligação tarefa x requisito (33b): corrida entre ligar e excluir o mesmo requisito. Excluir um
+        // requisito que acabou de ser ligado ("still referenced") = 409; ligar um que acabou de ser excluído = 400.
+        if (exception.code === "23503" && exception.constraint === "tarefa_requisitos_requisito_do_projeto") {
+            const excluindo = /still referenced|update or delete/i.test(`${exception.detail ?? ""} ${exception.message ?? ""}`);
+            res.status(excluindo ? 409 : 400).json(
+                excluindo
+                    ? { message: MENSAGENS_DE_ERRO.REQUISITO.EM_USO_AGORA, codigo: "REQUISITO_EM_USO" }
+                    : { message: MENSAGENS_DE_ERRO.TAREFA.REQUISITO_INVALIDO, codigo: "REQUISITO_INVALIDO" },
+            );
+            return;
+        }
         console.error(exception);
         res.status(500).json({ message: "Erro interno ao acessar o banco de dados." });
         return;

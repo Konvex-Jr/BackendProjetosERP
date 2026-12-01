@@ -13,6 +13,8 @@ export interface DadosCronograma {
     codigoFase?: string | null;
     prontoQuando?: string | null;
     horasEstimadas?: number | null;
+    /** Códigos dos requisitos do projeto que a tarefa atende (sessão 33b). Ausente = nenhum. */
+    requisitos?: string[];
 }
 
 export const MAX_PRONTO_QUANDO = 300;
@@ -51,6 +53,8 @@ export default class Tarefa {
     readonly prontoQuando: string | null;
     /** Horas estimadas (sessão 33a), só para o cronograma: > 0, até 9999,9, uma casa. */
     readonly horasEstimadas: number | null;
+    /** Requisitos do projeto ligados à tarefa (sessão 33b), sem repetição. Mesmo projeto: conferido no caso de uso e no banco. */
+    readonly requisitos: string[];
 
     constructor(
         projeto: Projeto,
@@ -99,6 +103,7 @@ export default class Tarefa {
         const pronto = cronograma.prontoQuando == null ? "" : String(cronograma.prontoQuando).trim();
         this.prontoQuando = pronto || null;
         this.horasEstimadas = cronograma.horasEstimadas ?? null;
+        this.requisitos = [...new Set(cronograma.requisitos ?? [])];
 
         this.validar();
     }
@@ -259,7 +264,12 @@ export default class Tarefa {
 
     /** Fase, pronto quando e horas, para passar adiante numa cópia. */
     get cronograma(): DadosCronograma {
-        return { codigoFase: this.codigoFase, prontoQuando: this.prontoQuando, horasEstimadas: this.horasEstimadas };
+        return {
+            codigoFase: this.codigoFase,
+            prontoQuando: this.prontoQuando,
+            horasEstimadas: this.horasEstimadas,
+            requisitos: this.requisitos,
+        };
     }
 
     toJSON() {

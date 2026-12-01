@@ -166,4 +166,14 @@ describe("eventosDaMudanca (sessão 32b)", () => {
             ["dependencias", { incluidas: [], retiradas: ["t-x"] }],
         ]);
     });
+
+    it("33b: requisitos incluídos e retirados num evento só; mesma lista em outra ordem, nenhum", async () => {
+        const { tarefa } = await preparar();
+        const com = copia(tarefa, { cronograma: { requisitos: ["r-1", "r-2"] } });
+        expect(eventosDaMudanca(tarefa, com, null)).toEqual([{ tipo: "requisitos", dados: { incluidos: ["r-1", "r-2"], retirados: [] } }]);
+        expect(eventosDaMudanca(com, copia(com, { cronograma: { requisitos: ["r-2", "r-1"] } }), null)).toEqual([]);
+        expect(eventosDaMudanca(com, copia(com, { cronograma: { requisitos: ["r-2", "r-3"] } }), null)).toEqual([
+            { tipo: "requisitos", dados: { incluidos: ["r-3"], retirados: ["r-1"] } },
+        ]);
+    });
 });

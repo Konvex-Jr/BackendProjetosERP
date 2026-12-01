@@ -138,6 +138,10 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     TAREFA: {
+        REQUISITO_INVALIDO: "Algum requisito escolhido não existe neste projeto. Recarregue a tarefa e escolha de novo.",
+        REQUISITOS_INVALIDOS: "Envie os requisitos da tarefa (requisitos) como lista de códigos, ou null para nenhum.",
+        GERAL_SEM_REQUISITOS: "O projeto geral da área não tem requisitos.",
+        CRONOGRAMA_SO_LIDER: "Só o líder do projeto e a gestão mudam fase, pronto quando, horas, dependências e requisitos da tarefa.",
         CONCLUIDA_NAO_EXCLUI: "Tarefa concluída não pode ser excluída.",
         SEM_PERMISSAO_RESTAURAR: "Só quem excluiu a tarefa ou quem pode editá-la a restaura.",
         TITULO_OBRIGATORIO: "O título da tarefa é obrigatório.",
@@ -215,6 +219,19 @@ export const MENSAGENS_DE_ERRO = {
                 : `A data (${campo}) deve existir e estar no formato AAAA-MM-DD.`,
     },
 
+    REQUISITO: {
+        TIPO_INVALIDO: (tipo: string) =>
+            `O tipo de requisito "${tipo}" é inválido. Use RF (funcional), RNF (não funcional), RN (regra de negócio) ou AC (critério de aceite).`,
+        TEXTO_INVALIDO: "O texto do requisito é obrigatório e deve ter no máximo 1000 caracteres.",
+        NAO_ENCONTRADO: "Requisito não encontrado neste projeto.",
+        LISTA_INVALIDA: "Envie os requisitos como { tipo, textos }, com textos numa lista de texto.",
+        VAZIOS: "Escreva o texto de pelo menos um requisito.",
+        DEMAIS: (max: number) => `Crie no máximo ${max} requisitos de uma vez.`,
+        EM_USO: (n: number) =>
+            `Este requisito está ligado a ${n} ${n === 1 ? "tarefa" : "tarefas"} (contando as da lixeira). Tire a ligação nas tarefas antes de excluir.`,
+        SEM_PERMISSAO: "Só o líder do projeto e a gestão editam os requisitos.",
+        EM_USO_AGORA: "Este requisito acabou de ser ligado a uma tarefa. Recarregue a página para conferir.",
+    },
     FASE: {
         NOME_INVALIDO: (nome: string) =>
             nome
