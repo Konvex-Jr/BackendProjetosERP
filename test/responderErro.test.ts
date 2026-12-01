@@ -34,6 +34,12 @@ describe("responderErro", () => {
         expect(res.statusCode).toBe(404);
     });
 
+    it("fase da tarefa excluída no meio da gravação (23503 tarefas_fase_do_projeto) responde 400 FASE_INVALIDA", () => {
+        const res = respostaFalsa();
+        responderErro(res, { severity: "ERROR", code: "23503", constraint: "tarefas_fase_do_projeto", message: "fk" });
+        expect([res.statusCode, res.corpo.codigo]).toEqual([400, "FASE_INVALIDA"]);
+    });
+
     it("outro valor em formato inválido para o banco responde 400", () => {
         const res = respostaFalsa();
         responderErro(res, { severity: "ERROR", code: "22P02", message: 'invalid input syntax for type integer: "x"' });

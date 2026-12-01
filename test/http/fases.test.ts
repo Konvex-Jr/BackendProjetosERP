@@ -72,6 +72,29 @@ describe("Fases do projeto", () => {
         expect([r.status, r.corpo.codigo]).toEqual([409, "CRONOGRAMA_MUDOU"]);
     });
 
+    it("tela que não viu uma fase criada por outra pessoa: 409 CRONOGRAMA_MUDOU e a fase continua", async () => {
+        const a = (await gravar(lider, [{ nome: "A", cor: "azul" }])).corpo[0];
+        // A tela da gestão carregou só a fase A; a líder cria B; a gestão grava sem B.
+        const b = (await gravar(lider, [a, { nome: "B", cor: "verde" }])).corpo[1];
+        const r = await servidor.chamar("put", "/projetos/proj-nor/fases", {
+            usuario: ctx.gerente,
+            corpo: { fases: [{ ...a, nome: "A2" }], conhecidas: [a.codigo] },
+        });
+        expect([r.status, r.corpo.codigo]).toEqual([409, "CRONOGRAMA_MUDOU"]);
+        expect((await ler(ctx.membro)).corpo.map((f: any) => f.codigo)).toEqual([a.codigo, b.codigo]);
+        // Com a lista certa, grava.
+        const ok = await servidor.chamar("put", "/projetos/proj-nor/fases", {
+            usuario: ctx.gerente,
+            corpo: { fases: [{ ...a, nome: "A2" }], conhecidas: [a.codigo, b.codigo] },
+        });
+        expect(ok.status).toBe(200);
+    });
+
+    it("conhecidas fora do formato: 400 FASES_INVALIDAS", async () => {
+        const r = await servidor.chamar("put", "/projetos/proj-nor/fases", { usuario: lider, corpo: { fases: [], conhecidas: "x" } });
+        expect([r.status, r.corpo.codigo]).toEqual([400, "FASES_INVALIDAS"]);
+    });
+
     it('nomes "Agenda" e "agenda": 400 FASE_NOME_REPETIDO', async () => {
         const r = await gravar(lider, [
             { nome: "Agenda", cor: "azul" },

@@ -105,14 +105,18 @@ export class EditarDatasParticipacao {
             throw new ErroValidacao(M.SAIDA_EQUIPE_NO_FUTURO, "SAIDA_NO_FUTURO");
         }
         const editada = atual.copiar({ dataEntrada: input.dataEntrada, dataSaida });
+        // Só confere se alguma data mudou. Sair e voltar no mesmo dia (uma acaba no dia em que a outra começa) não cruza.
         const fim = (p: Participacao) => p.dataSaida?.getTime() ?? Infinity;
-        const cruza = projeto.participacoes.some(
-            (p) =>
-                p.codigo !== atual.codigo &&
-                p.usuario.codigo === atual.usuario.codigo &&
-                p.dataEntrada.getTime() <= fim(editada) &&
-                editada.dataEntrada.getTime() <= fim(p),
-        );
+        const mudouAlguma = mudou(editada.dataEntrada, atual.dataEntrada) || mudou(editada.dataSaida, atual.dataSaida);
+        const cruza =
+            mudouAlguma &&
+            projeto.participacoes.some(
+                (p) =>
+                    p.codigo !== atual.codigo &&
+                    p.usuario.codigo === atual.usuario.codigo &&
+                    p.dataEntrada.getTime() < fim(editada) &&
+                    editada.dataEntrada.getTime() < fim(p),
+            );
         if (cruza) throw new ErroValidacao(M.PARTICIPACOES_SOBREPOSTAS, "PARTICIPACOES_SOBREPOSTAS");
         return gravarEResumir(
             this.factory,

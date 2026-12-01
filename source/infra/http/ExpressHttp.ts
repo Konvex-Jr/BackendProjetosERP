@@ -1,3 +1,4 @@
+import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { pipeline } from "stream";
 import compression from "compression";
 import express from "express";
@@ -40,6 +41,11 @@ export function responderErro(res: any, exception: any): void {
                     ? { message: "Registro não encontrado.", codigo: "NAO_ENCONTRADO" }
                     : { message: "Algum valor informado não está no formato esperado.", codigo: "FORMATO_INVALIDO" },
             );
+            return;
+        }
+        // 23503 na fase da tarefa: a fase foi excluída por outra pessoa entre a conferência e a gravação (33a).
+        if (exception.code === "23503" && exception.constraint === "tarefas_fase_do_projeto") {
+            res.status(400).json({ message: MENSAGENS_DE_ERRO.TAREFA.FASE_INVALIDA, codigo: "FASE_INVALIDA" });
             return;
         }
         console.error(exception);

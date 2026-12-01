@@ -253,7 +253,7 @@ export default class ProjetoRoutes implements ModelRoutes {
             const projeto = await this.carregarParaEscrita(usuario, params.codigo);
             const papel = papelNoProjeto(usuario, projeto);
             if (papel !== "gestao" && papel !== "lider") throw new ErroProibido(MENSAGENS_DE_ERRO.FASE.SEM_PERMISSAO);
-            return new GerirFasesProjeto(f).execute({ codigoProjeto: params.codigo, fases: body?.fases });
+            return new GerirFasesProjeto(f).execute({ codigoProjeto: params.codigo, fases: body?.fases, conhecidas: body?.conhecidas });
         });
 
         // Equipe (PR-06)

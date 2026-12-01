@@ -16,13 +16,18 @@ const ehObjeto = (valor: unknown): valor is Record<string, unknown> => typeof va
 export default class GerirFasesProjeto {
     constructor(private readonly factory: RepositoryFactoryInterface) {}
 
-    async execute(input: { codigoProjeto: string; fases: unknown }): Promise<FaseProjeto[]> {
+    async execute(input: { codigoProjeto: string; fases: unknown; conhecidas?: unknown }): Promise<FaseProjeto[]> {
         const projeto = await this.factory.criarProjetoRepository().buscarPorCodigo(input.codigoProjeto);
         if (!projeto) throw new ErroNaoEncontrado(MENSAGENS_DE_ERRO.PROJETO.NAO_ENCONTRADO);
         exigirNaoGeral(projeto);
 
         const entradas = input.fases;
         if (!Array.isArray(entradas) || !entradas.every(ehObjeto)) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.FASE.FASES_INVALIDAS, "FASES_INVALIDAS");
+        }
+
+        const conhecidas = input.conhecidas;
+        if (conhecidas !== undefined && (!Array.isArray(conhecidas) || !conhecidas.every((c) => typeof c === "string"))) {
             throw new ErroValidacao(MENSAGENS_DE_ERRO.FASE.FASES_INVALIDAS, "FASES_INVALIDAS");
         }
 
@@ -51,7 +56,9 @@ export default class GerirFasesProjeto {
             return fase;
         });
 
-        await repo.substituir(projeto.codigo, finais);
+        // Confere com o projeto travado que as fases atuais são as que a tela viu (`conhecidas`, front novo) ou as lidas
+        // acima: outra pessoa pode ter criado ou excluído fase no meio (senão a fase criada sumiria em silêncio).
+        await repo.substituir(projeto.codigo, finais, (conhecidas as string[] | undefined) ?? [...atuais]);
         return finais;
     }
 }

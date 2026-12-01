@@ -6,6 +6,10 @@ import { ErroConflito } from "../../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 
+/** As fases atuais são exatamente as que quem edita viu? */
+export const mesmasFases = (atuais: string[], esperadas: string[]) =>
+    atuais.length === new Set(esperadas).size && atuais.every((c) => esperadas.includes(c));
+
 export default class FaseProjetoRepositoryDatabase implements FaseProjetoRepositoryInterface {
     constructor(private readonly conexao: ConexaoBanco) {}
 
@@ -17,7 +21,7 @@ export default class FaseProjetoRepositoryDatabase implements FaseProjetoReposit
         return linhas.map((l: any) => new FaseProjeto(l.nome, l.entrega, l.cor as CorColuna, l.ordem, l.codigo));
     }
 
-    async substituir(codigoProjeto: string, fases: FaseProjeto[]): Promise<void> {
+    async substituir(codigoProjeto: string, fases: FaseProjeto[], esperadas?: string[]): Promise<void> {
         await this.conexao.transacao(async (conexao) => {
             // Mesma trava do quadro (colunas): NO KEY UPDATE não briga com o KEY SHARE de quem grava tarefa.
             const projeto = await conexao.consultar("SELECT codigo FROM projetos WHERE codigo = $1 FOR NO KEY UPDATE", [codigoProjeto]);
@@ -29,6 +33,19 @@ export default class FaseProjetoRepositoryDatabase implements FaseProjetoReposit
                 [codigos, codigoProjeto],
             );
             if (alheias.length > 0) throw new ErroConflito(MENSAGENS_DE_ERRO.FASE.CRONOGRAMA_MUDOU, "CRONOGRAMA_MUDOU");
+            if (esperadas) {
+                const atuais = await conexao.consultar("SELECT codigo::text AS codigo FROM fases_projeto WHERE projeto_codigo = $1", [
+                    codigoProjeto,
+                ]);
+                if (
+                    !mesmasFases(
+                        atuais.map((l: any) => l.codigo),
+                        esperadas,
+                    )
+                ) {
+                    throw new ErroConflito(MENSAGENS_DE_ERRO.FASE.CRONOGRAMA_MUDOU, "CRONOGRAMA_MUDOU");
+                }
+            }
 
             // O índice único de nome barra trocas diretas (A vira B e B vira A): as atuais saem do caminho primeiro.
             await conexao.consultar("UPDATE fases_projeto SET nome = 'tmp-' || codigo WHERE projeto_codigo = $1", [codigoProjeto]);

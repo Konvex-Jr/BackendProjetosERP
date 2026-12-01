@@ -92,6 +92,18 @@ describe("PATCH /projetos/:codigo/membros/:codigoParticipacao/datas", () => {
         expect(r.corpo.code ?? r.corpo.codigo).toBe("PARTICIPACOES_SOBREPOSTAS");
     });
 
+    it("saiu e voltou no mesmo dia: corrigir só a entrada antiga não acusa cruzamento", async () => {
+        await servidor.chamar("post", `/projetos/projeto-teste/membros/${participacao}/encerrar`, {
+            usuario: ctx.gerente,
+            corpo: { dataSaida: "2026-10-20" },
+        });
+        await servidor.chamar("post", "/projetos/projeto-teste/membros", {
+            usuario: ctx.gerente,
+            corpo: { codigoUsuario: ctx.membro.codigo, dataEntrada: "2026-10-20" },
+        });
+        expect((await datas({ dataEntrada: "2026-10-01" })).status).toBe(200);
+    });
+
     it("participação inexistente: 404", async () => {
         expect((await datas({ dataEntrada: "2026-10-01" }, ctx.gerente, "nada")).status).toBe(404);
     });

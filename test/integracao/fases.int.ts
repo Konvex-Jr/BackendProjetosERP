@@ -54,6 +54,20 @@ descrever("fases do cronograma contra PostgreSQL", () => {
         ]);
     });
 
+    test("fases atuais diferentes das esperadas (criada ou excluída no meio): 409 CRONOGRAMA_MUDOU e nada muda", async () => {
+        const projeto = await novoProjeto();
+        const fases = factory.criarFaseProjetoRepository();
+        const a = new FaseProjeto("A", null, "azul", 0);
+        const b = new FaseProjeto("B", null, "verde", 1);
+        await fases.substituir(projeto.codigo, [a, b]);
+        await expect(
+            fases.substituir(projeto.codigo, [new FaseProjeto("A2", null, "azul", 0, a.codigo)], [a.codigo]),
+        ).rejects.toMatchObject({
+            codigo: "CRONOGRAMA_MUDOU",
+        });
+        expect((await fases.listarDoProjeto(projeto.codigo)).map((f) => f.nome)).toEqual(["A", "B"]);
+    });
+
     test("código de fase de outro projeto: 409 CRONOGRAMA_MUDOU e nada muda", async () => {
         const um = await novoProjeto();
         const outro = await novoProjeto();
