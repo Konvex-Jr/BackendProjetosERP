@@ -881,6 +881,41 @@ const rotasFase1: Record<string, Record<string, object>> = {
             comCodigo(json),
         ),
     },
+    "/projetos/{codigo}/requisitos": {
+        get: operation(
+            ["Projetos"],
+            "Requisitos do projeto (sessão 33b) na ordem RF, RNF, RN, AC ([{ codigo, tipo, numero, texto, rotulo }]); só quem tem o projeto completo.",
+            comCodigo(),
+        ),
+        post: operation(
+            ["Projetos"],
+            "Criar requisitos ({ tipo: RF | RNF | RN | AC, textos: string[] }; vazios ignorados, até 200; numerados a partir do maior do tipo). Só o líder e a gestão (403 REQUISITO_SEM_PERMISSAO); 400 REQUISITO_TIPO_INVALIDO, REQUISITOS_INVALIDOS, REQUISITOS_VAZIOS, REQUISITOS_DEMAIS, PROJETO_GERAL_FIXO.",
+            comCodigo(json),
+        ),
+    },
+    "/projetos/{codigo}/requisitos/{requisito}": {
+        put: operation(
+            ["Projetos"],
+            "Editar o texto do requisito ({ texto }; o tipo não muda). Só o líder e a gestão; 404 se não é do projeto.",
+            {
+                ...json,
+                parameters: [
+                    { $ref: "#/components/parameters/codigo" },
+                    { name: "requisito", in: "path", required: true, schema: { type: "string" } },
+                ],
+            },
+        ),
+        delete: operation(
+            ["Projetos"],
+            "Excluir requisito sem tarefa ligada (ligado, mesmo na lixeira = 409 REQUISITO_EM_USO). Só o líder e a gestão.",
+            {
+                parameters: [
+                    { $ref: "#/components/parameters/codigo" },
+                    { name: "requisito", in: "path", required: true, schema: { type: "string" } },
+                ],
+            },
+        ),
+    },
     "/projetos/{codigo}/lider": {
         put: operation(["Projetos"], "Definir o líder ({ codigoUsuario } da equipe atual, ou null)", comCodigo(json)),
     },
