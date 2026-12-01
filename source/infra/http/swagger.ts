@@ -877,7 +877,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
         ),
         put: operation(
             ["Projetos"],
-            "Gravar as fases ({ fases: [{ codigo?, nome, entrega?, cor }] na ordem; só o líder e a gestão; nome 1 a 80, entrega até 300; 400 FASES_INVALIDAS, 400 FASE_NOME_REPETIDO, 400 PROJETO_GERAL_FIXO, 409 CRONOGRAMA_MUDOU). Tarefas das fases excluídas ficam sem fase. Devolve as fases gravadas.",
+            "Gravar as fases ({ fases: [{ codigo?, nome, entrega?, cor }] na ordem, conhecidas?: códigos das fases que a tela viu (outra pessoa criou ou excluiu fase = 409 CRONOGRAMA_MUDOU); só o líder e a gestão; nome 1 a 80, entrega até 300; 400 FASES_INVALIDAS, 400 FASE_NOME_REPETIDO, 400 PROJETO_GERAL_FIXO, 409 CRONOGRAMA_MUDOU). Tarefas das fases excluídas ficam sem fase. Devolve as fases gravadas.",
             comCodigo(json),
         ),
     },
