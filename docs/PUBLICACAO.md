@@ -907,9 +907,10 @@ O que muda no banco: cria `fases_projeto`, `pausas_konvex` e `tarefa_dependencia
 ```bash
 curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/pausas                 # 401
 curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/projetos/x/fases       # 401
+curl -s -o /dev/null -w "%{http_code}\n" -X PATCH -H 'Content-Type: application/json' -d '{}' https://erp.konvexjr.com.br/api/projetos/x/membros/y/datas   # 401
 ```
 
-**Parte 4, pela tela:** Configurações tem a aba **Pausas e feriados** (a diretoria cadastra o recesso e os feriados do ano); num projeto, o botão **Cronograma** mostra a grade e o **PDF** (Visão geral e Detalhado); um projeto novo abre já no Cronograma; as tarefas não mostram mais prioridade. Conferir uma tarefa que tinha dependência: a ficha mostra a predecessora em "Depende de".
+**Parte 4, pela tela:** Configurações tem a aba **Pausas e feriados** (a diretoria cadastra o recesso e os feriados do ano); num projeto, o botão **Cronograma** mostra a grade e o **PDF** (Visão geral e Detalhado); um projeto novo abre já no Cronograma; as tarefas não mostram mais prioridade. Conferir uma tarefa que tinha dependência: a ficha mostra a predecessora em "Depende de". Os campos de data aparecem em dd/mm/aaaa (inclusive num navegador em inglês) e a aba Equipe tem **Editar datas** no ⋯ da pessoa.
 
 **Voltar:** a 035 apaga colunas. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
 
