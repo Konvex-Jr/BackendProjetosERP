@@ -28,6 +28,8 @@ import CapacitacaoFeedbackRepositoryDatabase from "./database/CapacitacaoFeedbac
 import ColunaProjetoRepositoryDatabase from "./database/ColunaProjetoRepositoryDatabase";
 import FaseProjetoRepositoryInterface from "../../domain/interfaces/FaseProjetoRepositoryInterface";
 import FaseProjetoRepositoryDatabase from "./database/FaseProjetoRepositoryDatabase";
+import RequisitoRepositoryInterface from "../../domain/interfaces/RequisitoRepositoryInterface";
+import RequisitoRepositoryDatabase from "./database/RequisitoRepositoryDatabase";
 import AreaRepositoryDatabase from "./database/AreaRepositoryDatabase";
 import CargoRepositoryDatabase from "./database/CargoRepositoryDatabase";
 import PeriodoAreaRepositoryDatabase from "./database/PeriodoAreaRepositoryDatabase";
@@ -90,6 +92,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarFaseProjetoRepository(): FaseProjetoRepositoryInterface {
         return new FaseProjetoRepositoryDatabase(this.conexao);
+    }
+
+    criarRequisitoRepository(): RequisitoRepositoryInterface {
+        return new RequisitoRepositoryDatabase(this.conexao);
     }
 
     criarCapacitacaoRepository(): CapacitacaoRepositoryInterface {

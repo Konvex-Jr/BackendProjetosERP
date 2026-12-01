@@ -215,6 +215,12 @@ export const MENSAGENS_DE_ERRO = {
                 : `A data (${campo}) deve existir e estar no formato AAAA-MM-DD.`,
     },
 
+    REQUISITO: {
+        TIPO_INVALIDO: (tipo: string) =>
+            `O tipo de requisito "${tipo}" é inválido. Use RF (funcional), RNF (não funcional), RN (regra de negócio) ou AC (critério de aceite).`,
+        TEXTO_INVALIDO: "O texto do requisito é obrigatório e deve ter no máximo 1000 caracteres.",
+        NAO_ENCONTRADO: "Requisito não encontrado neste projeto.",
+    },
     FASE: {
         NOME_INVALIDO: (nome: string) =>
             nome

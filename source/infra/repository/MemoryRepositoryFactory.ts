@@ -19,6 +19,8 @@ import ColunaProjetoRepositoryInterface from "../../domain/interfaces/ColunaProj
 import ColunaProjetoRepositoryMemory from "./memory/ColunaProjetoRepositoryMemory";
 import FaseProjetoRepositoryInterface from "../../domain/interfaces/FaseProjetoRepositoryInterface";
 import FaseProjetoRepositoryMemory from "./memory/FaseProjetoRepositoryMemory";
+import RequisitoRepositoryInterface from "../../domain/interfaces/RequisitoRepositoryInterface";
+import RequisitoRepositoryMemory from "./memory/RequisitoRepositoryMemory";
 import UsuarioRepositoryMemory from "./memory/UsuarioRepositoryMemory";
 import SenioridadeRepositoryMemory from "./memory/SenioridadeRepositoryMemory";
 import ClasseProjetoRepositoryMemory from "./memory/ClasseProjetoRepositoryMemory";
@@ -50,6 +52,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly tarefaRepository: TarefaRepositoryInterface;
     private readonly colunaProjetoRepository: ColunaProjetoRepositoryInterface;
     private readonly faseProjetoRepository: FaseProjetoRepositoryInterface;
+    private readonly requisitoRepository: RequisitoRepositoryInterface;
     private readonly capacitacaoRepository: CapacitacaoRepositoryInterface;
     private readonly capacitacaoFeedbackRepository: CapacitacaoFeedbackRepositoryInterface;
 
@@ -60,6 +63,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         this.tarefaRepository = new TarefaRepositoryMemory((codigo) => this.tarefaEventoRepository.desligarTarefa(codigo));
         this.colunaProjetoRepository = new ColunaProjetoRepositoryMemory(this.projetoRepository, this.tarefaRepository);
         this.faseProjetoRepository = new FaseProjetoRepositoryMemory(this.tarefaRepository, this.projetoRepository);
+        this.requisitoRepository = new RequisitoRepositoryMemory(this.tarefaRepository, this.projetoRepository);
         this.capacitacaoRepository = new CapacitacaoRepositoryMemory();
         this.capacitacaoFeedbackRepository = new CapacitacaoFeedbackRepositoryMemory();
     }
@@ -86,6 +90,10 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarFaseProjetoRepository(): FaseProjetoRepositoryInterface {
         return this.faseProjetoRepository;
+    }
+
+    criarRequisitoRepository(): RequisitoRepositoryInterface {
+        return this.requisitoRepository;
     }
 
     criarCapacitacaoRepository(): CapacitacaoRepositoryInterface {
