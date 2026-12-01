@@ -6,6 +6,7 @@ import { ErroConflito } from "../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { exigirNaoGeral } from "./sincronizarGeral";
+import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 
 /** Resultado das operações da aba Equipe: o projeto com a equipe atualizada. */
 export interface ResultadoEquipe {
@@ -69,6 +70,50 @@ export class EditarParticipacao {
             funcao: input.funcao,
             responsabilidades: input.responsabilidades,
         });
+        return gravarEResumir(
+            this.factory,
+            projeto.copiar({ participacoes: projeto.participacoes.map((p) => (p.codigo === atual.codigo ? editada : p)) }),
+        );
+    }
+}
+
+/**
+ * Sessão 33a: corrige a entrada na equipe (e a saída, de quem já saiu). Quem está na equipe não
+ * ganha saída por aqui (isso é o Encerrar). As regras só são conferidas na data que mudou.
+ */
+export class EditarDatasParticipacao {
+    constructor(private readonly factory: RepositoryFactoryInterface) {}
+
+    async execute(input: {
+        codigoProjeto: string;
+        codigoParticipacao: string;
+        dataEntrada: Date;
+        dataSaida?: Date | null;
+    }): Promise<ResultadoEquipe> {
+        const M = MENSAGENS_DE_ERRO.PROJETO;
+        const projeto = await carregar(this.factory, input.codigoProjeto);
+        const atual = projeto.participacoes.find((p) => p.codigo === input.codigoParticipacao);
+        if (!atual) throw new ErroNaoEncontrado("Participação não encontrada.");
+        if (atual.ativa && input.dataSaida) throw new ErroValidacao(M.SAIDA_DE_QUEM_ESTA, "PARTICIPACAO_ATIVA");
+        const dataSaida = atual.ativa ? null : (input.dataSaida ?? atual.dataSaida);
+        const mudou = (a: Date | null, b: Date | null) => (a?.getTime() ?? null) !== (b?.getTime() ?? null);
+        const agora = hoje().getTime();
+        if (mudou(input.dataEntrada, atual.dataEntrada) && input.dataEntrada.getTime() > agora) {
+            throw new ErroValidacao(M.ENTRADA_EQUIPE_NO_FUTURO, "ENTRADA_NO_FUTURO");
+        }
+        if (dataSaida && mudou(dataSaida, atual.dataSaida) && dataSaida.getTime() > agora) {
+            throw new ErroValidacao(M.SAIDA_EQUIPE_NO_FUTURO, "SAIDA_NO_FUTURO");
+        }
+        const editada = atual.copiar({ dataEntrada: input.dataEntrada, dataSaida });
+        const fim = (p: Participacao) => p.dataSaida?.getTime() ?? Infinity;
+        const cruza = projeto.participacoes.some(
+            (p) =>
+                p.codigo !== atual.codigo &&
+                p.usuario.codigo === atual.usuario.codigo &&
+                p.dataEntrada.getTime() <= fim(editada) &&
+                editada.dataEntrada.getTime() <= fim(p),
+        );
+        if (cruza) throw new ErroValidacao(M.PARTICIPACOES_SOBREPOSTAS, "PARTICIPACOES_SOBREPOSTAS");
         return gravarEResumir(
             this.factory,
             projeto.copiar({ participacoes: projeto.participacoes.map((p) => (p.codigo === atual.codigo ? editada : p)) }),

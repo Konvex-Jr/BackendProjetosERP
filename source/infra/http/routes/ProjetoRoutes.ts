@@ -11,7 +11,13 @@ import CriarProjeto from "../../../useCases/projetos/CriarProjeto";
 import EditarProjeto from "../../../useCases/projetos/EditarProjeto";
 import ExcluirProjeto from "../../../useCases/projetos/ExcluirProjeto";
 import AlternarStatusProjeto from "../../../useCases/projetos/AlternarStatusProjeto";
-import { AdicionarParticipante, DefinirLider, EditarParticipacao, EncerrarParticipacao } from "../../../useCases/projetos/Equipe";
+import {
+    AdicionarParticipante,
+    DefinirLider,
+    EditarDatasParticipacao,
+    EditarParticipacao,
+    EncerrarParticipacao,
+} from "../../../useCases/projetos/Equipe";
 import { EntradaDetalhesProjeto } from "../../../useCases/projetos/dadosProjeto";
 import { exigirAutenticado, exigirPermissao, Permissao, temPermissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
 import LixeiraTarefas from "../../../useCases/tarefas/LixeiraTarefas";
@@ -271,6 +277,18 @@ export default class ProjetoRoutes implements ModelRoutes {
                 codigoParticipacao: params.codigoParticipacao,
                 funcao: body.funcao,
                 responsabilidades: body.responsabilidades,
+            });
+        });
+
+        // Sessão 33a: corrigir a entrada (e a saída, de quem já saiu) na equipe.
+        this.http.route("patch", "/projetos/:codigo/membros/:codigoParticipacao/datas", true, async (params: any, body: any) => {
+            const usuario = exigirPermissao(body.user, Permissao.PROJETOS_EDITAR);
+            await this.carregarParaEscrita(usuario, params.codigo);
+            return new EditarDatasParticipacao(f).execute({
+                codigoProjeto: params.codigo,
+                codigoParticipacao: params.codigoParticipacao,
+                dataEntrada: lerDataObrigatoria(body.dataEntrada, "dataEntrada"),
+                dataSaida: lerData(body.dataSaida, "dataSaida"),
             });
         });
 

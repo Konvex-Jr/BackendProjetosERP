@@ -837,6 +837,13 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/projetos/{codigo}/membros/{codigoParticipacao}": {
         put: operation(["Projetos"], "Editar função e responsabilidades", { ...participacao, ...json }),
     },
+    "/projetos/{codigo}/membros/{codigoParticipacao}/datas": {
+        patch: operation(
+            ["Projetos"],
+            "Corrigir datas na equipe (sessão 33a): { dataEntrada, dataSaida? }; dataSaida só de quem já saiu (400 PARTICIPACAO_ATIVA); datas no futuro = 400 ENTRADA_NO_FUTURO / SAIDA_NO_FUTURO; passagens da mesma pessoa não se cruzam (400 PARTICIPACOES_SOBREPOSTAS)",
+            { ...participacao, ...json },
+        ),
+    },
     "/projetos/{codigo}/membros/{codigoParticipacao}/encerrar": {
         post: operation(["Projetos"], "Encerrar participação", { ...participacao, ...json }),
     },

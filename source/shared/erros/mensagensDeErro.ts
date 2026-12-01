@@ -58,6 +58,10 @@ export const MENSAGENS_DE_ERRO = {
         CLIENTES_SEM_PERMISSAO: 'Só quem tem a permissão "Vê dados do cliente e contratos" altera os clientes do projeto.',
         GERAL_COM_TAREFAS: (quantidade: number) =>
             `O projeto geral desta área tem ${quantidade} ${quantidade === 1 ? "tarefa" : "tarefas"}. Mova ou exclua as tarefas antes.`,
+        ENTRADA_EQUIPE_NO_FUTURO: "A entrada na equipe (dataEntrada) não pode ser no futuro.",
+        SAIDA_EQUIPE_NO_FUTURO: "A saída da equipe (dataSaida) não pode ser no futuro.",
+        SAIDA_DE_QUEM_ESTA: "Quem está na equipe não tem data de saída (dataSaida): use Encerrar para tirar a pessoa.",
+        PARTICIPACOES_SOBREPOSTAS: "Essas datas cruzam outra passagem da mesma pessoa por este projeto.",
     },
 
     CLIENTES: {
