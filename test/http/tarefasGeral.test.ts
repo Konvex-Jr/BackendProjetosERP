@@ -106,6 +106,20 @@ describe("Tarefas no projeto geral da área", () => {
         expect(mover.status).toBe(403);
     });
 
+    it("33b: no geral o membro da área usa pronto quando, horas e dependências (sem a trava do cronograma)", async () => {
+        const criada = await servidor.chamar("post", "/tarefas", {
+            usuario: ana,
+            corpo: corpo({ codigosResponsaveis: [], prontoQuando: "Lista pronta", horasEstimadas: 2 }),
+        });
+        expect(criada.status).toBe(200);
+        expect(criada.corpo.pode.cronograma).toBe(true);
+        const editada = await servidor.chamar("put", `/tarefas/${criada.corpo.codigo}`, {
+            usuario: ana,
+            corpo: corpo({ codigosResponsaveis: [ana.codigo], prontoQuando: "Outra" }),
+        });
+        expect([editada.status, editada.corpo.prontoQuando]).toEqual([200, "Outra"]);
+    });
+
     it("quem lidera a área (perfil membro) cria para outra pessoa, move, exclui e organiza o quadro", async () => {
         const criada = await servidor.chamar("post", "/tarefas", {
             usuario: caio,

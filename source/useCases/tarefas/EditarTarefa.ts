@@ -11,7 +11,9 @@ import { colunaDoProjeto } from "./colunaDoProjeto";
 import { limparResponsaveisQueSairam, montarChecklist } from "./montarChecklist";
 import { destinoNoQuadro, EfeitoNoQuadro } from "./destinoNoQuadro";
 import { avisarAprovacao } from "../avisos/registrarAvisos";
-import { conferirDependencias, conferirFase, conferirRequisitos } from "./conferirCronograma";
+import { conferirDependencias, conferirFase, conferirRequisitos, mudouCronograma } from "./conferirCronograma";
+import { ErroProibido } from "../../shared/erros/ErroProibido";
+import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 
 export default class EditarTarefa {
     private readonly tarefas;
@@ -97,6 +99,10 @@ export default class EditarTarefa {
             cronograma,
         );
         editada.exigirConclusaoCoerente();
+        // Sessão 33b: só o líder e a gestão mudam o cronograma (o geral fica de fora, ver regrasTarefa).
+        if (input.regras && !input.regras.cronograma && mudouCronograma(atual, editada)) {
+            throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.CRONOGRAMA_SO_LIDER, "CRONOGRAMA_SO_LIDER");
+        }
         // Corrigir a data só vale para quem pode mudar a situação, se a tarefa já era concluída, segue concluída
         // (reabrir zera a data) e a data mudou de fato; reenviar a mesma data não a revalida (a tarefa pode ter
         // sido concluída antes do início).

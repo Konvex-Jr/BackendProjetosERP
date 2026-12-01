@@ -89,6 +89,7 @@ export async function obrigatoriosDoProjeto(factory: {
 /** Sessão 32a: regras de quem pode tudo numa tarefa (testes dos casos de uso, sem passar pela rota). */
 export const PODE_TUDO = {
     ver: true,
+    cronograma: true,
     organizar: true,
     editar: true,
     mudarStatus: true,

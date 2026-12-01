@@ -24,6 +24,11 @@ export type PapelProjeto = "gestao" | "lider" | "participante" | "nenhum";
 
 export interface RegrasTarefa {
     ver: boolean;
+    /**
+     * Sessão 33b: mudar fase, pronto quando, horas, dependências e requisitos. Líder e gestão; no projeto geral da área
+     * (sem cronograma) vale o mesmo que `editar`.
+     */
+    cronograma: boolean;
     /** Troca responsáveis. Desde a 32a é o mesmo que `editar` (todos da equipe criam com responsáveis). */
     organizar: boolean;
     /** Edita e exclui (32a): quem criou (na equipe atual ou gestão) ou quem está acima de quem criou e abre o projeto. */
@@ -93,6 +98,7 @@ export function papelNoProjeto(usuario: UsuarioAutenticado, projeto: Projeto | n
 
 const NADA: RegrasTarefa = {
     ver: false,
+    cronograma: false,
     organizar: false,
     editar: false,
     mudarStatus: false,
@@ -139,6 +145,7 @@ export function regrasTarefa(
     const aprovar = verProjeto && (temPermissao(usuario, Permissao.TAREFAS_APROVAR) || liderAprova);
     return {
         ver: papel !== "nenhum" || responsavel || verProjeto,
+        cronograma: papel === "gestao" || papel === "lider" || (!!projeto?.geralDaArea && editar),
         organizar: editar,
         editar,
         mudarStatus: editar || (papel !== "nenhum" && responsavel),

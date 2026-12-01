@@ -253,12 +253,13 @@ describe("Tarefas pela API", () => {
                 },
             });
 
-        it("criador muda o pronto quando (33a; a prioridade saiu)", async () => {
+        it("criador não muda o pronto quando (33b: cronograma só do líder e da gestão; a prioridade saiu na 33a)", async () => {
             const t = await criarPor(colega);
             const r = await editar(colega, t, { prontoQuando: "Tela aprovada", codigosResponsaveis: [colega.codigo] });
-            expect(r.status).toBe(200);
-            expect(r.corpo.prontoQuando).toBe("Tela aprovada");
-            expect(r.corpo.prioridade).toBeUndefined();
+            expect([r.status, r.corpo.codigo]).toEqual([403, "CRONOGRAMA_SO_LIDER"]);
+            const ok = await editar(colega, t, { titulo: "Outro", codigosResponsaveis: [colega.codigo] });
+            expect(ok.status).toBe(200);
+            expect(ok.corpo.prioridade).toBeUndefined();
         });
 
         it("criador troca os responsáveis (32a: quem edita organiza)", async () => {
@@ -272,9 +273,8 @@ describe("Tarefas pela API", () => {
             const t = await criarPor(colega);
             // A gestão passa a tarefa para outra pessoa; o criador deixa de ser responsável.
             await editar(ctx.gerente, t, { codigosResponsaveis: [ctx.membro.codigo] });
-            const r = await editar(colega, t, { status: "concluida", horasEstimadas: 2 });
+            const r = await editar(colega, t, { status: "concluida" });
             expect(r.status).toBe(200);
-            expect(r.corpo.horasEstimadas).toBe(2);
             expect(r.corpo.status).toBe("analise");
             expect(r.corpo.dataConclusao).toBeNull();
         });

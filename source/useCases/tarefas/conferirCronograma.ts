@@ -1,5 +1,6 @@
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Projeto from "../../domain/entity/Projeto";
+import Tarefa from "../../domain/entity/Tarefa";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
@@ -66,4 +67,34 @@ export async function conferirRequisitos(factory: RepositoryFactoryInterface, pr
     if (incluidos.some((c) => !doProjeto.has(c))) {
         throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.REQUISITO_INVALIDO, "REQUISITO_INVALIDO");
     }
+}
+
+/** Algum campo do cronograma veio preenchido (criar)? Vazio, nulo e lista vazia não contam. */
+export function temCamposDeCronograma(dados: {
+    codigoFase?: string | null;
+    prontoQuando?: string | null;
+    horasEstimadas?: number | null;
+    dependeDe?: string[];
+    requisitos?: string[];
+}): boolean {
+    return (
+        !!dados.codigoFase ||
+        (typeof dados.prontoQuando === "string" && dados.prontoQuando.trim() !== "") ||
+        (dados.horasEstimadas !== undefined && dados.horasEstimadas !== null) ||
+        (dados.dependeDe?.length ?? 0) > 0 ||
+        (dados.requisitos?.length ?? 0) > 0
+    );
+}
+
+const mesmoConjunto = (a: string[], b: string[]) => a.length === b.length && a.every((c) => b.includes(c));
+
+/** Algum campo do cronograma mudou na edição (sessão 33b)? Reenviar o mesmo valor não conta. */
+export function mudouCronograma(atual: Tarefa, editada: Tarefa): boolean {
+    return (
+        atual.codigoFase !== editada.codigoFase ||
+        atual.prontoQuando !== editada.prontoQuando ||
+        atual.horasEstimadas !== editada.horasEstimadas ||
+        !mesmoConjunto(atual.dependeDe, editada.dependeDe) ||
+        !mesmoConjunto(atual.requisitos, editada.requisitos)
+    );
 }

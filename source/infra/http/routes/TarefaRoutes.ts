@@ -24,6 +24,7 @@ import { ErroValidacao } from "../../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 import ListarProjetos from "../../../useCases/projetos/ListarProjetos";
 import { acessoAoProjeto, exigirAcessoCompleto } from "../../../shared/seguranca/visibilidadeProjetos";
+import { temCamposDeCronograma } from "../../../useCases/tarefas/conferirCronograma";
 import { papelNoProjeto, regrasTarefa, RegrasTarefa } from "../../../shared/seguranca/regrasTarefa";
 import { contextosDasTarefas } from "../../../useCases/tarefas/contextoTarefa";
 import { carregarTarefa } from "../../../useCases/tarefas/carregarTarefa";
@@ -134,6 +135,7 @@ export default class TarefaRoutes implements ModelRoutes {
             const projeto = projetos.get(t.projeto.codigo) ?? null;
             const r = regrasTarefa(usuario, t, projeto, contexto(t, projeto));
             const pode = {
+                cronograma: r.cronograma,
                 editar: r.editar,
                 mudarStatus: r.mudarStatus,
                 reordenar: r.reordenar,
@@ -201,6 +203,16 @@ export default class TarefaRoutes implements ModelRoutes {
             // Sessão 32a: todos da equipe criam com responsáveis da equipe (o CriarTarefa recusa quem está fora);
             // sem ninguém escolhido, o participante fica como responsável.
             if (papel === "participante" && codigosResponsaveis.length === 0) codigosResponsaveis = [usuario.codigo];
+            // Sessão 33b: cronograma só do líder e da gestão (o geral, sem cronograma, fica de fora).
+            const cronograma = lerCronograma(body);
+            const codigosDependencias = lerDependencias(body);
+            if (
+                papel === "participante" &&
+                !projeto?.geralDaArea &&
+                temCamposDeCronograma({ ...cronograma, dependeDe: codigosDependencias })
+            ) {
+                throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.CRONOGRAMA_SO_LIDER, "CRONOGRAMA_SO_LIDER");
+            }
             const autor = await this.usuarioAtual(usuario);
             // Sessão 32a: criar já em "Em análise" ou "Concluído" só para quem tem tarefas.aprovar; os demais
             // criam como pedido de revisão (Em análise), e quem aprova é avisado.
@@ -223,8 +235,8 @@ export default class TarefaRoutes implements ModelRoutes {
                     codigosResponsaveis,
                     checklist: lerChecklist(body.checklist),
                     criadaPor: autor,
-                    codigosDependencias: lerDependencias(body),
-                    ...lerCronograma(body),
+                    codigosDependencias,
+                    ...cronograma,
                 });
                 await avisarTarefaRecebida(tx, null, nova, usuario.codigo);
                 if (virouPedido) await avisarAprovacao(tx, "pedido", nova, projeto!, usuario.codigo);
