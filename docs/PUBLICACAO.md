@@ -914,6 +914,24 @@ curl -s -o /dev/null -w "%{http_code}\n" -X PATCH -H 'Content-Type: application/
 
 **Voltar:** a 035 apaga colunas. Voltar = restaurar o `pg_dump` e voltar backend e frontend juntos.
 
+### Publicação da sessão 33b (requisitos e feriados nacionais): migração 036
+
+O que muda no banco: só cria `requisitos_projeto` e `tarefa_requisitos`, acrescenta a chave `UNIQUE (codigo, projeto_codigo)` em `tarefas` e o tipo de histórico `requisitos`. Nada é apagado. Sem consulta prévia. Back e front juntos (o front novo manda `requisitos` e lê `pode.cronograma`).
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 036_requisitos.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/projetos/x/requisitos   # 401
+```
+
+**Parte 4, pela tela:** num projeto, o botão **Requisitos** aparece ao lado de Kanban e Cronograma; o cronograma de 2026 mostra o Natal (25/12) como feriado sem cadastro; Configurações → Pausas e feriados lista os feriados nacionais do ano. Entrando como membro (não líder), o Cronograma não tem "Nova fase" nem a linha rápida.
+
+**Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos (ou só apagar as duas tabelas novas, se nenhum requisito foi criado).
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.
