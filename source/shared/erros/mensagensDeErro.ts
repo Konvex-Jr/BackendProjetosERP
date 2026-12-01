@@ -138,6 +138,9 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     TAREFA: {
+        REQUISITO_INVALIDO: "Algum requisito escolhido não existe neste projeto. Recarregue a tarefa e escolha de novo.",
+        REQUISITOS_INVALIDOS: "Envie os requisitos da tarefa (requisitos) como lista de códigos, ou null para nenhum.",
+        GERAL_SEM_REQUISITOS: "O projeto geral da área não tem requisitos.",
         CONCLUIDA_NAO_EXCLUI: "Tarefa concluída não pode ser excluída.",
         SEM_PERMISSAO_RESTAURAR: "Só quem excluiu a tarefa ou quem pode editá-la a restaura.",
         TITULO_OBRIGATORIO: "O título da tarefa é obrigatório.",

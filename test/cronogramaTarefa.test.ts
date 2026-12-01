@@ -168,4 +168,30 @@ describe("tarefa no cronograma (33a)", () => {
             ).rejects.toMatchObject({ codigo: "PROJETO_GERAL_FIXO" });
         });
     });
+
+    describe("requisitos (33b)", () => {
+        async function comRequisitos() {
+            const m = await montar();
+            const repo = m.factory.criarRequisitoRepository();
+            const [r1, r2] = await repo.criarVarios(m.projeto.codigo, "RF", ["a", "b"]);
+            const [fora] = await repo.criarVarios(m.outro.codigo, "RF", ["c"]);
+            return { ...m, r1, r2, fora };
+        }
+
+        it("cria e edita com requisitos do projeto; ausente mantém, nulo limpa", async () => {
+            const { criar, editar, r1, r2 } = await comRequisitos();
+            const t = await criar({ requisitos: [r1.codigo, r1.codigo] });
+            expect(t.requisitos).toEqual([r1.codigo]);
+            expect(JSON.parse(JSON.stringify(t)).requisitos).toEqual([r1.codigo]);
+            expect((await editar(t.codigo, { requisitos: [r1.codigo, r2.codigo] })).requisitos).toEqual([r1.codigo, r2.codigo]);
+            expect((await editar(t.codigo, { prontoQuando: "ok" })).requisitos).toEqual([r1.codigo, r2.codigo]);
+            expect((await editar(t.codigo, { requisitos: [] })).requisitos).toEqual([]);
+        });
+
+        it("requisito de outro projeto ou inexistente: 400 REQUISITO_INVALIDO", async () => {
+            const { criar, editar, a, fora } = await comRequisitos();
+            await expect(criar({ requisitos: [fora.codigo] })).rejects.toMatchObject({ codigo: "REQUISITO_INVALIDO" });
+            await expect(editar(a.codigo, { requisitos: ["nao-existe"] })).rejects.toMatchObject({ codigo: "REQUISITO_INVALIDO" });
+        });
+    });
 });

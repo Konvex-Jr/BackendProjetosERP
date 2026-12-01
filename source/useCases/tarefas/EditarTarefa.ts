@@ -11,7 +11,7 @@ import { colunaDoProjeto } from "./colunaDoProjeto";
 import { limparResponsaveisQueSairam, montarChecklist } from "./montarChecklist";
 import { destinoNoQuadro, EfeitoNoQuadro } from "./destinoNoQuadro";
 import { avisarAprovacao } from "../avisos/registrarAvisos";
-import { conferirDependencias, conferirFase } from "./conferirCronograma";
+import { conferirDependencias, conferirFase, conferirRequisitos } from "./conferirCronograma";
 
 export default class EditarTarefa {
     private readonly tarefas;
@@ -49,8 +49,15 @@ export default class EditarTarefa {
         );
         const codigoFase = input.codigoFase === undefined ? atual.codigoFase : input.codigoFase;
         if (codigoFase !== atual.codigoFase) await conferirFase(this.factory, projeto, codigoFase);
+        const requisitos = input.requisitos === undefined ? atual.requisitos : [...new Set(input.requisitos)];
+        await conferirRequisitos(
+            this.factory,
+            projeto,
+            requisitos.filter((c) => !atual.requisitos.includes(c)),
+        );
         const cronograma = {
             codigoFase,
+            requisitos,
             prontoQuando: input.prontoQuando === undefined ? atual.prontoQuando : input.prontoQuando,
             horasEstimadas: input.horasEstimadas === undefined ? atual.horasEstimadas : input.horasEstimadas,
         };

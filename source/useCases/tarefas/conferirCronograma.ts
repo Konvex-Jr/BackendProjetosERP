@@ -54,3 +54,16 @@ export async function conferirFase(factory: RepositoryFactoryInterface, projeto:
     const fases = await factory.criarFaseProjetoRepository().listarDoProjeto(projeto.codigo);
     if (!fases.some((f) => f.codigo === codigoFase)) throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.FASE_INVALIDA, "FASE_INVALIDA");
 }
+
+/**
+ * Requisitos novos na tarefa (sessão 33b): existem e são do projeto. Só os `incluidos` são conferidos. O geral não
+ * tem requisitos.
+ */
+export async function conferirRequisitos(factory: RepositoryFactoryInterface, projeto: Projeto, incluidos: string[]): Promise<void> {
+    if (incluidos.length === 0) return;
+    if (projeto.geralDaArea) throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.GERAL_SEM_REQUISITOS, "PROJETO_GERAL_FIXO");
+    const doProjeto = new Set((await factory.criarRequisitoRepository().listarDoProjeto(projeto.codigo)).map((r) => r.codigo));
+    if (incluidos.some((c) => !doProjeto.has(c))) {
+        throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.REQUISITO_INVALIDO, "REQUISITO_INVALIDO");
+    }
+}

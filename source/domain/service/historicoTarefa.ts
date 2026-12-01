@@ -107,5 +107,11 @@ export function eventosDaMudanca(antes: Tarefa | null, depois: Tarefa, efeito: E
     const incluidas = depois.dependeDe.filter((c) => !antes.dependeDe.includes(c));
     const retiradas = antes.dependeDe.filter((c) => !depois.dependeDe.includes(c));
     if (incluidas.length || retiradas.length) eventos.push({ tipo: "dependencias", dados: { incluidas, retiradas } });
+    // Sessão 33b.
+    const reqIncluidos = depois.requisitos.filter((c) => !antes.requisitos.includes(c));
+    const reqRetirados = antes.requisitos.filter((c) => !depois.requisitos.includes(c));
+    if (reqIncluidos.length || reqRetirados.length) {
+        eventos.push({ tipo: "requisitos", dados: { incluidos: reqIncluidos, retirados: reqRetirados } });
+    }
     return eventos;
 }

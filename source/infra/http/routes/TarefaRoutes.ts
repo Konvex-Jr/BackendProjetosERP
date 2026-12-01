@@ -66,8 +66,22 @@ function lerDependencias(body: any): string[] | undefined {
 }
 
 /** Campos do cronograma do corpo (sessão 33a). Ausente = undefined (mantém ao editar); tipo errado = 400. */
-function lerCronograma(body: any): { codigoFase?: string | null; prontoQuando?: string | null; horasEstimadas?: number | null } {
+function lerCronograma(body: any): {
+    codigoFase?: string | null;
+    prontoQuando?: string | null;
+    horasEstimadas?: number | null;
+    requisitos?: string[];
+} {
     const { codigoFase, prontoQuando, horasEstimadas } = body;
+    // Sessão 33b: lista de códigos; nulo = nenhum; ausente = mantém (editar) ou nenhum (criar).
+    let requisitos: string[] | undefined;
+    if (body.requisitos === null) requisitos = [];
+    else if (body.requisitos !== undefined) {
+        if (!Array.isArray(body.requisitos) || !body.requisitos.every((c: unknown) => typeof c === "string")) {
+            throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.REQUISITOS_INVALIDOS, "REQUISITOS_INVALIDOS");
+        }
+        requisitos = body.requisitos;
+    }
     if (codigoFase !== undefined && codigoFase !== null && typeof codigoFase !== "string") {
         throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.FASE_INVALIDA_FORMATO, "FASE_INVALIDA");
     }
@@ -75,7 +89,7 @@ function lerCronograma(body: any): { codigoFase?: string | null; prontoQuando?: 
         throw new ErroValidacao(MENSAGENS_DE_ERRO.TAREFA.PRONTO_QUANDO_INVALIDO, "PRONTO_QUANDO_INVALIDO");
     }
     // Número de verdade ou nulo; o resto (texto, lista) o construtor da tarefa recusa com HORAS_INVALIDAS.
-    return { codigoFase, prontoQuando, horasEstimadas };
+    return { codigoFase, prontoQuando, horasEstimadas, ...(requisitos !== undefined ? { requisitos } : {}) };
 }
 
 /** Tarefas e comentários. Quem pode o quê: `regrasTarefa.ts` (sessões 8b, 20 e 23b). */

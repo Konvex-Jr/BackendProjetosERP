@@ -167,6 +167,7 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
 
             await conexao.consultar("DELETE FROM tarefa_responsaveis WHERE tarefa_codigo = $1", [tarefa.codigo]);
             await conexao.consultar("DELETE FROM tarefa_checklist_itens WHERE tarefa_codigo = $1", [tarefa.codigo]);
+            await conexao.consultar("DELETE FROM tarefa_requisitos WHERE tarefa_codigo = $1", [tarefa.codigo]);
             // Sessão 32b/33a: predecessora na lixeira não chega na tarefa lida; o vínculo com ela fica para quando voltar.
             await conexao.consultar(
                 `DELETE FROM tarefa_dependencias td
@@ -327,6 +328,13 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
              ON CONFLICT DO NOTHING`,
             [tarefa.codigo, tarefa.dependeDe],
         );
+        // Sessão 33b: a chave composta garante que o requisito é do projeto da tarefa.
+        await conexao.consultar(
+            `INSERT INTO tarefa_requisitos (tarefa_codigo, requisito_codigo, projeto_codigo)
+             SELECT $1::uuid, unnest($2::uuid[]), $3::uuid
+             ON CONFLICT DO NOTHING`,
+            [tarefa.codigo, tarefa.requisitos, tarefa.projeto.codigo],
+        );
         await conexao.consultar(
             `INSERT INTO tarefa_responsaveis (tarefa_codigo, usuario_codigo)
              SELECT $1::uuid, unnest($2::uuid[])`,
@@ -367,6 +375,15 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
              JOIN tarefas d ON d.codigo = td.depende_de_codigo
              WHERE td.tarefa_codigo = ANY($1::uuid[]) AND d.excluida_em IS NULL
              ORDER BY td.tarefa_codigo, d.posicao, d.data_fim, d.codigo`,
+            [todos],
+        );
+
+        const requisitos = await this.conexao.consultar(
+            `SELECT tr.tarefa_codigo, tr.requisito_codigo
+             FROM tarefa_requisitos tr
+             JOIN requisitos_projeto r ON r.codigo = tr.requisito_codigo
+             WHERE tr.tarefa_codigo = ANY($1::uuid[])
+             ORDER BY tr.tarefa_codigo, array_position(ARRAY['RF','RNF','RN','AC'], r.tipo), r.numero`,
             [todos],
         );
 
@@ -435,6 +452,7 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
                     prontoQuando: linha.pronto_quando,
                     // NUMERIC chega do pg como texto.
                     horasEstimadas: linha.horas_estimadas === null ? null : Number(linha.horas_estimadas),
+                    requisitos: requisitos.filter((r) => r.tarefa_codigo === codigo).map((r) => r.requisito_codigo as string),
                 },
             );
         };

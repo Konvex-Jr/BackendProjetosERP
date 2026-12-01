@@ -8,6 +8,9 @@ import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import DatabaseRepositoryFactory from "../../source/infra/repository/DatabaseRepositoryFactory";
 import Projeto from "../../source/domain/entity/Projeto";
+import Tarefa from "../../source/domain/entity/Tarefa";
+import StatusTarefa from "../../source/domain/enum/StatusTarefa";
+import { excluirDadosDoProjeto } from "../../source/useCases/projetos/excluirDadosDoProjeto";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
@@ -61,5 +64,50 @@ descrever("requisitos do projeto contra PostgreSQL", () => {
         const repo = factory.criarRequisitoRepository();
         await expect(repo.criarVarios(projeto.codigo, "RF", ["ok", "  "])).rejects.toMatchObject({ codigo: "REQUISITO_TEXTO_INVALIDO" });
         expect(await repo.listarDoProjeto(projeto.codigo)).toEqual([]);
+    });
+
+    test("tarefa grava e lê os requisitos; na lixeira segue ligada; apagar a tarefa e o projeto não falha", async () => {
+        const projeto = await novoProjeto();
+        const repo = factory.criarRequisitoRepository();
+        const [rf1, rf2] = await repo.criarVarios(projeto.codigo, "RF", ["a", "b"]);
+        const [rn] = await repo.criarVarios(projeto.codigo, "RN", ["r"]);
+        const tarefas = factory.criarTarefaRepository();
+        const t = await tarefas.criar(
+            new Tarefa(projeto, "T", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], [], undefined, null, null, null, {
+                requisitos: [rn.codigo, rf2.codigo],
+            }),
+        );
+        expect((await tarefas.buscarPorCodigo(t.codigo))!.requisitos).toEqual([rf2.codigo, rn.codigo]);
+        const lida = (await tarefas.buscarPorCodigo(t.codigo))!;
+        await tarefas.editar(lida.comCronograma({ ...lida.cronograma, requisitos: [rf1.codigo] }));
+        expect((await tarefas.buscarPorCodigo(t.codigo))!.requisitos).toEqual([rf1.codigo]);
+        expect(await repo.contarTarefas(rf1.codigo)).toBe(1);
+
+        await tarefas.moverParaLixeira(t.codigo, null as never, new Date());
+        expect(await repo.contarTarefas(rf1.codigo)).toBe(1);
+        await tarefas.excluir(t.codigo);
+        expect(await repo.contarTarefas(rf1.codigo)).toBe(0);
+
+        const t2 = await tarefas.criar(
+            new Tarefa(projeto, "T2", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], [], undefined, null, null, null, {
+                requisitos: [rf1.codigo],
+            }),
+        );
+        await excluirDadosDoProjeto(factory, projeto.codigo);
+        expect(await tarefas.buscarPorCodigo(t2.codigo)).toBeNull();
+        expect(await repo.listarDoProjeto(projeto.codigo)).toEqual([]);
+    });
+
+    test("requisito de outro projeto na tarefa: o banco recusa", async () => {
+        const projeto = await novoProjeto();
+        const outro = await novoProjeto();
+        const [r] = await factory.criarRequisitoRepository().criarVarios(outro.codigo, "AC", ["x"]);
+        await expect(
+            factory.criarTarefaRepository().criar(
+                new Tarefa(projeto, "T", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], [], undefined, null, null, null, {
+                    requisitos: [r.codigo],
+                }),
+            ),
+        ).rejects.toBeTruthy();
     });
 });
