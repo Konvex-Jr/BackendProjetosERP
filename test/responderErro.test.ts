@@ -40,6 +40,31 @@ describe("responderErro", () => {
         expect([res.statusCode, res.corpo.codigo]).toEqual([400, "FASE_INVALIDA"]);
     });
 
+    it("33b: requisito excluído enquanto a tarefa o ligava (INSERT em tarefa_requisitos) responde 400 REQUISITO_INVALIDO", () => {
+        const res = respostaFalsa();
+        responderErro(res, {
+            severity: "ERROR",
+            code: "23503",
+            constraint: "tarefa_requisitos_requisito_do_projeto",
+            table: "tarefa_requisitos",
+            message: "fk",
+        });
+        expect([res.statusCode, res.corpo.codigo]).toEqual([400, "REQUISITO_INVALIDO"]);
+    });
+
+    it("33b: requisito ligado enquanto era excluído (DELETE em requisitos_projeto) responde 409 REQUISITO_EM_USO", () => {
+        const res = respostaFalsa();
+        responderErro(res, {
+            severity: "ERROR",
+            code: "23503",
+            constraint: "tarefa_requisitos_requisito_do_projeto",
+            table: "tarefa_requisitos",
+            detail: 'Key (codigo, projeto_codigo)=(x, y) is still referenced from table "tarefa_requisitos".',
+            message: 'update or delete on table "requisitos_projeto" violates foreign key constraint',
+        });
+        expect([res.statusCode, res.corpo.codigo]).toEqual([409, "REQUISITO_EM_USO"]);
+    });
+
     it("outro valor em formato inválido para o banco responde 400", () => {
         const res = respostaFalsa();
         responderErro(res, { severity: "ERROR", code: "22P02", message: 'invalid input syntax for type integer: "x"' });

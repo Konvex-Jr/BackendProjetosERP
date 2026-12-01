@@ -230,6 +230,7 @@ export const MENSAGENS_DE_ERRO = {
         EM_USO: (n: number) =>
             `Este requisito está ligado a ${n} ${n === 1 ? "tarefa" : "tarefas"} (contando as da lixeira). Tire a ligação nas tarefas antes de excluir.`,
         SEM_PERMISSAO: "Só o líder do projeto e a gestão editam os requisitos.",
+        EM_USO_AGORA: "Este requisito acabou de ser ligado a uma tarefa. Recarregue a página para conferir.",
     },
     FASE: {
         NOME_INVALIDO: (nome: string) =>
