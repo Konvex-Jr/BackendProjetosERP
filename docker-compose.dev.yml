@@ -39,7 +39,14 @@ services:
       ANEXOS_DIR: /app/anexos
       EMAIL_PASTA_DEV: /app/emails-dev
       EMAIL_DOMINIO: dev.konvex
-      APP_URL: http://localhost:5173
+      APP_URL: ${APP_URL:-http://localhost:5173}
+      # Google Agenda simulado (sessão 34b). Teste real local: defina GOOGLE_CLIENT_ID e GOOGLE_CLIENT_SECRET e GOOGLE_SIMULADO=0.
+      GOOGLE_SIMULADO: ${GOOGLE_SIMULADO:-1}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_RETORNO_URL: http://localhost:${KONVEX_API_PORTA:-5001}/google/retorno
+      # Chave só de desenvolvimento (cifra os tokens do Google no banco de dev). Nunca usar em produção.
+      GOOGLE_CHAVE_TOKENS: FpZ685kxqfEowXjmaQqajSdbg3zxSyDnCqMYMsCrnis=
       ADMIN_NAME: Diretora Dev
       ADMIN_EMAIL: dev@konvexjr.com.br
       ADMIN_PASSWORD: konvex-dev
