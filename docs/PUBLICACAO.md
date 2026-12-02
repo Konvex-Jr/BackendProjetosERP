@@ -977,20 +977,27 @@ docker compose config > /dev/null && echo compose ok
 ```
 O `diff` tem de mostrar só as linhas novas do Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CHAVE_TOKENS`, `GOOGLE_RETORNO_URL`). Tem de sair `compose ok`.
 
-**Parte 3, variáveis no `.env` (com as credenciais em mãos):** a chave de cifra é gerada direto no arquivo, sem aparecer na tela. O ID e a chave secreta são digitados no terminal sem eco, para não ficarem no histórico do shell.
+**Parte 3, variáveis no `.env` (com as credenciais em mãos):** a chave de cifra é gerada direto no arquivo, sem aparecer na tela. O ID e a chave secreta são digitados no terminal sem ficar no histórico do shell. **Cole cada bloco abaixo separadamente e espere terminar antes do próximo**: os blocos 3b e 3c têm um `read`, que espera você digitar, e qualquer linha colada junto seria engolida como resposta.
+
+Parte 3a, cópia de segurança e chave de cifra:
 ```bash
-cd /docker/erp-konvex
-cp .env .env.bak
-grep -c '^GOOGLE_' .env    # tem de sair 0; se sair outro número, pare e confira o .env
-printf 'GOOGLE_CHAVE_TOKENS=%s\n' "$(openssl rand -base64 32)" >> .env
-read -rp 'ID do cliente Google: ' GID && printf 'GOOGLE_CLIENT_ID=%s\n' "$GID" >> .env
-read -rsp 'Chave secreta do Google (não aparece ao digitar): ' GSEC && printf 'GOOGLE_CLIENT_SECRET=%s\n' "$GSEC" >> .env
-unset GID GSEC
-chmod 600 .env
+cd /docker/erp-konvex && cp .env .env.bak && chmod 600 .env .env.bak && grep -c '^GOOGLE_' .env ; [ -n "$(tail -c1 .env)" ] && printf '\n' >> .env ; printf 'GOOGLE_CHAVE_TOKENS=%s\n' "$(openssl rand -base64 32)" >> .env
 ```
-Conferir só os **nomes** (sem mostrar valores):
+O `grep -c` imprime `0` (se imprimir outro número, as variáveis já existiam: restaure o `.env.bak` e confira antes de seguir).
+
+Parte 3b, ID do cliente: cole **só esta linha**; quando o terminal pedir, digite ou cole o ID e tecle Enter.
 ```bash
-docker compose config | awk '/GOOGLE_/ { n=$1; v=$2; print n, (v=="\"\"" ? "VAZIO" : "definido") }'
+read -rp 'ID do cliente Google: ' GID; printf 'GOOGLE_CLIENT_ID=%s\n' "$GID" >> .env
+```
+
+Parte 3c, chave secreta: cole **só esta linha**; quando o terminal pedir, digite ou cole a chave (não aparece na tela) e tecle Enter.
+```bash
+read -rsp 'Chave secreta do Google: ' GSEC; printf 'GOOGLE_CLIENT_SECRET=%s\n' "$GSEC" >> .env
+```
+
+Parte 3d, limpeza e conferência dos **nomes** (sem mostrar valores):
+```bash
+unset GID GSEC; chmod 600 .env .env.bak; docker compose config | awk '/GOOGLE_/ { n=$1; sub(/:$/, "", n); print n, ($2=="\"\"" ? "VAZIO" : "definido") }'
 ```
 Tem de listar `GOOGLE_CHAVE_TOKENS definido`, `GOOGLE_CLIENT_ID definido`, `GOOGLE_CLIENT_SECRET definido` e `GOOGLE_RETORNO_URL definido`. Nada de `GOOGLE_SIMULADO`: o compose de produção não o repassa.
 
