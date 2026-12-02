@@ -7,6 +7,9 @@ import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroProibido } from "../../shared/erros/ErroProibido";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
+import { ErroGoogle } from "../../domain/interfaces/GoogleAgendaInterface";
+import { itensDoGoogle, ItemGoogle } from "../../infra/google/eventoGoogle";
+import { acessoDe, marcarParaReconectar } from "../google/acessoGoogle";
 import { acessoAoProjeto } from "../../shared/seguranca/visibilidadeProjetos";
 import { Permissao, temPermissao, UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 
@@ -14,6 +17,10 @@ const M = MENSAGENS_DE_ERRO.REUNIAO;
 const A = MENSAGENS_DE_ERRO.AGENDA;
 const DIA = 86_400_000;
 export const MAXIMO_DIAS_AGENDA = 62;
+/** Tempo total da leitura no Google (desenho 5.5): passou disso, a agenda do ERP segue e o Google vai como falhou. */
+export const LIMITE_LEITURA_GOOGLE_MS = 8000;
+
+export type SituacaoLeituraGoogle = "indisponivel" | "desconectado" | "reconectar" | "sem_acesso" | "falhou" | "ok";
 
 export interface EntradaReuniao {
     titulo?: string;
@@ -34,9 +41,17 @@ const nomeDe = (u: Usuario) => u.nomeExibicao || u.nome;
  * pode ver a de outra pessoa. Prazo de tarefa de projeto sem acesso completo aparece sem título.
  */
 export default class GerirAgenda {
-    constructor(private readonly factory: RepositoryFactoryInterface) {}
+    private readonly limiteGoogleMs: number;
 
-    async agenda(usuario: UsuarioAutenticado, de: Date, ate: Date, codigoPessoa?: string) {
+    constructor(
+        private readonly factory: RepositoryFactoryInterface,
+        opcoes: { limiteGoogleMs?: number } = {},
+    ) {
+        this.limiteGoogleMs = opcoes.limiteGoogleMs ?? LIMITE_LEITURA_GOOGLE_MS;
+    }
+
+    /** Confere período e permissão e acha a pessoa dona da agenda (comum à agenda do ERP e à do Google). */
+    private async validarConsulta(usuario: UsuarioAutenticado, de: Date, ate: Date, codigoPessoa?: string): Promise<Usuario> {
         if (ate.getTime() < de.getTime() || (ate.getTime() - de.getTime()) / DIA > MAXIMO_DIAS_AGENDA) {
             throw new ErroValidacao(A.PERIODO_INVALIDO, "AGENDA_PERIODO_INVALIDO");
         }
@@ -45,6 +60,11 @@ export default class GerirAgenda {
         if (alvoCodigo !== usuario.codigo && !gestao) throw new ErroProibido(A.OUTRA_PESSOA);
         const alvo = await this.factory.criarUsuarioRepository().buscarPorCodigo(alvoCodigo);
         if (!alvo) throw new ErroNaoEncontrado(A.PESSOA_NAO_ENCONTRADA);
+        return alvo;
+    }
+
+    async agenda(usuario: UsuarioAutenticado, de: Date, ate: Date, codigoPessoa?: string) {
+        const alvo = await this.validarConsulta(usuario, de, ate, codigoPessoa);
 
         const [reunioes, tarefas, projetos, capacitacoes] = await Promise.all([
             this.factory.criarReuniaoRepository().listarDaPessoa(alvo.codigo, de, ate),
@@ -101,6 +121,39 @@ export default class GerirAgenda {
         ].sort((a, b) => a.data.localeCompare(b.data) || ("hora" in a ? a.hora : "").localeCompare("hora" in b ? b.hora : ""));
 
         return { pessoa: { codigo: alvo.codigo, nome: nomeDe(alvo) }, de: dia(de), ate: dia(ate), itens };
+    }
+
+    /**
+     * Eventos do Google da agenda de `codigoPessoa` (padrão: a de quem pede), com a chave de QUEM OLHA. Nada é
+     * guardado. Sempre devolve a resposta; problema com o Google vai em `situacao`, sem texto nem dado da conta.
+     */
+    async google(
+        usuario: UsuarioAutenticado,
+        de: Date,
+        ate: Date,
+        codigoPessoa?: string,
+    ): Promise<{ situacao: SituacaoLeituraGoogle; itens: ItemGoogle[]; cortado: boolean }> {
+        const alvo = await this.validarConsulta(usuario, de, ate, codigoPessoa);
+        const vazio = (situacao: SituacaoLeituraGoogle) => ({ situacao, itens: [] as ItemGoogle[], cortado: false });
+        try {
+            const acesso = await acessoDe(this.factory, usuario.codigo);
+            if (acesso.situacao !== "ok") return vazio(acesso.situacao);
+            const propria = alvo.codigo === usuario.codigo;
+            try {
+                // O limite termina no dia seguinte ao último: o Google trata `timeMax` como instante.
+                const { eventos, cortado } = await this.factory
+                    .criarGoogleAgenda()
+                    .listar(acesso.accessToken!, propria ? "primary" : alvo.email, de, new Date(ate.getTime() + DIA), this.limiteGoogleMs);
+                return { situacao: "ok", itens: itensDoGoogle(eventos, dia(de), dia(ate), { propria }), cortado };
+            } catch (erro) {
+                if (erro instanceof ErroGoogle && erro.tipo === "reconectar") {
+                    await marcarParaReconectar(this.factory, usuario.codigo);
+                }
+                throw erro;
+            }
+        } catch (erro) {
+            return vazio(erro instanceof ErroGoogle ? erro.tipo : "falhou");
+        }
     }
 
     async ficha(usuario: UsuarioAutenticado, codigo: string) {

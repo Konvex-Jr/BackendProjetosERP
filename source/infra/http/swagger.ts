@@ -435,6 +435,19 @@ const swaggerSpecification = {
                 },
             ),
         },
+        "/agenda/google": {
+            get: operation(
+                ["Agenda"],
+                "Eventos do Google Agenda no período, lidos na hora com a conexão de QUEM PEDE (nada é guardado): { situacao, itens, cortado }. situacao: ok, indisponivel (recurso desligado), desconectado, reconectar (o Google recusou a chave; a conta fica marcada), sem_acesso (a agenda da outra pessoa não é compartilhada) ou falhou (erro ou mais de 8 s); fora de ok, itens é vazio. Agenda própria: título e link; de outra pessoa (só com agenda.gerirTodas): sem link, e sem título quando ela compartilha só ocupado/livre. Eventos criados pelo ERP não vêm. Sempre 200 quando período e permissão valem; 400 AGENDA_PERIODO_INVALIDO (no máximo 62 dias), 403, 404",
+                {
+                    parameters: [
+                        { name: "de", in: "query", required: true, schema: { type: "string", example: "2026-12-01" } },
+                        { name: "ate", in: "query", required: true, schema: { type: "string", example: "2026-12-31" } },
+                        { name: "pessoa", in: "query", required: false, schema: { type: "string" } },
+                    ],
+                },
+            ),
+        },
         "/reunioes": {
             post: operation(
                 ["Agenda"],

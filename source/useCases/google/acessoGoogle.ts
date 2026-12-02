@@ -41,6 +41,12 @@ export function esquecerTodosAcessos(): void {
     acessos.clear();
 }
 
+/** O Google recusou a chave no meio do uso: só conectando de novo. Marca a conta e esquece a chave guardada. */
+export async function marcarParaReconectar(factory: RepositoryFactoryInterface, usuarioCodigo: string): Promise<void> {
+    esquecerAcesso(usuarioCodigo);
+    await factory.criarGoogleContaRepository().marcarReconectar(usuarioCodigo);
+}
+
 /**
  * Chave de acesso da pessoa para chamar o Google. Renovação recusada (`invalid_grant`) ou refresh token
  * que não se decifra marca a conta para reconectar. Lança `ErroGoogle("falhou")` quando o Google não

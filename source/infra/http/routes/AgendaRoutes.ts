@@ -51,6 +51,14 @@ export default class AgendaRoutes implements ModelRoutes {
             return gerir().agenda(usuario, de, ate, query?.pessoa ? String(query.pessoa) : undefined);
         });
 
+        this.http.route("get", "/agenda/google", true, async (_p: any, body: any, query: any) => {
+            const usuario = exigirAutenticado(body?.user);
+            const de = lerDia(query?.de, P, "AGENDA_PERIODO_INVALIDO");
+            const ate = lerDia(query?.ate, P, "AGENDA_PERIODO_INVALIDO");
+            if (!de || !ate) throw new ErroValidacao(P, "AGENDA_PERIODO_INVALIDO");
+            return gerir().google(usuario, de, ate, query?.pessoa ? String(query.pessoa) : undefined);
+        });
+
         this.http.route("get", "/reunioes/:codigo", true, async (params: any, body: any) =>
             gerir().ficha(exigirAutenticado(body?.user), params.codigo),
         );
