@@ -16,7 +16,10 @@ const DESLOCAMENTO = `${FUSO_KONVEX_HORAS < 0 ? "-" : "+"}${String(Math.abs(FUSO
 /**
  * Google em memória, para os testes e para o servidor de dev (`GOOGLE_SIMULADO=1`). Chaves emitidas:
  * `refresh:<e-mail>` e `acesso:<e-mail>`; a pessoa é sempre lida delas.
- * Códigos de consentimento: `sim:<e-mail>`, `sim-sem-refresh[:<e-mail>]`, `sim-sem-escopo[:<e-mail>]`.
+ * Códigos de consentimento: `sim:<e-mail>`, `sim-sem-refresh[:<e-mail>]`, `sim-sem-escopo[:<e-mail>]` e
+ * `sim-sem-hd:<e-mail>` (conta comum, fora do Workspace: o Google não manda `hd`, e o domínio volta vazio).
+ * Como o real, só `"primary"` é a agenda própria: qualquer outro valor (mesmo o e-mail de quem tem a chave)
+ * é tratado como agenda de outra pessoa ao traduzir falhas.
  */
 export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
     readonly disponivel = true;
@@ -48,26 +51,27 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
     }
 
     urlConsentimento(estado: string, emailSugerido: string): string {
-        return `${this.retornoUrl}?state=${encodeURIComponent(estado)}&code=sim:${emailSugerido}`;
+        return `${this.retornoUrl}?state=${encodeURIComponent(estado)}&code=sim:${encodeURIComponent(emailSugerido)}`;
     }
 
     async trocarCodigo(code: string) {
-        await this.entrar(1000);
-        const m = /^(sim|sim-sem-refresh|sim-sem-escopo)(?::(.+))?$/.exec(code);
+        await this.entrar(1000, "token");
+        const m = /^(sim|sim-sem-refresh|sim-sem-escopo|sim-sem-hd)(?::(.+))?$/.exec(code);
         if (!m) throw new ErroGoogle("reconectar");
         const email = (m[2] ?? EMAIL_PADRAO).toLowerCase();
         this.eventosDe(email);
         return {
             email,
             emailVerificado: true,
-            dominio: email.split("@")[1] ?? "",
+            // O real lê só o `hd` do id_token; conta do Workspace tem `hd` igual ao domínio do e-mail.
+            dominio: m[1] === "sim-sem-hd" ? "" : (email.split("@")[1] ?? ""),
             refreshToken: m[1] === "sim-sem-refresh" ? null : `refresh:${email}`,
             escopos: m[1] === "sim-sem-escopo" ? [] : [ESCOPO_AGENDA],
         };
     }
 
     async renovar(refreshToken: string) {
-        await this.entrar(1000);
+        await this.entrar(1000, "token");
         if (!refreshToken.startsWith("refresh:") || this.revogados.includes(refreshToken)) throw new ErroGoogle("reconectar");
         const email = refreshToken.slice("refresh:".length);
         this.eventosDe(email);
@@ -79,7 +83,7 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
     }
 
     async listar(accessToken: string, agenda: string, de: Date, ate: Date, limiteMs: number) {
-        await this.entrar(limiteMs);
+        await this.entrar(limiteMs, agenda === "primary" ? "propria" : "terceiro");
         const quem = this.quemE(accessToken);
         const dono = agenda === "primary" ? quem : agenda.toLowerCase();
         let eventos = this.eventosDe(dono);
@@ -97,7 +101,7 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
     }
 
     async gravar(accessToken: string, evento: DadosEvento, avisar: boolean, limiteMs: number): Promise<void> {
-        await this.entrar(limiteMs);
+        await this.entrar(limiteMs, "gravacao");
         const lista = this.eventosDe(this.quemE(accessToken));
         this.ultimoAvisar = avisar;
         const anterior = lista.find((e) => e.id === evento.id);
@@ -122,7 +126,7 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
     }
 
     async excluir(accessToken: string, id: string, limiteMs: number): Promise<void> {
-        await this.entrar(limiteMs);
+        await this.entrar(limiteMs, "gravacao");
         const lista = this.eventosDe(this.quemE(accessToken));
         this.ultimoAvisar = true;
         const posicao = lista.findIndex((e) => e.id === id);
@@ -134,8 +138,11 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
         return accessToken.slice("acesso:".length);
     }
 
-    /** Atraso e falha programados, como a rede de verdade. */
-    private async entrar(limiteMs: number): Promise<void> {
+    /**
+     * Atraso e falha programados, como a rede de verdade. Como no real (`falhaDoGoogle`), `sem_acesso` só
+     * existe na agenda de outra pessoa: na própria, na gravação e no endereço de chaves vira `falhou`.
+     */
+    private async entrar(limiteMs: number, contexto: "propria" | "terceiro" | "gravacao" | "token"): Promise<void> {
         if (this.atrasoMs > 0) {
             if (this.atrasoMs > limiteMs) {
                 await new Promise((r) => setTimeout(r, limiteMs));
@@ -146,7 +153,7 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
         if (this.proximaFalha) {
             const tipo = this.proximaFalha;
             this.proximaFalha = undefined;
-            throw new ErroGoogle(tipo);
+            throw new ErroGoogle(tipo === "sem_acesso" && contexto !== "terceiro" ? "falhou" : tipo);
         }
     }
 
@@ -180,8 +187,10 @@ function instante(quando?: { date?: string; dateTime?: string }): number | null 
     return null;
 }
 
-/** O que o Google devolve de uma agenda que só mostra livre/ocupado. */
+/** O que o Google devolve de uma agenda que só mostra livre/ocupado: horário e situação, nada do conteúdo. */
 function soOcupado(e: EventoGoogleBruto): EventoGoogleBruto {
-    const { summary: _s, htmlLink: _h, attendees: _a, extendedProperties: _x, ...resto } = e;
-    return resto;
+    const { id, status, start, end, transparency } = e;
+    const visto: EventoGoogleBruto = { id, status, start, end, transparency };
+    for (const chave of Object.keys(visto) as (keyof EventoGoogleBruto)[]) if (visto[chave] === undefined) delete visto[chave];
+    return visto;
 }

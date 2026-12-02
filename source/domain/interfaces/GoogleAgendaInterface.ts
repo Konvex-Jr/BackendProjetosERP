@@ -47,7 +47,11 @@ export default interface GoogleAgendaInterface {
     renovar(refreshToken: string): Promise<{ accessToken: string; expiraEm: Date }>;
     /** Nunca lança. */
     revogar(refreshToken: string): Promise<void>;
-    /** `limiteMs` é o tempo total da chamada, somando todos os pedidos ao Google. */
+    /**
+     * `limiteMs` é o tempo total da chamada, somando todos os pedidos ao Google. A agenda própria é sempre
+     * `"primary"`: qualquer outro valor (até o e-mail de quem tem a chave) conta como agenda de outra pessoa
+     * ao traduzir falhas (403/404 = `sem_acesso`).
+     */
     listar(
         accessToken: string,
         agenda: string,

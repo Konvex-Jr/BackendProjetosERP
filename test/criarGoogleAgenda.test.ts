@@ -87,7 +87,8 @@ describe("GoogleAgendaSimulada", () => {
 
     it("consentimento, código e renovação formam as chaves esperadas", async () => {
         const g = new GoogleAgendaSimulada("https://x/retorno");
-        expect(g.urlConsentimento("est", "a@k.com")).toBe("https://x/retorno?state=est&code=sim:a@k.com");
+        expect(g.urlConsentimento("est", "a@k.com")).toBe("https://x/retorno?state=est&code=sim:a%40k.com");
+        expect(g.urlConsentimento("est", "a&b=c@k.com")).toBe("https://x/retorno?state=est&code=sim:a%26b%3Dc%40k.com");
         const r = await g.trocarCodigo("sim:A@k.com");
         expect(r).toEqual({
             email: "a@k.com",
@@ -98,6 +99,8 @@ describe("GoogleAgendaSimulada", () => {
         });
         expect((await g.trocarCodigo("sim-sem-refresh:a@k.com")).refreshToken).toBeNull();
         expect((await g.trocarCodigo("sim-sem-escopo:a@k.com")).escopos).toEqual([]);
+        // Conta comum (sem `hd`): o e-mail parece do domínio, mas o domínio volta vazio, como no real.
+        expect(await g.trocarCodigo("sim-sem-hd:a@k.com")).toMatchObject({ email: "a@k.com", dominio: "" });
         expect((await g.renovar("refresh:a@k.com")).accessToken).toBe("acesso:a@k.com");
         await g.revogar("refresh:a@k.com");
         expect(g.revogados).toEqual(["refresh:a@k.com"]);
@@ -119,12 +122,12 @@ describe("GoogleAgendaSimulada", () => {
 
     it("agenda de outra pessoa obedece ao compartilhamento", async () => {
         const g = new GoogleAgendaSimulada();
-        await g.gravar("acesso:a@k.com", dados("e1"), false, 1000);
+        await g.gravar("acesso:a@k.com", { ...dados("e1"), descricao: "Pauta", local: "Sala 2" }, false, 1000);
         const ver = () => g.listar("acesso:b@k.com", "a@k.com", de, ate, 1000);
         const [ocupado] = (await ver()).eventos;
+        // Livre/ocupado: só horário e situação, como o Google devolve.
+        expect(Object.keys(ocupado).sort()).toEqual(["end", "id", "start", "status"]);
         expect(ocupado).toMatchObject({ id: "e1" });
-        expect(ocupado.summary).toBeUndefined();
-        expect(ocupado.attendees).toBeUndefined();
         g.compartilhamento.set("a@k.com", "detalhes");
         expect((await ver()).eventos[0]).toMatchObject({ summary: "Reunião", attendees: [{ email: "b@k.com" }] });
         g.compartilhamento.set("a@k.com", "nada");
@@ -137,11 +140,26 @@ describe("GoogleAgendaSimulada", () => {
         expect((await g.listar("acesso:a@k.com", "primary", new Date("2026-12-11T00:00:00Z"), ate, 1000)).eventos).toHaveLength(0);
     });
 
-    it("proximaFalha vale uma vez; atraso acima do limite falha", async () => {
+    it("o próprio e-mail passado no lugar de primary lista os próprios eventos, mas falha como agenda de outra pessoa", async () => {
+        const g = new GoogleAgendaSimulada();
+        await g.gravar("acesso:a@k.com", dados("e1"), false, 1000);
+        expect((await g.listar("acesso:a@k.com", "a@k.com", de, ate, 1000)).eventos[0]).toMatchObject({ summary: "Reunião" });
+        g.proximaFalha = "sem_acesso";
+        await expect(g.listar("acesso:a@k.com", "a@k.com", de, ate, 1000)).rejects.toMatchObject({ tipo: "sem_acesso" });
+    });
+
+    it("proximaFalha vale uma vez; sem_acesso só na agenda de outra pessoa; atraso acima do limite falha", async () => {
         const g = new GoogleAgendaSimulada();
         g.proximaFalha = "sem_acesso";
-        await expect(g.listar("acesso:a@k.com", "primary", de, ate, 1000)).rejects.toMatchObject({ tipo: "sem_acesso" });
+        await expect(g.listar("acesso:a@k.com", "b@k.com", de, ate, 1000)).rejects.toMatchObject({ tipo: "sem_acesso" });
         await expect(g.listar("acesso:a@k.com", "primary", de, ate, 1000)).resolves.toBeDefined();
+        // Na própria agenda, na gravação e no endereço de chaves, o real traduz 403/404 como `falhou`.
+        g.proximaFalha = "sem_acesso";
+        await expect(g.listar("acesso:a@k.com", "primary", de, ate, 1000)).rejects.toMatchObject({ tipo: "falhou" });
+        g.proximaFalha = "sem_acesso";
+        await expect(g.gravar("acesso:a@k.com", dados("e2"), false, 1000)).rejects.toMatchObject({ tipo: "falhou" });
+        g.proximaFalha = "sem_acesso";
+        await expect(g.renovar("refresh:a@k.com")).rejects.toMatchObject({ tipo: "falhou" });
         g.atrasoMs = 100;
         await expect(g.listar("acesso:a@k.com", "primary", de, ate, 20)).rejects.toMatchObject({ tipo: "falhou" });
     });
