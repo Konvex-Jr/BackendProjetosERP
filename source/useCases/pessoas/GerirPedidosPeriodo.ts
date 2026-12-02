@@ -96,11 +96,6 @@ export default class GerirPedidosPeriodo {
             throw erro;
         }
 
-        const pendentes = (await this.factory.criarPedidoPeriodoRepository().listarDe(codigoUsuario)).filter((p) => p.pendente);
-        const cruzado = pendentes.find((p) => p.area.codigo === area.codigo && sobrepoe(p, ensaio));
-        if (cruzado) throw new ErroConflito(M.SOBREPOSTO_A_PEDIDO(formatar(cruzado.inicio), formatar(cruzado.fim)), "PEDIDO_SOBREPOSTO");
-        if (pendentes.length >= MAXIMO_PENDENTES) throw new ErroValidacao(M.LIMITE(MAXIMO_PENDENTES), "PEDIDO_LIMITE");
-
         const pedido = new PedidoPeriodo({
             codigoUsuario,
             area: { codigo: area.codigo, nome: area.nome },
@@ -111,6 +106,14 @@ export default class GerirPedidosPeriodo {
         });
         const alvo = await alvoNaHierarquia(this.factory, pessoa);
         await this.factory.emTransacao(async (tx) => {
+            // A pessoa fica travada enquanto se conferem os pendentes dela: dois pedidos iguais enviados ao mesmo
+            // tempo não passam os dois (o segundo espera, relê e recebe 409), nem furam o limite.
+            await tx.criarUsuarioRepository().travar(codigoUsuario);
+            const pendentes = (await tx.criarPedidoPeriodoRepository().listarDe(codigoUsuario)).filter((p) => p.pendente);
+            const cruzado = pendentes.find((p) => p.area.codigo === area.codigo && sobrepoe(p, ensaio));
+            if (cruzado)
+                throw new ErroConflito(M.SOBREPOSTO_A_PEDIDO(formatar(cruzado.inicio), formatar(cruzado.fim)), "PEDIDO_SOBREPOSTO");
+            if (pendentes.length >= MAXIMO_PENDENTES) throw new ErroValidacao(M.LIMITE(MAXIMO_PENDENTES), "PEDIDO_LIMITE");
             await tx.criarPedidoPeriodoRepository().criar(pedido);
             await avisarPedidoDePeriodo(tx, pedido, alvo);
         });

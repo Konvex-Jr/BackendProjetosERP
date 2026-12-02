@@ -91,4 +91,7 @@ export default class UsuarioRepositoryMemory implements UsuarioRepositoryInterfa
         if (indice === -1) throw new ErroNaoEncontrado("Usuário não encontrado.");
         this.usuarios[indice] = this.usuarios[indice].copiar({ parabensVistoEm: dia });
     }
+
+    /** Na memória não há concorrência entre conexões: nada a travar. */
+    async travar(_codigo: string): Promise<void> {}
 }

@@ -111,6 +111,34 @@ descrever("pedidos de período contra PostgreSQL", () => {
             expect((await um("SELECT count(*)::int AS n FROM emails_pendentes")).n).toBe(0);
         });
 
+        test("dois pedidos iguais ao mesmo tempo: um grava, o outro recebe 409", async () => {
+            const respostas = await Promise.all([resultado(pedir()), resultado(pedir())]);
+            expect(respostas.filter((r) => !r.erro)).toHaveLength(1);
+            expect(respostas.find((r) => r.erro)!.erro).toMatchObject({ codigoHttp: 409, codigo: "PEDIDO_SOBREPOSTO" });
+            expect((await um("SELECT count(*)::int AS n FROM pedidos_periodo WHERE usuario_codigo = $1", [ana.codigo])).n).toBe(1);
+        });
+
+        test("a posição do cargo muda depois do pedido: vale a posição de agora para decidir", async () => {
+            const cargos = factory.criarCargoRepository();
+            const doGil = (await um(
+                "SELECT c.codigo, c.posicao FROM periodos_area p JOIN cargos c ON c.codigo = p.cargo_codigo WHERE p.usuario_codigo = $1 AND p.fim IS NULL",
+                [gil.codigo],
+            )) as { codigo: string; posicao: number };
+            // Cargo pedido abaixo do Gil: ele pode decidir.
+            const { rows } = await pool.query("INSERT INTO cargos (nome, posicao) VALUES ('Cargo pedido', $1) RETURNING codigo", [
+                doGil.posicao + 5,
+            ]);
+            const pedido = await pedir({ codigoCargo: rows[0].codigo });
+            expect((await new GerirPedidosPeriodo(factory).listar(ana.codigo, await logado(gil)))[0].podeDecidir).toBe(true);
+            // O cargo pedido sobe para acima do Gil: ele deixa de poder decidir, mesmo com o pedido já feito.
+            await pool.query("UPDATE cargos SET posicao = $2 WHERE codigo = $1", [rows[0].codigo, doGil.posicao - 1]);
+            expect(await cargos.buscarPorCodigo(rows[0].codigo)).toBeTruthy();
+            expect((await new GerirPedidosPeriodo(factory).listar(ana.codigo, await logado(gil)))[0].podeDecidir).toBe(false);
+            const r = await resultado(new GerirPedidosPeriodo(factory).aprovar(ana.codigo, pedido.codigo, await logado(gil)));
+            expect(r.erro).toMatchObject({ codigoHttp: 403 });
+            expect(await situacao(pedido.codigo)).toBe("pendente");
+        });
+
         test("duas aprovações ao mesmo tempo: uma passa, a outra recebe 409, um período só", async () => {
             const pedido = await pedir();
             const [gestorGil, gestorPri] = [await logado(gil), await logado(pri)];

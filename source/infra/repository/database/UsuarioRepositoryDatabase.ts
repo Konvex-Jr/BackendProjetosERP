@@ -147,6 +147,10 @@ export default class UsuarioRepositoryDatabase implements UsuarioRepositoryInter
         if (linhas.length === 0) throw new ErroNaoEncontrado("Usuário não encontrado.");
     }
 
+    async travar(codigo: string): Promise<void> {
+        await this.conexao.consultar("SELECT 1 FROM usuarios WHERE codigo = $1 FOR UPDATE", [codigo]);
+    }
+
     async definirAvisosEmail(codigo: string, avisosEmail: boolean): Promise<void> {
         const linhas = await this.conexao.consultar("UPDATE usuarios SET avisos_email = $2 WHERE codigo = $1 RETURNING codigo", [
             codigo,

@@ -23,4 +23,6 @@ export default interface UsuarioRepositoryInterface {
     definirAvisosEmail(codigo: string, avisosEmail: boolean): Promise<void>;
     /** Grava o dia (`AAAA-MM-DD`) em que a pessoa viu a tela de parabéns. O `editar` não grava essa coluna. */
     marcarParabensVisto(codigo: string, dia: string): Promise<void>;
+    /** Trava a linha da pessoa até o fim da transação (`FOR UPDATE`): serializa gravações que dependem de uma conferência. */
+    travar(codigo: string): Promise<void>;
 }
