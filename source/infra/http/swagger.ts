@@ -451,7 +451,7 @@ const swaggerSpecification = {
         "/reunioes": {
             post: operation(
                 ["Agenda"],
-                "Criar reunião (todo logado): { titulo, descricao?, data AAAA-MM-DD, hora HH:MM, duracaoMinutos (5 a 720), local?, participantes: códigos de pessoas ativas na EJ }. Quem cria entra como participante. 400 PARTICIPANTE_INVALIDO",
+                "Criar reunião (todo logado): { titulo, descricao?, data AAAA-MM-DD, hora HH:MM, duracaoMinutos (5 a 720), local?, participantes: códigos de pessoas ativas na EJ }. Quem cria entra como participante; se quem cria conectou o Google, a reunião vira evento na agenda dele com os participantes como convidados. Resposta da reunião leva google (gravada, falhou, sem_conexao, indisponivel ou nao_gravada) e googleEstado (nunca, em_dia ou pendente); o Google usa sempre a conexão de quem criou, só depois de gravar no ERP, e falha ou demora (mais de 5 s) no Google nunca muda o resultado da operação. 400 PARTICIPANTE_INVALIDO",
                 {
                     requestBody: jsonBody({
                         type: "object",
@@ -471,21 +471,34 @@ const swaggerSpecification = {
         "/reunioes/{codigo}": {
             get: operation(
                 ["Agenda"],
-                "Ficha da reunião com participantes (e-mail para o convite do Google Agenda) e podeAlterar. 404 para quem não participa (a gestão vê todas)",
+                "Ficha da reunião com participantes (e-mail para o convite do Google Agenda), podeAlterar, google e googleEstado (calculados sem chamar o Google: em_dia = gravada, pendente = falhou, nunca = nao_gravada, sem_conexao ou indisponivel pela conexão de quem criou). 404 para quem não participa (a gestão vê todas)",
                 {
                     parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
                 },
             ),
             put: operation(
                 ["Agenda"],
-                "Editar a reunião (quem criou ou a gestão; campo ausente mantém o valor; quem criou não sai). 403 sem permissão",
+                "Editar a reunião (quem criou ou a gestão; campo ausente mantém o valor; quem criou não sai). Reunião já gravada no Google (em_dia ou pendente) é atualizada lá com a conexão de quem criou; convite de novo só se mudam data, hora, duração, local ou participantes; falha deixa pendente. Reunião nunca gravada não vai ao Google pela edição. Resposta da reunião leva google (gravada, falhou, sem_conexao, indisponivel ou nao_gravada) e googleEstado (nunca, em_dia ou pendente); o Google usa sempre a conexão de quem criou, só depois de gravar no ERP, e falha ou demora (mais de 5 s) no Google nunca muda o resultado da operação. 403 sem permissão",
                 {
                     parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
                 },
             ),
-            delete: operation(["Agenda"], "Excluir a reunião (quem criou ou a gestão). 204", {
-                parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
-            }),
+            delete: operation(
+                ["Agenda"],
+                "Excluir a reunião (quem criou ou a gestão). Sai do ERP de qualquer jeito; depois, se já estava no Google, o evento é apagado na agenda de quem criou. 200 { google: excluida, falhou (o evento pode ter ficado no Google), sem_conexao, nao_gravada ou indisponivel }. 403, 404",
+                {
+                    parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
+                },
+            ),
+        },
+        "/reunioes/{codigo}/google": {
+            post: operation(
+                ["Agenda"],
+                "Gravar ou regravar a reunião no Google Agenda de quem criou, com a conexão dele (quem criou ou a gestão; serve para tentar de novo e para reunião criada antes de conectar). Convida os participantes. Devolve a reunião com google: gravada (googleEstado em_dia), falhou (pendente se já estava no Google, senão continua nunca), sem_conexao ou indisponivel (nada muda). 403 sem permissão, 404 para quem não vê",
+                {
+                    parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
+                },
+            ),
         },
         "/avisos": {
             get: operation(

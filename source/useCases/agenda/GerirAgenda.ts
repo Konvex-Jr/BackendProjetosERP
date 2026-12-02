@@ -11,6 +11,13 @@ import { FUSO_KONVEX_HORAS } from "../../domain/enum/TipoCapacitacao";
 import { ErroGoogle } from "../../domain/interfaces/GoogleAgendaInterface";
 import { itensDoGoogle, ItemGoogle } from "../../infra/google/eventoGoogle";
 import { acessoDe, marcarParaReconectar } from "../google/acessoGoogle";
+import ReuniaoNoGoogle, {
+    GoogleDaExclusao,
+    GoogleDaReuniao,
+    jaNoGoogle,
+    LIMITE_GRAVACAO_GOOGLE_MS,
+    mudancaAvisavel,
+} from "./reuniaoNoGoogle";
 import { acessoAoProjeto } from "../../shared/seguranca/visibilidadeProjetos";
 import { Permissao, temPermissao, UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 
@@ -43,12 +50,15 @@ const nomeDe = (u: Usuario) => u.nomeExibicao || u.nome;
  */
 export default class GerirAgenda {
     private readonly limiteGoogleMs: number;
+    /** Gravação das reuniões no Google de quem criou (sessão 34b); sempre depois de gravar no banco. */
+    private readonly noGoogle: ReuniaoNoGoogle;
 
     constructor(
         private readonly factory: RepositoryFactoryInterface,
-        opcoes: { limiteGoogleMs?: number } = {},
+        opcoes: { limiteGoogleMs?: number; limiteGravacaoMs?: number } = {},
     ) {
         this.limiteGoogleMs = opcoes.limiteGoogleMs ?? LIMITE_LEITURA_GOOGLE_MS;
+        this.noGoogle = new ReuniaoNoGoogle(factory, opcoes.limiteGravacaoMs ?? LIMITE_GRAVACAO_GOOGLE_MS);
     }
 
     /** Confere período e permissão e acha a pessoa dona da agenda (comum à agenda do ERP e à do Google). */
@@ -164,8 +174,10 @@ export default class GerirAgenda {
         }
     }
 
+    /** A ficha nunca chama o Google: o campo `google` sai do estado gravado e da conta de quem criou. */
     async ficha(usuario: UsuarioAutenticado, codigo: string) {
-        return this.resposta(usuario, await this.buscarVisivel(usuario, codigo));
+        const r = await this.buscarVisivel(usuario, codigo);
+        return this.resposta(usuario, r, await this.noGoogle.situacao(r));
     }
 
     async criar(usuario: UsuarioAutenticado, entrada: EntradaReuniao) {
@@ -181,7 +193,10 @@ export default class GerirAgenda {
             criadoPor: { codigo: criador.codigo, nome: nomeDe(criador) },
             participantes,
         });
-        return this.resposta(usuario, await this.factory.criarReuniaoRepository().criar(nova));
+        const criada = await this.factory.criarReuniaoRepository().criar(nova);
+        // Só depois de gravada no ERP; quem criou acabou de criar, então a chave é a dele.
+        const { estado, google } = await this.noGoogle.gravar(criada, true);
+        return this.resposta(usuario, criada.com({ googleEstado: estado }), google);
     }
 
     async editar(usuario: UsuarioAutenticado, codigo: string, entrada: EntradaReuniao) {
@@ -197,12 +212,25 @@ export default class GerirAgenda {
             alteracoes.participantes = participantes;
         }
         const nova = atual.com(alteracoes as any);
-        return this.resposta(usuario, await this.factory.criarReuniaoRepository().editar(nova));
+        const salva = await this.factory.criarReuniaoRepository().editar(nova);
+        // Reunião nunca gravada não vai ao Google pela edição (desenho 5.10 item 2): só o POST .../google cria o evento.
+        if (!jaNoGoogle(salva)) return this.resposta(usuario, salva, await this.noGoogle.situacao(salva));
+        const { estado, google } = await this.noGoogle.gravar(salva, mudancaAvisavel(atual, salva));
+        return this.resposta(usuario, salva.com({ googleEstado: estado }), google);
     }
 
-    async excluir(usuario: UsuarioAutenticado, codigo: string) {
-        await this.buscarAlteravel(usuario, codigo);
+    /** Sai do ERP de qualquer jeito; depois, se já estava no Google, apaga o evento na agenda de quem criou. */
+    async excluir(usuario: UsuarioAutenticado, codigo: string): Promise<{ google: GoogleDaExclusao }> {
+        const atual = await this.buscarAlteravel(usuario, codigo);
         await this.factory.criarReuniaoRepository().excluir(codigo);
+        return { google: await this.noGoogle.excluir(atual) };
+    }
+
+    /** Grava ou regrava no Google de quem criou (tentar de novo, ou reunião criada antes de conectar). Convida de novo. */
+    async gravarNoGoogle(usuario: UsuarioAutenticado, codigo: string) {
+        const atual = await this.buscarAlteravel(usuario, codigo);
+        const { estado, google } = await this.noGoogle.gravar(atual, true);
+        return this.resposta(usuario, atual.com({ googleEstado: estado }), google);
     }
 
     private definidos(entrada: EntradaReuniao): Record<string, unknown> {
@@ -251,7 +279,7 @@ export default class GerirAgenda {
         return lista;
     }
 
-    private resposta(usuario: UsuarioAutenticado, r: Reuniao) {
+    private resposta(usuario: UsuarioAutenticado, r: Reuniao, google: GoogleDaReuniao) {
         return {
             codigo: r.codigo,
             titulo: r.titulo,
@@ -264,6 +292,8 @@ export default class GerirAgenda {
             criadoPor: r.criadoPor,
             participantes: r.participantes,
             podeAlterar: this.podeAlterar(usuario, r),
+            google,
+            googleEstado: r.googleEstado,
         };
     }
 }

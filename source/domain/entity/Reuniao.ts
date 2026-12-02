@@ -9,6 +9,13 @@ export interface ParticipanteReuniao extends Referencia {
     email: string;
 }
 
+/**
+ * Situação da reunião no Google Agenda de quem criou (sessão 34b, desenho 5.10 item 1): `nunca` gravada,
+ * `em_dia` (última gravação deu certo) ou `pendente` (edição salva no ERP que não chegou ao Google).
+ */
+export type GoogleEstadoReuniao = "nunca" | "em_dia" | "pendente";
+export const GOOGLE_ESTADOS_REUNIAO: readonly GoogleEstadoReuniao[] = ["nunca", "em_dia", "pendente"];
+
 export interface DadosReuniao {
     titulo: string;
     descricao?: string;
@@ -18,6 +25,7 @@ export interface DadosReuniao {
     local?: string;
     criadoPor: Referencia;
     participantes?: ParticipanteReuniao[];
+    googleEstado?: GoogleEstadoReuniao;
     codigo?: string;
 }
 
@@ -38,6 +46,7 @@ export default class Reuniao {
     readonly local: string;
     readonly criadoPor: Referencia;
     readonly participantes: ParticipanteReuniao[];
+    readonly googleEstado: GoogleEstadoReuniao;
 
     constructor(dados: DadosReuniao) {
         this.codigo = dados.codigo ?? uuid();
@@ -49,6 +58,7 @@ export default class Reuniao {
         this.local = String(dados.local ?? "").trim();
         this.criadoPor = dados.criadoPor;
         this.participantes = dados.participantes ?? [];
+        this.googleEstado = dados.googleEstado ?? "nunca";
         this.validar();
     }
 
@@ -77,6 +87,7 @@ export default class Reuniao {
             local: this.local,
             criadoPor: this.criadoPor,
             participantes: this.participantes,
+            googleEstado: this.googleEstado,
         };
     }
 
@@ -95,5 +106,6 @@ export default class Reuniao {
         if (this.local.length > 300) erro(M.LOCAL_LONGO, "LOCAL_REUNIAO_LONGO");
         if (!this.criadoPor?.codigo) erro(M.SEM_CRIADOR, "REUNIAO_SEM_CRIADOR");
         if (this.participantes.length > MAXIMO_PARTICIPANTES) erro(M.MUITOS_PARTICIPANTES, "MUITOS_PARTICIPANTES");
+        if (!GOOGLE_ESTADOS_REUNIAO.includes(this.googleEstado)) erro(M.GOOGLE_ESTADO_INVALIDO, "GOOGLE_ESTADO_REUNIAO_INVALIDO");
     }
 }

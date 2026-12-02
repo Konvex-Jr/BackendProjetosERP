@@ -5,7 +5,6 @@ import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 import { exigirAutenticado, exigirPermissao, Permissao } from "../../../shared/seguranca/permissoes";
 import Http from "../Http";
 import ModelRoutes from "./ModelRoutes";
-import RespostaSemConteudo from "../RespostaSemConteudo";
 
 /** Data AAAA-MM-DD como meia-noite UTC; ausente = undefined. */
 function lerDia(valor: unknown, mensagem: string, codigo: string): Date | undefined {
@@ -74,9 +73,12 @@ export default class AgendaRoutes implements ModelRoutes {
             gerir().editar(exigirAutenticado(body?.user), params.codigo, lerReuniao(body ?? {})),
         );
 
-        this.http.route("delete", "/reunioes/:codigo", true, async (params: any, body: any) => {
-            await gerir().excluir(exigirAutenticado(body?.user), params.codigo);
-            return new RespostaSemConteudo();
-        });
+        this.http.route("post", "/reunioes/:codigo/google", true, async (params: any, body: any) =>
+            gerir().gravarNoGoogle(exigirAutenticado(body?.user), params.codigo),
+        );
+
+        this.http.route("delete", "/reunioes/:codigo", true, async (params: any, body: any) =>
+            gerir().excluir(exigirAutenticado(body?.user), params.codigo),
+        );
     }
 }

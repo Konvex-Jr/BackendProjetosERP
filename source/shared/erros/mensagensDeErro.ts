@@ -204,6 +204,7 @@ export const MENSAGENS_DE_ERRO = {
         PARTICIPANTE_INVALIDO: "Participante inválido: só pessoas ativas na EJ podem ser convidadas.",
         NAO_ENCONTRADA: "Reunião não encontrada.",
         SEM_PERMISSAO: "Só quem criou a reunião ou a gestão pode alterá-la ou excluí-la.",
+        GOOGLE_ESTADO_INVALIDO: "Situação no Google Agenda (googleEstado) inválida: use nunca, em_dia ou pendente.",
     },
 
     AGENDA: {

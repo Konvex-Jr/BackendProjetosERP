@@ -1,4 +1,4 @@
-import Reuniao from "../../../domain/entity/Reuniao";
+import Reuniao, { GoogleEstadoReuniao } from "../../../domain/entity/Reuniao";
 import ReuniaoRepositoryInterface from "../../../domain/interfaces/ReuniaoRepositoryInterface";
 import ConexaoBanco from "../../database/ConexaoBanco";
 import { dataParaSql } from "../../database/conversoes";
@@ -6,7 +6,7 @@ import { dataParaSql } from "../../database/conversoes";
 const NOME = "COALESCE(NULLIF(u.nome_exibicao, ''), u.nome)";
 
 const SELECT = `
-    SELECT r.codigo, r.titulo, r.descricao, r.data, to_char(r.hora, 'HH24:MI') AS hora, r.duracao_minutos, r.local,
+    SELECT r.codigo, r.titulo, r.descricao, r.data, to_char(r.hora, 'HH24:MI') AS hora, r.duracao_minutos, r.local, r.google_estado,
            r.criado_por, (SELECT ${NOME} FROM usuarios u WHERE u.codigo = r.criado_por) AS criado_por_nome,
            COALESCE((
                SELECT json_agg(json_build_object('codigo', u.codigo, 'nome', ${NOME}, 'foto', u.foto, 'email', u.email) ORDER BY ${NOME})
@@ -27,6 +27,7 @@ function deLinha(l: any): Reuniao {
         local: l.local,
         criadoPor: { codigo: l.criado_por, nome: l.criado_por_nome ?? "" },
         participantes: (l.participantes ?? []).map((p: any) => ({ codigo: p.codigo, nome: p.nome, foto: p.foto ?? null, email: p.email })),
+        googleEstado: l.google_estado,
     });
 }
 
@@ -54,9 +55,19 @@ export default class ReuniaoRepositoryDatabase implements ReuniaoRepositoryInter
     async criar(r: Reuniao): Promise<Reuniao> {
         await this.conexao.transacao(async (c) => {
             await c.consultar(
-                `INSERT INTO reunioes (codigo, titulo, descricao, data, hora, duracao_minutos, local, criado_por)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-                [r.codigo, r.titulo, r.descricao, dataParaSql(r.data), r.hora, r.duracaoMinutos, r.local, r.criadoPor.codigo],
+                `INSERT INTO reunioes (codigo, titulo, descricao, data, hora, duracao_minutos, local, criado_por, google_estado)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+                [
+                    r.codigo,
+                    r.titulo,
+                    r.descricao,
+                    dataParaSql(r.data),
+                    r.hora,
+                    r.duracaoMinutos,
+                    r.local,
+                    r.criadoPor.codigo,
+                    r.googleEstado,
+                ],
             );
             await this.gravarParticipantes(c, r);
         });
@@ -74,6 +85,10 @@ export default class ReuniaoRepositoryDatabase implements ReuniaoRepositoryInter
             await this.gravarParticipantes(c, r);
         });
         return (await this.buscarPorCodigo(r.codigo))!;
+    }
+
+    async definirGoogleEstado(codigo: string, estado: GoogleEstadoReuniao): Promise<void> {
+        await this.conexao.consultar("UPDATE reunioes SET google_estado = $2 WHERE codigo::text = $1", [codigo, estado]);
     }
 
     async excluir(codigo: string): Promise<void> {

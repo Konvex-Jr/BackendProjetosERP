@@ -43,6 +43,8 @@ descrever("migração 026 (reuniões)", () => {
         ana = await pessoa("ana");
         bia = await pessoa("bia");
         caio = await pessoa("caio");
+        // O repositório atual lê colunas de migrações posteriores (038: google_estado): migra até o fim antes de usá-lo.
+        await aplicarMigracoes(pool, undefined, silencio);
         repo = new ReuniaoRepositoryDatabase(new PgConexao(pool));
     }, 60000);
 
