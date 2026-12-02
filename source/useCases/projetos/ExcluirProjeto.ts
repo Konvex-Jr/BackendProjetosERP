@@ -4,14 +4,16 @@ import { excluirDadosDoProjeto } from "./excluirDadosDoProjeto";
 import { exigirNaoGeral } from "./sincronizarGeral";
 
 export default class ExcluirProjeto {
-    private readonly projetos;
-    constructor(private readonly factory: RepositoryFactoryInterface) {
-        this.projetos = factory.criarProjetoRepository();
-    }
+    constructor(private readonly factory: RepositoryFactoryInterface) {}
+    /** Numa transação só (33d): uma falha no meio não deixa a exclusão pela metade; os arquivos saem depois do COMMIT. */
     async execute(codigo: string): Promise<void> {
-        const projeto = await this.projetos.buscarPorCodigo(codigo);
-        if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
-        exigirNaoGeral(projeto);
-        await excluirDadosDoProjeto(this.factory, codigo);
+        await this.factory.emTransacao(async (tx) => {
+            const projetos = tx.criarProjetoRepository();
+            const projeto = await projetos.buscarPorCodigo(codigo);
+            if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
+            exigirNaoGeral(projeto);
+            await projetos.travar(codigo);
+            await excluirDadosDoProjeto(tx, codigo);
+        });
     }
 }
