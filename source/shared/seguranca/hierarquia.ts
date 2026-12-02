@@ -77,3 +77,15 @@ export function exigirPosicaoAbaixo(quem: UsuarioAutenticado, posicao: number): 
 export function exigirDarCargo(quem: UsuarioAutenticado, cargo: { posicao: number } | null): void {
     if (cargo && !estaAcima(quem, cargo.posicao)) throw new ErroProibido(MENSAGENS_DE_ERRO.HIERARQUIA.CARGO_ACIMA);
 }
+
+/**
+ * Sessão 34a: decide um pedido de período quem gere a pessoa e, se o pedido tem cargo, está acima desse cargo
+ * (as duas regras do período lançado pela gestão: `exigirGerirPessoa` e `exigirDarCargo`).
+ */
+export function podeDecidirPedido(
+    quem: UsuarioAutenticado | undefined | null,
+    alvo: AlvoDaHierarquia,
+    cargo: { posicao: number } | null,
+): boolean {
+    return !!quem && podeGerirPessoa(quem, alvo) && (!cargo || estaAcima(quem, cargo.posicao));
+}

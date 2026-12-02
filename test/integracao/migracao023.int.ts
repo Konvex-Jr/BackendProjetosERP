@@ -103,6 +103,9 @@ descrever("migração 023 (avisos)", () => {
     });
 
     test("repositório: duplicata ignorada e código malformado não vira erro", async () => {
+        // O repositório atual lê colunas de migrações posteriores (a 037 acrescenta avisos.pedido_codigo):
+        // migra até o fim antes de usá-lo. Fica por último no arquivo, depois das conferências do estado da 023.
+        await aplicarMigracoes(pool, undefined, silencio);
         const repo = new AvisoRepositoryDatabase(new PgConexao(pool));
         const t = await novaTarefa();
         const novo = { codigoUsuario: ana, tipo: "tarefa_recebida" as const, codigoTarefa: t, codigoCapacitacao: null, codigoAutor: null };

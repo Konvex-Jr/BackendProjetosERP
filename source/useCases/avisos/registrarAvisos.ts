@@ -1,7 +1,9 @@
 import Capacitacao from "../../domain/entity/Capacitacao";
+import PedidoPeriodo from "../../domain/entity/PedidoPeriodo";
 import Projeto from "../../domain/entity/Projeto";
 import { Permissao } from "../../shared/seguranca/catalogoPermissoes";
 import { permissoesEfetivas } from "../../shared/seguranca/permissoesEfetivas";
+import { AlvoDaHierarquia, estaAcima } from "../../shared/seguranca/hierarquia";
 import { areasDaInovacao } from "../../shared/seguranca/regrasTarefa";
 import Tarefa from "../../domain/entity/Tarefa";
 import { STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
@@ -125,4 +127,69 @@ async function quemAprova(factory: RepositoryFactoryInterface, tarefa: Tarefa, p
     );
     if (daArea.length) return daArea.map((x) => x.u.codigo);
     return aprova.filter((x) => x.p.permissoes.includes(Permissao.PROJETOS_ABRIR_TODOS)).map((x) => x.u.codigo);
+}
+
+/**
+ * Sessão 34a: o pedido de período avisa quem pode decidir: ativos na EJ, sem convite pendente, com `pessoas.gerir`
+ * nas permissões efetivas, acima da pessoa e, se o pedido tem cargo, acima desse cargo. Nunca quem pediu.
+ * Sem e-mail: estes tipos não entram em `emails_pendentes`.
+ */
+export async function avisarPedidoDePeriodo(
+    factory: RepositoryFactoryInterface,
+    pedido: PedidoPeriodo,
+    alvo: AlvoDaHierarquia,
+): Promise<void> {
+    const destinatarios = await quemDecideOPedido(factory, pedido, alvo);
+    if (!destinatarios.length) return;
+    await factory.criarAvisoRepository().criarVarios(
+        destinatarios.map((codigoUsuario) => ({
+            codigoUsuario,
+            tipo: "periodo_para_aprovar" as const,
+            codigoTarefa: null,
+            codigoCapacitacao: null,
+            codigoAutor: pedido.codigoUsuario,
+            codigoPedido: pedido.codigo,
+        })),
+    );
+}
+
+/** Decidido: o "para aprovar" sai de todos e quem pediu recebe o resultado (menos se foi ela mesma quem decidiu). */
+export async function avisarDecisaoDoPedido(
+    factory: RepositoryFactoryInterface,
+    pedido: PedidoPeriodo,
+    tipo: "periodo_aprovado" | "periodo_recusado",
+    codigoAutor: string,
+): Promise<void> {
+    const avisos = factory.criarAvisoRepository();
+    await avisos.excluirDoPedido(pedido.codigo, "periodo_para_aprovar");
+    if (pedido.codigoUsuario === codigoAutor) return;
+    await avisos.criarVarios([
+        {
+            codigoUsuario: pedido.codigoUsuario,
+            tipo,
+            codigoTarefa: null,
+            codigoCapacitacao: null,
+            codigoAutor,
+            codigoPedido: pedido.codigo,
+        },
+    ]);
+}
+
+async function quemDecideOPedido(factory: RepositoryFactoryInterface, pedido: PedidoPeriodo, alvo: AlvoDaHierarquia): Promise<string[]> {
+    const usuarios = new Map((await factory.criarUsuarioRepository().listar({ status: STATUS_NA_EJ })).map((u) => [u.codigo, u]));
+    // Sem cargo aberto ninguém está acima de ninguém: só quem tem cargo é candidato.
+    const abertos = await factory.criarPeriodoAreaRepository().listarAbertosDe([...usuarios.keys()]);
+    const candidatos = [...new Set(abertos.filter((p) => p.cargo).map((p) => p.codigoUsuario))]
+        .map((c) => usuarios.get(c)!)
+        .filter((u) => u.ativo && !u.convitePendente && u.codigo !== pedido.codigoUsuario);
+    const decide: string[] = [];
+    for (const u of candidatos) {
+        // Permissões e cargo lidos como o AuthExpress lê.
+        const p = await permissoesEfetivas(u, factory);
+        if (!p.permissoes.includes(Permissao.PESSOAS_GERIR)) continue;
+        if (!estaAcima(p, alvo.cargo?.posicao ?? Infinity)) continue;
+        if (pedido.cargo && !estaAcima(p, pedido.cargo.posicao)) continue;
+        decide.push(u.codigo);
+    }
+    return decide;
 }

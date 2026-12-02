@@ -1,3 +1,4 @@
+import PedidoPeriodo from "../../domain/entity/PedidoPeriodo";
 import Tarefa from "../../domain/entity/Tarefa";
 import { STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
 import StatusTarefa from "../../domain/enum/StatusTarefa";
@@ -7,7 +8,9 @@ import {
     CapacitacaoDoAviso,
     ItemAcao,
     MAXIMO_ACAO,
+    PedidoDoAviso,
     PedidoParaAprovar,
+    PeriodoParaAprovar,
     PessoaDoAviso,
     TarefaDoAviso,
     cargaDaSemana,
@@ -18,11 +21,13 @@ import {
 import { hoje as hojeEmSaoPaulo } from "../../shared/datas";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
+import { AlvoDaHierarquia, podeDecidirPedido } from "../../shared/seguranca/hierarquia";
 import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 import { regrasTarefa } from "../../shared/seguranca/regrasTarefa";
 import { acessoAoProjeto, temVisoesDaGestao } from "../../shared/seguranca/visibilidadeProjetos";
 import ConsultarOcupacao from "../tarefas/ConsultarOcupacao";
 import { contextosDasTarefas } from "../tarefas/contextoTarefa";
+import { alvoNaHierarquia } from "../pessoas/posicaoNaHierarquia";
 
 const DIA = 86_400_000;
 const MAXIMO_NOVIDADES = 30;
@@ -34,7 +39,24 @@ export type AvisoGravado = {
     criadoEm: string;
     lido: boolean;
     autor: PessoaDoAviso | null;
-} & ({ tarefa: TarefaDoAviso } | { capacitacao: CapacitacaoDoAviso });
+} & (
+    | { tarefa: TarefaDoAviso }
+    | { capacitacao: CapacitacaoDoAviso }
+    /** Sessão 34a: `periodo_aprovado` e `periodo_recusado`; `motivo` (da recusa) só no recusado. */
+    | { pedido: PedidoDoAviso; motivo?: string }
+);
+
+const dia = (d: Date) => d.toISOString().slice(0, 10);
+
+function pedidoDoAviso(p: PedidoPeriodo): PedidoDoAviso {
+    return {
+        codigo: p.codigo,
+        area: { codigo: p.area.codigo, nome: p.area.nome },
+        cargo: p.cargo ? { codigo: p.cargo.codigo, nome: p.cargo.nome } : null,
+        inicio: dia(p.inicio),
+        fim: dia(p.fim),
+    };
+}
 
 export interface RespostaAvisos {
     /** Itens de ação (todos, antes do corte de 30) + novidades não lidas (das mostradas). */
@@ -113,14 +135,57 @@ export default class ConsultarAvisos {
             }
         }
 
-        const todaAcao = montarAcao({ codigoUsuario: usuario.codigo, hoje: this.hoje(), tarefas: visiveis, paraAprovar, capacitacoes });
+        // Pedidos de período (sessão 34a). Pedido que sumiu (cancelado) ou já decidido = aviso ignorado; o item só
+        // aparece enquanto a pessoa pode decidir agora (mudou de cargo, perdeu `pessoas.gerir`: some).
+        const pedidosLidos = new Map<string, PedidoPeriodo | null>();
+        const pedidoDe = async (codigo: string | null) => {
+            if (!codigo) return null;
+            if (!pedidosLidos.has(codigo)) pedidosLidos.set(codigo, await f.criarPedidoPeriodoRepository().buscarPorCodigo(codigo));
+            return pedidosLidos.get(codigo)!;
+        };
+        const alvos = new Map<string, AlvoDaHierarquia>();
+        const periodosParaAprovar: PeriodoParaAprovar[] = [];
+        const jaVistos = new Set<string>();
+        for (const r of registros) {
+            if (r.tipo !== "periodo_para_aprovar" || !r.codigoPedido || jaVistos.has(r.codigoPedido)) continue;
+            jaVistos.add(r.codigoPedido);
+            const pedido = await pedidoDe(r.codigoPedido);
+            if (!pedido || !pedido.pendente) continue;
+            if (!alvos.has(pedido.codigoUsuario))
+                alvos.set(pedido.codigoUsuario, await alvoNaHierarquia(f, { codigo: pedido.codigoUsuario }));
+            if (!podeDecidirPedido(usuario, alvos.get(pedido.codigoUsuario)!, pedido.cargo)) continue;
+            const pessoa = await pessoaDe(pedido.codigoUsuario);
+            if (!pessoa) continue;
+            periodosParaAprovar.push({
+                motivo: "periodo_para_aprovar",
+                pessoa,
+                pedido: pedidoDoAviso(pedido),
+                pedidoEm: r.criadoEm.toISOString(),
+            });
+        }
+
+        const todaAcao = montarAcao({
+            codigoUsuario: usuario.codigo,
+            hoje: this.hoje(),
+            tarefas: visiveis,
+            paraAprovar,
+            periodosParaAprovar,
+            capacitacoes,
+        });
 
         const porCapacitacao = new Map(capacitacoes.map((c) => [c.codigo, c]));
         const novidades: AvisoGravado[] = [];
         for (const r of registros) {
             if (novidades.length >= MAXIMO_NOVIDADES) break;
-            let alvo: { tarefa: TarefaDoAviso } | { capacitacao: CapacitacaoDoAviso };
-            if (r.tipo !== "capacitacao_nova") {
+            let alvo: { tarefa: TarefaDoAviso } | { capacitacao: CapacitacaoDoAviso } | { pedido: PedidoDoAviso; motivo?: string };
+            if (r.tipo === "periodo_para_aprovar") {
+                // É item de "Precisa de você", não novidade.
+                continue;
+            } else if (r.tipo === "periodo_aprovado" || r.tipo === "periodo_recusado") {
+                const pedido = await pedidoDe(r.codigoPedido);
+                if (!pedido || pedido.codigoUsuario !== usuario.codigo) continue;
+                alvo = { pedido: pedidoDoAviso(pedido), ...(r.tipo === "periodo_recusado" ? { motivo: pedido.motivoRecusa ?? "" } : {}) };
+            } else if (r.tipo !== "capacitacao_nova") {
                 const t = r.codigoTarefa ? tarefas.get(r.codigoTarefa) : undefined;
                 if (!t) continue;
                 alvo = { tarefa: tarefaDoAviso(t) };

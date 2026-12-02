@@ -29,8 +29,26 @@ export interface CapacitacaoDoAviso {
     hora: string;
 }
 
+/** Pedido de período como o sininho o mostra (sessão 34a). Datas `AAAA-MM-DD`, como as demais do sininho. */
+export interface PedidoDoAviso {
+    codigo: string;
+    area: { codigo: string; nome: string };
+    cargo: { codigo: string; nome: string } | null;
+    inicio: string;
+    fim: string;
+}
+
+/** Pedido de período pendente que quem lê pode decidir agora (sessão 34a); leva ao perfil de `pessoa`. */
+export interface PeriodoParaAprovar {
+    motivo: "periodo_para_aprovar";
+    pessoa: PessoaDoAviso;
+    pedido: PedidoDoAviso;
+    pedidoEm: string;
+}
+
 /** Item de "Precisa de você" (sessão 32c, spec 5.1). */
 export type ItemAcao =
+    | PeriodoParaAprovar
     | { motivo: "atrasada"; dias: number; tarefa: TarefaDoAviso }
     | { motivo: "para_aprovar"; pedidoPor: PessoaDoAviso | null; pedidoEm: string; tarefa: TarefaDoAviso; podeAprovar: true }
     | { motivo: "vence_hoje" | "vence_amanha"; tarefa: TarefaDoAviso }
@@ -53,7 +71,7 @@ const porTitulo = (a: Tarefa, b: Tarefa) => a.titulo.localeCompare(b.titulo, "pt
 
 /**
  * Lista completa de "Precisa de você", já ordenada: atrasadas (mais antigas primeiro), para aprovar (pedido mais
- * antigo primeiro), vence hoje, vence amanhã (por título) e capacitações (hoje antes de amanhã). Quem corta em 30
+ * antigo primeiro; tarefas e depois períodos), vence hoje, vence amanhã (por título) e capacitações (hoje antes de amanhã). Quem corta em 30
  * é o caso de uso. Tarefa em análise não é atrasada nem vence (espera o aceite); tarefa que a pessoa aprova
  * aparece uma vez só, como "para aprovar".
  */
@@ -62,6 +80,8 @@ export function montarAcao(e: {
     hoje: Date;
     tarefas: Tarefa[];
     paraAprovar: PedidoParaAprovar[];
+    /** Pedidos de período já conferidos (pendentes e que a pessoa pode decidir). */
+    periodosParaAprovar?: PeriodoParaAprovar[];
     capacitacoes: Capacitacao[];
 }): ItemAcao[] {
     const hojeDia = noDia(e.hoje).getTime();
@@ -93,6 +113,7 @@ export function montarAcao(e: {
             podeAprovar: true,
         });
     }
+    itens.push(...[...(e.periodosParaAprovar ?? [])].sort((a, b) => a.pedidoEm.localeCompare(b.pedidoEm)));
     for (const t of hoje) itens.push({ motivo: "vence_hoje", tarefa: tarefaDoAviso(t) });
     for (const t of doAmanha) itens.push({ motivo: "vence_amanha", tarefa: tarefaDoAviso(t) });
 

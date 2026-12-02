@@ -1,5 +1,6 @@
 import Area from "../source/domain/entity/Area";
 import Cargo from "../source/domain/entity/Cargo";
+import PedidoPeriodo from "../source/domain/entity/PedidoPeriodo";
 import PeriodoArea from "../source/domain/entity/PeriodoArea";
 import Projeto from "../source/domain/entity/Projeto";
 import Tarefa from "../source/domain/entity/Tarefa";
@@ -251,6 +252,88 @@ describe("Avisos (HTTP)", () => {
             const r = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
             expect(r.corpo.limiteSobrecarga).toBe(2);
             expect(r.corpo.equipe.map((p: any) => [p.codigo, p.carga])).toEqual([[sobrecarregado.codigo, 3]]);
+        });
+    });
+
+    describe("pedido de período (sessão 34a)", () => {
+        const gravar = async (extra: object = {}) => {
+            const area = await ctx.factory.criarAreaRepository().criar(new Area("Pessoas"));
+            const pedido = await ctx.factory.criarPedidoPeriodoRepository().criar(
+                new PedidoPeriodo({
+                    codigoUsuario: ctx.membro.codigo,
+                    area: { codigo: area.codigo, nome: area.nome },
+                    cargo: null,
+                    inicio: new Date("2025-03-01T00:00:00.000Z"),
+                    fim: new Date("2025-09-01T00:00:00.000Z"),
+                    ...extra,
+                }),
+            );
+            const aviso = (codigoUsuario: string, tipo: any, codigoPedido: string = pedido.codigo) =>
+                ctx.factory
+                    .criarAvisoRepository()
+                    .criarVarios([
+                        { codigoUsuario, tipo, codigoTarefa: null, codigoCapacitacao: null, codigoAutor: ctx.membro.codigo, codigoPedido },
+                    ]);
+            return { pedido, aviso };
+        };
+        const ler = async (quem: Usuario) => (await servidor.chamar("get", "/avisos", { usuario: quem })).corpo;
+        const deAcao = (corpo: any) => corpo.acao.filter((i: any) => i.motivo === "periodo_para_aprovar");
+
+        it("o item fica mesmo depois de lido e leva a pessoa e o pedido; aviso repetido conta uma vez", async () => {
+            const { pedido, aviso } = await gravar();
+            await aviso(ctx.gerente.codigo, "periodo_para_aprovar");
+            await aviso(ctx.gerente.codigo, "periodo_para_aprovar");
+            await servidor.chamar("patch", "/avisos/lidos", { usuario: ctx.gerente });
+            const r = await ler(ctx.gerente);
+            expect(deAcao(r)).toHaveLength(1);
+            expect(deAcao(r)[0]).toMatchObject({
+                pessoa: { codigo: ctx.membro.codigo, nome: ctx.membro.nome },
+                pedido: { codigo: pedido.codigo, area: { nome: "Pessoas" }, cargo: null, inicio: "2025-03-01", fim: "2025-09-01" },
+            });
+            expect(r.numero).toBe(1);
+            expect(r.novidades).toEqual([]);
+        });
+
+        it("pedido que sumiu ou já foi decidido: aviso ignorado, sem contar no número", async () => {
+            const { pedido, aviso } = await gravar();
+            await aviso(ctx.gerente.codigo, "periodo_para_aprovar");
+            await aviso(ctx.gerente.codigo, "periodo_para_aprovar", "pedido-que-nao-existe");
+            await aviso(ctx.membro.codigo, "periodo_aprovado", "pedido-que-nao-existe");
+            await ctx.factory.criarPedidoPeriodoRepository().decidir(pedido.codigo, {
+                situacao: "recusado",
+                motivoRecusa: "Datas erradas",
+                decididoPor: diretor.codigo,
+                decididoEm: new Date(),
+                codigoPeriodo: null,
+            });
+            expect(await ler(ctx.gerente)).toMatchObject({ numero: 0, acao: [], novidades: [] });
+            expect(await ler(ctx.membro)).toMatchObject({ numero: 0, novidades: [] });
+        });
+
+        it("quem não pode decidir não vê o item, mesmo com o aviso gravado; novidade de pedido alheio não aparece", async () => {
+            const { aviso } = await gravar();
+            await aviso(trainee.codigo, "periodo_para_aprovar");
+            await aviso(trainee.codigo, "periodo_aprovado");
+            expect(await ler(trainee)).toMatchObject({ numero: 0, acao: [], novidades: [] });
+        });
+
+        it("aprovado e recusado vão para Novidades de quem pediu; o motivo só no recusado", async () => {
+            const { pedido, aviso } = await gravar();
+            await aviso(ctx.membro.codigo, "periodo_aprovado");
+            let r = await ler(ctx.membro);
+            expect(r.numero).toBe(1);
+            expect(r.novidades[0]).toMatchObject({ tipo: "periodo_aprovado", lido: false, pedido: { codigo: pedido.codigo } });
+            expect(r.novidades[0]).not.toHaveProperty("motivo");
+            await ctx.factory.criarPedidoPeriodoRepository().decidir(pedido.codigo, {
+                situacao: "recusado",
+                motivoRecusa: "Datas erradas",
+                decididoPor: diretor.codigo,
+                decididoEm: new Date(),
+                codigoPeriodo: null,
+            });
+            await aviso(ctx.membro.codigo, "periodo_recusado");
+            r = await ler(ctx.membro);
+            expect(r.novidades[0]).toMatchObject({ tipo: "periodo_recusado", motivo: "Datas erradas", pedido: { codigo: pedido.codigo } });
         });
     });
 

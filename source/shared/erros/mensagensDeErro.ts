@@ -139,6 +139,18 @@ export const MENSAGENS_DE_ERRO = {
         TROCA_DATA: (inicio: string) => `A data da troca (campo data) deve ser depois do início do período atual (${inicio}).`,
     },
 
+    PEDIDO_PERIODO: {
+        SO_A_PROPRIA_PESSOA: "Só a própria pessoa pede a inclusão de um período ou cancela o pedido.",
+        SEM_ACESSO: "Só a própria pessoa e quem gere o cadastro dela veem os pedidos de período.",
+        SO_PASSADO: "O pedido é só para períodos já encerrados: informe o fim (fim), até hoje. O período atual é com a gestão.",
+        SOBREPOSTO_A_PEDIDO: (inicio: string, fim: string) =>
+            `Você já tem um pedido aguardando aprovação nesta área que se sobrepõe a este (de ${inicio} até ${fim}).`,
+        LIMITE: (maximo: number) => `Você já tem ${maximo} pedidos aguardando aprovação. Espere a decisão ou cancele algum.`,
+        JA_DECIDIDO: "Este pedido já foi decidido ou cancelado. Recarregue a página.",
+        MOTIVO_OBRIGATORIO: "Informe o motivo da recusa (motivo).",
+        MOTIVO_LONGO: (maximo: number) => `O motivo da recusa (motivo) deve ter até ${maximo} caracteres.`,
+    },
+
     TAREFA: {
         REQUISITO_INVALIDO: "Algum requisito escolhido não existe neste projeto. Recarregue a tarefa e escolha de novo.",
         REQUISITOS_INVALIDOS: "Envie os requisitos da tarefa (requisitos) como lista de códigos, ou null para nenhum.",
