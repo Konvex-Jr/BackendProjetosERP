@@ -722,7 +722,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/auth/perfil": {
         put: operation(
             ["Autenticação"],
-            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, nascimento (AAAA-MM-DD; de 14 a 100 anos, 400 NASCIMENTO_INVALIDO; quem já tem não apaga, 400 NASCIMENTO_OBRIGATORIO), avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
+            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, nascimento (AAAA-MM-DD; de 14 a 100 anos, 400 NASCIMENTO_INVALIDO; quem já tem não apaga, 400 NASCIMENTO_OBRIGATORIO), avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
             json,
         ),
     },

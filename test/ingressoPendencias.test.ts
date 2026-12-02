@@ -12,7 +12,6 @@ const completo = {
     telefone: "(11) 98765-4321",
     emailPessoal: "a@b.com",
     ingresso: "2025/1",
-    calendarioUrl: "https://cal.exemplo.com/a",
     nascimento: new Date("2001-03-15T00:00:00.000Z"),
 };
 const pessoa = (detalhes: any = {}) => comPapel(new Usuario("Ana", "ana@x.com", true, "h", null, undefined, detalhes), "diretor");
@@ -57,7 +56,7 @@ describe("ingressoValido na virada do semestre", () => {
 describe("pendenciasPerfil", () => {
     test("pessoa completa não tem pendência", () => expect(pendenciasPerfil(pessoa(completo))).toEqual([]));
     test("devolve os faltantes na ordem", () => {
-        expect(pendenciasPerfil(pessoa({}))).toEqual(["curso", "telefone", "emailPessoal", "ingresso", "calendarioUrl", "nascimento"]);
+        expect(pendenciasPerfil(pessoa({}))).toEqual(["curso", "telefone", "emailPessoal", "ingresso", "nascimento"]);
         expect(pendenciasPerfil(pessoa({ ...completo, telefone: null, ingresso: null }))).toEqual(["telefone", "ingresso"]);
     });
     test("curso fora da lista, telefone fora da regra e ingresso inválido contam", () => {
@@ -116,7 +115,7 @@ describe("rotas devolvem pendenciasPerfil", () => {
         );
         const out = await r["post /auth/login"]({}, { email: ana.email, senha: "Konvex@123" }, {}, {});
         const usuario = JSON.parse(JSON.stringify(out.corpo)).usuario;
-        expect(usuario.pendenciasPerfil).toEqual(["telefone", "emailPessoal", "ingresso", "calendarioUrl", "nascimento"]);
+        expect(usuario.pendenciasPerfil).toEqual(["telefone", "emailPessoal", "ingresso", "nascimento"]);
     });
 });
 
@@ -151,5 +150,25 @@ describe("avisosEmail no perfil", () => {
         const ed = await r["put /usuarios/:codigo"]({ codigo: membro.codigo }, { user: gerente, bio: "x", avisosEmail: true });
         expect(ed.avisosEmail).toBe(false);
         expect((await r["get /auth/me"]({}, { user: eu })).avisosEmail).toBe(false);
+    });
+});
+
+describe("link da agenda saiu do perfil (34b)", () => {
+    test("sem link da agenda e com o resto completo, não há pendência", () => {
+        expect(pendenciasPerfil(pessoa(completo))).toEqual([]);
+    });
+    test("PUT /auth/perfil com calendarioUrl no corpo é ignorado e a resposta não traz o campo", async () => {
+        const { factory, membro } = await criarContexto();
+        const r: Record<string, any> = {};
+        new Router(
+            { route: (m: string, u: string, _a: boolean, cb: any) => (r[`${m} ${u}`] = cb), swagger: () => undefined } as any,
+            factory,
+        ).init();
+        const ed = await r["put /auth/perfil"](
+            {},
+            { user: autenticado(membro), telefone: "(11) 98765-4321", calendarioUrl: "https://cal.exemplo.com/a" },
+        );
+        expect(ed.telefone).toBe("(11) 98765-4321");
+        expect(ed).not.toHaveProperty("calendarioUrl");
     });
 });
