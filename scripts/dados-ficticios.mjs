@@ -212,20 +212,21 @@ async function main() {
     const areaInovacao = await area("Inovação", areaProjetos);
     const areaExecucao = await area("Execução", areaProjetos);
     const areaCapacitacao = await area("Capacitação", areaProjetos);
+    // Cargos genéricos da 032 (o cargo fica no período: "Gerente" em Inovação é a gerente de Inovação). Os nomes
+    // antigos ("Gerente de inovação", "Coordenador"...) ficam inativos nos bancos de dev já migrados.
     const assessor = await cargo("Assessor", false);
-    const gerente = await cargo("Gerente de inovação", true, 3, PERMISSOES_GERENTE);
-    const gerenteProjetos = await cargo("Gerente de projetos", false, 3, PERMISSOES_GERENTE);
+    const gerente = await cargo("Gerente", true, 3, PERMISSOES_GERENTE);
     await cargo(
-        "Diretor de projetos",
+        "Diretor",
         true,
         2,
         catalogo.map((i) => i.chave),
     );
-    const coordenador = await cargo("Coordenador", true);
     const periodosFicticios = [
         // Inês lidera Inovação (gerente); Caio é da equipe de Inovação e Execução; Bia fica fora de Inovação.
         [ines, [[areaInovacao, gerente, -300, null]]],
-        [gabi, [[areaProjetos, gerenteProjetos, -200, null]]],
+        // Gabi: Gerente em Projetos, lidera Projetos e as subáreas.
+        [gabi, [[areaProjetos, gerente, -200, null]]],
         [
             bia,
             [
@@ -241,7 +242,8 @@ async function main() {
             ],
         ],
         [davi, [[areaCapacitacao, null, -10, null]]],
-        [lia, [[areaExecucao, coordenador, -60, null]]],
+        // Lia: papel de membro na conta, Gerente em Execução (lidera a área e o geral dela).
+        [lia, [[areaExecucao, gerente, -60, null]]],
     ];
     for (const [quem, lista] of periodosFicticios) {
         if ((await exigir("GET", `/usuarios/${quem.codigo}/periodos`, dir)).length) continue;
@@ -274,6 +276,17 @@ async function main() {
             inicio: dia(-300),
             fim: null,
         });
+    }
+    // Bancos de dev de antes da 032: a Lia ficou Assessor (o Coordenador foi juntado) e não liderava nada.
+    const abertoLia = (await exigir("GET", `/usuarios/${lia.codigo}/periodos`, dir)).find(
+        (p) => p.area.codigo === areaExecucao.codigo && !p.fim,
+    );
+    if (abertoLia && abertoLia.cargo?.codigo !== gerente.codigo) {
+        await exigir("POST", `/usuarios/${lia.codigo}/periodos/${abertoLia.codigo}/troca`, dir, {
+            codigoCargo: gerente.codigo,
+            data: dia(-1),
+        });
+        console.log("Lia passou a Gerente em Execução.");
     }
     const periodosCaio = await exigir("GET", `/usuarios/${caio.codigo}/periodos`, dir);
     if (!periodosCaio.some((p) => p.area.codigo === areaInovacao.codigo)) {

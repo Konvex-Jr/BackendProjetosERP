@@ -1,5 +1,5 @@
 import RequisitoProjeto, { TipoRequisito } from "../../../domain/entity/RequisitoProjeto";
-import RequisitoRepositoryInterface from "../../../domain/interfaces/RequisitoRepositoryInterface";
+import RequisitoRepositoryInterface, { TarefasDoRequisito } from "../../../domain/interfaces/RequisitoRepositoryInterface";
 import ConexaoBanco from "../../database/ConexaoBanco";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
@@ -52,11 +52,14 @@ export default class RequisitoRepositoryDatabase implements RequisitoRepositoryI
         return editado;
     }
 
-    async contarTarefas(codigo: string): Promise<number> {
-        const [{ n }] = await this.conexao.consultar("SELECT count(*)::int AS n FROM tarefa_requisitos WHERE requisito_codigo::text = $1", [
-            codigo,
-        ]);
-        return n;
+    async contarTarefas(codigo: string): Promise<TarefasDoRequisito> {
+        const [{ total, na_lixeira }] = await this.conexao.consultar(
+            `SELECT count(*)::int AS total, count(*) FILTER (WHERE t.excluida_em IS NOT NULL)::int AS na_lixeira
+               FROM tarefa_requisitos tr JOIN tarefas t ON t.codigo = tr.tarefa_codigo
+              WHERE tr.requisito_codigo::text = $1`,
+            [codigo],
+        );
+        return { total, naLixeira: na_lixeira };
     }
 
     async excluir(codigo: string): Promise<void> {

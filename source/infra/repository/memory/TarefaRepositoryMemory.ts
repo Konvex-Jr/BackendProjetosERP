@@ -47,8 +47,8 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         return tarefa;
     }
 
-    async listar(): Promise<Tarefa[]> {
-        return this.ordenadas(this.ativas);
+    async listar(opcoes: { semConcluidas?: boolean } = {}): Promise<Tarefa[]> {
+        return this.ordenadas(this.ativas.filter((t) => !(opcoes.semConcluidas && t.status === StatusTarefa.CONCLUIDA)));
     }
 
     async listarPorProjeto(codigoProjeto: string, opcoes: { comLixeira?: boolean } = {}): Promise<Tarefa[]> {
@@ -93,8 +93,14 @@ export default class TarefaRepositoryMemory implements TarefaRepositoryInterface
         );
     }
 
-    async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
-        return this.ordenadas(this.ativas.filter((t) => t.responsaveis.some((r) => r.codigo === codigoUsuario)));
+    async listarPorResponsavel(codigoUsuario: string, opcoes: { semConcluidas?: boolean } = {}): Promise<Tarefa[]> {
+        return this.ordenadas(
+            this.ativas.filter(
+                (t) =>
+                    t.responsaveis.some((r) => r.codigo === codigoUsuario) &&
+                    !(opcoes.semConcluidas && t.status === StatusTarefa.CONCLUIDA),
+            ),
+        );
     }
 
     async buscarPorCodigo(codigo: string): Promise<Tarefa | null> {

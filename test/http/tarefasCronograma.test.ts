@@ -59,6 +59,11 @@ describe("Campos do cronograma na tarefa", () => {
         expect([r.status, r.corpo.codigo]).toEqual([403, "CRONOGRAMA_SO_LIDER"]);
         expect((await editar(ctx.membro, minha.codigo, { dependeDe: [t.codigo] })).status).toBe(403);
         expect((await editar(ctx.membro, minha.codigo, { requisitos: [requisito] })).status).toBe(403);
+        // 33d: valor que nem poderia mudar dá 403, não o erro de requisito/fase inexistente.
+        for (const extra of [{ requisitos: ["nao-existe"] }, { codigoFase: "nao-existe" }]) {
+            const r2 = await editar(ctx.membro, minha.codigo, extra);
+            expect([r2.status, r2.corpo.codigo]).toEqual([403, "CRONOGRAMA_SO_LIDER"]);
+        }
         // Front antigo manda o que já estava: passa.
         expect(
             (await editar(ctx.membro, minha.codigo, { codigoFase: null, prontoQuando: null, horasEstimadas: null, requisitos: [] })).status,

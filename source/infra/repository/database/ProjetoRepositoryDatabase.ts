@@ -93,11 +93,14 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
             [codigoUsuario],
         );
         // Um geral por área: carregar todos e filtrar pela equipe e liderança montadas pelos períodos.
+        // Uma carga só para os dois grupos (33d: eram duas, cada uma lendo períodos e áreas).
         const gerais = await this.conexao.consultar("SELECT codigo FROM projetos WHERE geral_da_area ORDER BY nome");
-        const dosGerais = (await this.hidratar(gerais.map((l) => l.codigo))).filter(
-            (p) => p.participacoes.some((m) => m.usuario.codigo === codigoUsuario) || p.lideresDaArea.includes(codigoUsuario),
-        );
-        return [...(await this.hidratar(linhas.map((l) => l.codigo))), ...dosGerais];
+        const doMembro = linhas.map((l) => l.codigo);
+        const todos = await this.hidratar([...doMembro, ...gerais.map((l) => l.codigo)]);
+        const dosGerais = todos
+            .slice(doMembro.length)
+            .filter((p) => p.participacoes.some((m) => m.usuario.codigo === codigoUsuario) || p.lideresDaArea.includes(codigoUsuario));
+        return [...todos.slice(0, doMembro.length), ...dosGerais];
     }
 
     async buscarPorCodigo(codigo: string): Promise<Projeto | null> {

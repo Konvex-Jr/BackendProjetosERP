@@ -1,5 +1,5 @@
 import RequisitoProjeto, { TipoRequisito, ordemRequisitos } from "../../../domain/entity/RequisitoProjeto";
-import RequisitoRepositoryInterface from "../../../domain/interfaces/RequisitoRepositoryInterface";
+import RequisitoRepositoryInterface, { TarefasDoRequisito } from "../../../domain/interfaces/RequisitoRepositoryInterface";
 import ProjetoRepositoryInterface from "../../../domain/interfaces/ProjetoRepositoryInterface";
 import TarefaRepositoryInterface from "../../../domain/interfaces/TarefaRepositoryInterface";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
@@ -40,11 +40,13 @@ export default class RequisitoRepositoryMemory implements RequisitoRepositoryInt
         return editado;
     }
 
-    async contarTarefas(codigo: string): Promise<number> {
+    async contarTarefas(codigo: string): Promise<TarefasDoRequisito> {
         const r = this.requisitos.get(codigo);
-        if (!r) return 0;
-        const tarefas = await this.tarefas.listarPorProjeto(r.codigoProjeto, { comLixeira: true });
-        return tarefas.filter((t) => t.requisitos.includes(codigo)).length;
+        if (!r) return { total: 0, naLixeira: 0 };
+        const ligadas = (lista: { requisitos: string[] }[]) => lista.filter((t) => t.requisitos.includes(codigo)).length;
+        const total = ligadas(await this.tarefas.listarPorProjeto(r.codigoProjeto, { comLixeira: true }));
+        const foraDaLixeira = ligadas(await this.tarefas.listarPorProjeto(r.codigoProjeto));
+        return { total, naLixeira: total - foraDaLixeira };
     }
 
     async excluir(codigo: string): Promise<void> {

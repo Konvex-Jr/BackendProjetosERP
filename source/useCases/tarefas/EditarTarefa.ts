@@ -43,26 +43,32 @@ export default class EditarTarefa {
               });
         // Sessão 33a: ausente mantém; conferido só o que muda (dado antigo não trava a edição do resto).
         const dependencias = input.codigosDependencias === undefined ? atual.dependeDe : [...new Set(input.codigosDependencias)];
+        const codigoFase = input.codigoFase === undefined ? atual.codigoFase : input.codigoFase;
+        const requisitos = input.requisitos === undefined ? atual.requisitos : [...new Set(input.requisitos)];
+        const pronto = input.prontoQuando === undefined ? atual.prontoQuando : input.prontoQuando;
+        const cronograma = {
+            codigoFase,
+            requisitos,
+            prontoQuando: pronto == null ? null : String(pronto).trim() || null,
+            horasEstimadas: input.horasEstimadas === undefined ? atual.horasEstimadas : input.horasEstimadas,
+        };
+        // Sessão 33b: só o líder e a gestão mudam o cronograma (o geral fica de fora, ver regrasTarefa). Antes das
+        // conferências, para quem não pode receber 403 e não um erro sobre o valor que nem poderia mudar.
+        if (input.regras && !input.regras.cronograma && mudouCronograma(atual, { ...cronograma, dependeDe: dependencias })) {
+            throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.CRONOGRAMA_SO_LIDER, "CRONOGRAMA_SO_LIDER");
+        }
         await conferirDependencias(
             this.factory,
             projeto,
             atual.codigo,
             dependencias.filter((c) => !atual.dependeDe.includes(c)),
         );
-        const codigoFase = input.codigoFase === undefined ? atual.codigoFase : input.codigoFase;
         if (codigoFase !== atual.codigoFase) await conferirFase(this.factory, projeto, codigoFase);
-        const requisitos = input.requisitos === undefined ? atual.requisitos : [...new Set(input.requisitos)];
         await conferirRequisitos(
             this.factory,
             projeto,
             requisitos.filter((c) => !atual.requisitos.includes(c)),
         );
-        const cronograma = {
-            codigoFase,
-            requisitos,
-            prontoQuando: input.prontoQuando === undefined ? atual.prontoQuando : input.prontoQuando,
-            horasEstimadas: input.horasEstimadas === undefined ? atual.horasEstimadas : input.horasEstimadas,
-        };
         // Com coluna, ela vale; sem, o status escolhe a coluna.
         let coluna = null;
         const status = input.manterSituacao ? atual.status : input.status;
@@ -99,10 +105,6 @@ export default class EditarTarefa {
             cronograma,
         );
         editada.exigirConclusaoCoerente();
-        // Sessão 33b: só o líder e a gestão mudam o cronograma (o geral fica de fora, ver regrasTarefa).
-        if (input.regras && !input.regras.cronograma && mudouCronograma(atual, editada)) {
-            throw new ErroProibido(MENSAGENS_DE_ERRO.TAREFA.CRONOGRAMA_SO_LIDER, "CRONOGRAMA_SO_LIDER");
-        }
         // Corrigir a data só vale para quem pode mudar a situação, se a tarefa já era concluída, segue concluída
         // (reabrir zera a data) e a data mudou de fato; reenviar a mesma data não a revalida (a tarefa pode ter
         // sido concluída antes do início).

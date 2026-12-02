@@ -49,8 +49,8 @@ describe("RequisitoRepositoryMemory", () => {
         const tarefas = factory.criarTarefaRepository();
         const t = await criarTarefa(factory, membro, projeto, "ligada");
         await tarefas.editar(t.comCronograma({ ...t.cronograma, requisitos: [r.codigo] }));
-        expect(await repo.contarTarefas(r.codigo)).toBe(1);
+        expect(await repo.contarTarefas(r.codigo)).toEqual({ total: 1, naLixeira: 0 });
         await tarefas.moverParaLixeira(t.codigo, membro.codigo, new Date());
-        expect(await repo.contarTarefas(r.codigo)).toBe(1);
+        expect(await repo.contarTarefas(r.codigo)).toEqual({ total: 1, naLixeira: 1 });
     });
 });

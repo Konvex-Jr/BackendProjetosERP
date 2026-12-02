@@ -38,8 +38,8 @@ export function areasDaEquipeDoGeral(codigoArea: string, areas: readonly Area[])
 
 /**
  * Equipe do projeto geral = quem está na área hoje (período aberto; no geral da obrigatória, em qualquer subárea).
- * Desde 25/11 quem saiu da área não aparece como ex-membro: o geral é aberto a todos (`acessoAoProjeto`), então o
- * histórico não serve para dar acesso. Uma linha por pessoa; o período na própria área vem antes do da subárea.
+ * Desde 25/11 quem saiu da área não aparece como ex-membro: no geral, só a equipe atual (com liderança da área e
+ * permissões de abrir, ver `acessoAoProjeto`) abre completo. Uma linha por pessoa; o período na própria área vem antes do da subárea.
  */
 export function comEquipeDaArea(
     projeto: Projeto,

@@ -17,6 +17,8 @@ import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 import { acessoAoProjeto } from "../../shared/seguranca/visibilidadeProjetos";
 
 const DIA = 86_400_000;
+/** Concluída não entra em nenhuma contagem (tarefasDaContagem): não precisa ser lida. */
+const SEM_CONCLUIDAS = { semConcluidas: true };
 
 /** Período `[de, ate]` em dias (meia-noite UTC do dia de São Paulo). Sem período: a semana de hoje, segunda a domingo. */
 export interface Periodo {
@@ -69,7 +71,7 @@ export default class ConsultarOcupacao {
         const dia = this.hoje();
         const { de, ate } = periodo ?? this.semanaDe(dia);
         const pessoas = await this.factory.criarUsuarioRepository().listar({ status: STATUS_NA_EJ });
-        const { tarefas, projetos } = await this.carregar(await this.factory.criarTarefaRepository().listar());
+        const { tarefas, projetos } = await this.carregar(await this.factory.criarTarefaRepository().listar(SEM_CONCLUIDAS));
         const contagens = contarOcupacao(
             tarefas,
             this.projetosPorPessoa(projetos),
@@ -85,7 +87,9 @@ export default class ConsultarOcupacao {
     async contagemDe(codigoUsuario: string, periodo?: Periodo): Promise<ContagemPessoa> {
         const dia = this.hoje();
         const { de, ate } = periodo ?? this.semanaDe(dia);
-        const { tarefas, projetos } = await this.carregar(await this.factory.criarTarefaRepository().listarPorResponsavel(codigoUsuario));
+        const { tarefas, projetos } = await this.carregar(
+            await this.factory.criarTarefaRepository().listarPorResponsavel(codigoUsuario, SEM_CONCLUIDAS),
+        );
         return contarOcupacao(tarefas, this.projetosPorPessoa(projetos), [codigoUsuario], de, ate, dia)[0];
     }
 
@@ -95,7 +99,7 @@ export default class ConsultarOcupacao {
         if (!pessoa) throw new ErroNaoEncontrado("Pessoa não encontrada.");
         const dia = this.hoje();
         const { de, ate } = periodo ?? this.semanaDe(dia);
-        const lidas = await this.factory.criarTarefaRepository().listarPorResponsavel(codigoUsuario);
+        const lidas = await this.factory.criarTarefaRepository().listarPorResponsavel(codigoUsuario, SEM_CONCLUIDAS);
         const { tarefas, projetos } = await this.carregar(lidas);
         const [contagem] = contarOcupacao(tarefas, this.projetosPorPessoa(projetos), [codigoUsuario], de, ate, dia);
 
@@ -139,7 +143,7 @@ export default class ConsultarOcupacao {
 
     /** Todas as tarefas já na forma da contagem (sessão 32c: carga da equipe no sininho). */
     async tarefasParaContagem(): Promise<TarefaParaContagem[]> {
-        return (await this.carregar(await this.factory.criarTarefaRepository().listar())).tarefas;
+        return (await this.carregar(await this.factory.criarTarefaRepository().listar(SEM_CONCLUIDAS))).tarefas;
     }
 
     private semanaDe(dia: Date): Periodo {

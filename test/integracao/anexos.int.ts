@@ -17,6 +17,7 @@ import Tarefa from "../../source/domain/entity/Tarefa";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
 import GerirAnexos from "../../source/useCases/anexos/GerirAnexos";
 import ExcluirProjeto from "../../source/useCases/projetos/ExcluirProjeto";
+import ProjetoRepositoryDatabase from "../../source/infra/repository/database/ProjetoRepositoryDatabase";
 import { mkdtempSync, rmSync } from "fs";
 import { tmpdir } from "os";
 import path from "path";
@@ -110,6 +111,42 @@ descrever("anexos contra PostgreSQL", () => {
             expect(await repo.listarPorDonos(DonoAnexo.TAREFA, [tarefa.codigo])).toHaveLength(0);
             expect(await armazenamento.ler(anexo.arquivo)).toBeNull();
         } finally {
+            delete process.env.ANEXOS_DIR;
+            rmSync(pasta, { recursive: true, force: true });
+        }
+    });
+
+    test("33d: falha no fim da exclusão do projeto desfaz tudo (tarefas, anexos e arquivo ficam)", async () => {
+        const pasta = mkdtempSync(path.join(tmpdir(), "anexos-"));
+        process.env.ANEXOS_DIR = pasta;
+        const espiao = jest.spyOn(ProjetoRepositoryDatabase.prototype, "excluir").mockRejectedValueOnce(new Error("falha simulada"));
+        try {
+            const inicio = new Date("2026-10-12T00:00:00.000Z");
+            const fim = new Date("2026-10-30T00:00:00.000Z");
+            const pessoa = comPapel(
+                new Usuario("Fica", `fica-${crypto.randomUUID()}@teste.com`, true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75)),
+                "membro",
+            );
+            await factory.criarUsuarioRepository().criar(pessoa);
+            const projeto = await factory
+                .criarProjetoRepository()
+                .criar(new Projeto("Projeto que fica", "Descrição", inicio, fim, undefined, [pessoa], crypto.randomUUID()));
+            const tarefa = await factory
+                .criarTarefaRepository()
+                .criar(new Tarefa(projeto, "Tarefa", inicio, fim, StatusTarefa.PENDENTE, "Descrição", null, [], [pessoa], []));
+            const anexo = await new GerirAnexos(factory).enviar(autenticado(pessoa), DonoAnexo.TAREFA, tarefa.codigo, {
+                nome: "entrega.pdf",
+                conteudo: Buffer.from("%PDF-1.4 teste"),
+            });
+
+            await expect(new ExcluirProjeto(factory).execute(projeto.codigo)).rejects.toThrow("falha simulada");
+
+            expect(await factory.criarProjetoRepository().buscarPorCodigo(projeto.codigo)).not.toBeNull();
+            expect(await factory.criarTarefaRepository().listarCodigosPorProjeto(projeto.codigo)).toEqual([tarefa.codigo]);
+            expect(await repo.listarPorDonos(DonoAnexo.TAREFA, [tarefa.codigo])).toHaveLength(1);
+            expect(await factory.criarArmazenamentoAnexos().ler(anexo.arquivo)).not.toBeNull();
+        } finally {
+            espiao.mockRestore();
             delete process.env.ANEXOS_DIR;
             rmSync(pasta, { recursive: true, force: true });
         }

@@ -85,7 +85,7 @@ describe("Requisitos do projeto", () => {
         await tarefas.moverParaLixeira(t.codigo, ctx.membro.codigo, new Date());
         const r = await excluir(a.codigo);
         expect([r.status, r.corpo.codigo]).toEqual([409, "REQUISITO_EM_USO"]);
-        expect(r.corpo.message).toContain("1 tarefa");
+        expect(r.corpo.message).toContain("1 tarefa na lixeira do projeto");
         expect((await ler(lider)).corpo.map((x: any) => x.rotulo)).toEqual(["RF01"]);
     });
 
