@@ -5,6 +5,7 @@ import PausaRepositoryMemory from "./memory/PausaRepositoryMemory";
 import ConfigAvisosRepositoryMemory from "./memory/ConfigAvisosRepositoryMemory";
 import EmailPendenteRepositoryMemory from "./memory/EmailPendenteRepositoryMemory";
 import RotinaExecucaoRepositoryMemory from "./memory/RotinaExecucaoRepositoryMemory";
+import GoogleContaRepositoryMemory from "./memory/GoogleContaRepositoryMemory";
 import ReuniaoRepositoryMemory from "./memory/ReuniaoRepositoryMemory";
 import EnvioEmailMemoria from "../email/EnvioEmailMemoria";
 import RegrasPrecificacaoRepositoryMemory from "./memory/RegrasPrecificacaoRepositoryMemory";
@@ -121,6 +122,7 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly rotinaExecucaoRepository = new RotinaExecucaoRepositoryMemory();
     private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
     private readonly reuniaoRepository = new ReuniaoRepositoryMemory();
+    private readonly googleContaRepository = new GoogleContaRepositoryMemory();
     private readonly comentarioTarefaRepository = new ComentarioTarefaRepositoryMemory();
     private readonly bibliotecaRepository = new BibliotecaRepositoryMemory();
     private readonly anexoRepository = new AnexoRepositoryMemory();
@@ -220,6 +222,10 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarRotinaExecucaoRepository() {
         return this.rotinaExecucaoRepository;
+    }
+
+    criarGoogleContaRepository() {
+        return this.googleContaRepository;
     }
 
     criarReuniaoRepository() {

@@ -5,6 +5,7 @@ import PausaRepositoryInterface from "./PausaRepositoryInterface";
 import ConfigAvisosRepositoryInterface from "./ConfigAvisosRepositoryInterface";
 import EmailPendenteRepositoryInterface from "./EmailPendenteRepositoryInterface";
 import RotinaExecucaoRepositoryInterface from "./RotinaExecucaoRepositoryInterface";
+import GoogleContaRepositoryInterface from "./GoogleContaRepositoryInterface";
 import ReuniaoRepositoryInterface from "./ReuniaoRepositoryInterface";
 import LinkSenhaRepositoryInterface from "./LinkSenhaRepositoryInterface";
 import EnvioEmailInterface from "./EnvioEmailInterface";
@@ -68,6 +69,7 @@ export default interface RepositoryFactoryInterface {
     criarRotinaExecucaoRepository(): RotinaExecucaoRepositoryInterface;
     criarTarefaEventoRepository(): TarefaEventoRepositoryInterface;
     criarReuniaoRepository(): ReuniaoRepositoryInterface;
+    criarGoogleContaRepository(): GoogleContaRepositoryInterface;
     criarComentarioTarefaRepository(): ComentarioTarefaRepositoryInterface;
     criarBibliotecaRepository(): BibliotecaRepositoryInterface;
     criarAnexoRepository(): AnexoRepositoryInterface;

@@ -5,6 +5,7 @@ import PausaRepositoryDatabase from "./database/PausaRepositoryDatabase";
 import ConfigAvisosRepositoryDatabase from "./database/ConfigAvisosRepositoryDatabase";
 import EmailPendenteRepositoryDatabase from "./database/EmailPendenteRepositoryDatabase";
 import RotinaExecucaoRepositoryDatabase from "./database/RotinaExecucaoRepositoryDatabase";
+import GoogleContaRepositoryDatabase from "./database/GoogleContaRepositoryDatabase";
 import ReuniaoRepositoryDatabase from "./database/ReuniaoRepositoryDatabase";
 import EnvioEmailInterface from "../../domain/interfaces/EnvioEmailInterface";
 import criarEnvioEmail from "../email/criarEnvioEmail";
@@ -194,6 +195,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarRotinaExecucaoRepository() {
         return new RotinaExecucaoRepositoryDatabase(this.conexao);
+    }
+
+    criarGoogleContaRepository() {
+        return new GoogleContaRepositoryDatabase(this.conexao);
     }
 
     criarReuniaoRepository() {
