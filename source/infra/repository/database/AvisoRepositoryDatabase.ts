@@ -57,10 +57,12 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
     }
 
     async apagarLidosAntes(codigoUsuario: string, limite: Date): Promise<void> {
-        await this.conexao.consultar("DELETE FROM avisos WHERE usuario_codigo = $1 AND lido_em IS NOT NULL AND lido_em < $2", [
-            codigoUsuario,
-            limite,
-        ]);
+        // O pedido de período para aprovar (34a) sustenta um item de "Precisa de você": só sai quando o pedido é
+        // decidido ou cancelado, nunca por tempo ("marcar tudo como lido" também o marca).
+        await this.conexao.consultar(
+            "DELETE FROM avisos WHERE usuario_codigo = $1 AND lido_em IS NOT NULL AND lido_em < $2 AND tipo <> 'periodo_para_aprovar'",
+            [codigoUsuario, limite],
+        );
     }
 
     async excluirDoPedido(codigoPedido: string, tipo?: TipoAviso): Promise<void> {

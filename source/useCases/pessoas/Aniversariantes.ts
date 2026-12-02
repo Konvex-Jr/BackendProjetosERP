@@ -50,7 +50,16 @@ export default class Aniversariantes {
         return { dia, visto: eu.parabensVistoEm === dia, pessoas };
     }
 
-    async marcarVisto(codigoUsuario: string): Promise<void> {
-        await this.factory.criarUsuarioRepository().marcarParabensVisto(codigoUsuario, diaDeSaoPaulo(this.agora()));
+    /**
+     * Grava o dia que a tela mostrou (`diaMostrado`, o `dia` devolvido por `hoje`), não o dia do clique: quem abre a
+     * tela às 23h59 e fecha depois da meia-noite ainda vê os parabéns do dia seguinte. Só vale hoje ou ontem;
+     * ausente ou outro valor conta como hoje.
+     */
+    async marcarVisto(codigoUsuario: string, diaMostrado?: unknown): Promise<void> {
+        const agora = this.agora();
+        const hoje = diaDeSaoPaulo(agora);
+        const ontem = diaDeSaoPaulo(new Date(agora.getTime() - 24 * 60 * 60 * 1000));
+        const dia = diaMostrado === ontem ? ontem : hoje;
+        await this.factory.criarUsuarioRepository().marcarParabensVisto(codigoUsuario, dia);
     }
 }

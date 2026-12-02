@@ -18,7 +18,7 @@ export default class AniversarioRoutes implements ModelRoutes {
         );
 
         this.http.route("post", "/aniversariantes/visto", true, async (_params: any, body: any) => {
-            await new Aniversariantes(this.factory).marcarVisto(exigirAutenticado(body?.user).codigo);
+            await new Aniversariantes(this.factory).marcarVisto(exigirAutenticado(body?.user).codigo, body?.dia);
             return new RespostaSemConteudo();
         });
     }

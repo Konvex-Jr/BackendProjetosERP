@@ -42,7 +42,10 @@ export default class AvisoRepositoryMemory implements AvisoRepositoryInterface {
     }
 
     async apagarLidosAntes(codigoUsuario: string, limite: Date): Promise<void> {
-        this.registros = this.registros.filter((r) => !(r.codigoUsuario === codigoUsuario && r.lidoEm && r.lidoEm < limite));
+        // Como no banco: o pedido de período para aprovar só sai quando o pedido é decidido ou cancelado.
+        this.registros = this.registros.filter(
+            (r) => !(r.codigoUsuario === codigoUsuario && r.lidoEm && r.lidoEm < limite && r.tipo !== "periodo_para_aprovar"),
+        );
     }
 
     async excluirDoPedido(codigoPedido: string, tipo?: TipoAviso): Promise<void> {

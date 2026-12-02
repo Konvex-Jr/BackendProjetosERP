@@ -58,7 +58,7 @@ Regras:
 - Quem vê o quê: a própria pessoa e quem gere o cadastro dela recebem a data inteira. Os demais recebem só `aniversario` no formato `MM-DD` (perfil da pessoa). Nunca idade.
 - Aniversariantes do dia: pessoas ativas na EJ cujo dia e mês são hoje no fuso de São Paulo. Quem nasceu em 29/02 comemora em 28/02 nos anos não bissextos.
 - `GET /aniversariantes/hoje` (qualquer logado): `{ dia, visto, pessoas: [{ codigo, nome, foto, cargo, area }] }`. `visto` = `parabens_visto_em` é hoje.
-- `POST /aniversariantes/visto`: grava hoje em `parabens_visto_em` de quem chama.
+- `POST /aniversariantes/visto` com `{ dia }` (o `dia` devolvido pelo GET; vale hoje ou ontem, senão hoje): grava em `parabens_visto_em` de quem chama.
 
 Tela:
 
@@ -81,7 +81,7 @@ Rotas:
 
 Regras:
 
-- Pedido: `fim` obrigatório e até hoje; `fim > inicio`; área existente; cargo existente se informado. Não pode cruzar com período real da pessoa na mesma área, nem com outro pedido pendente dela na mesma área (409 `PEDIDO_SOBREPOSTO`). Com cargo, não pode cruzar com período real com cargo (regra `PERIODO_CARGO_SIMULTANEO` já existente). No máximo 20 pendentes por pessoa.
+- Pedido: `fim` obrigatório e até hoje; `fim > inicio`; área existente; cargo existente se informado. Não pode cruzar com período real da pessoa na mesma área, nem com outro pedido pendente dela na mesma área (409 `PEDIDO_SOBREPOSTO`). O pedido passa pelas mesmas regras do período real (`validarNovoPeriodo`). No máximo 20 pendentes por pessoa.
 - Quem decide: quem gere a pessoa (`exigirGerirPessoa`) e, se o pedido tem cargo, está acima desse cargo (`exigirDarCargo`). O presidente lança os próprios períodos direto, como hoje; o pedido dele só ele mesmo aprova, então a tela não oferece o pedido ao presidente.
 - Aprovar: numa transação, trava o pedido, cria o período pelo caminho atual (`GerirPeriodosArea`, com todas as validações), grava `aprovado` e o `periodo_codigo`. Se o período já não cabe, 409 com a mensagem da regra e o pedido segue pendente.
 - Recusar: grava `recusado` e o motivo.

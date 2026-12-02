@@ -57,3 +57,26 @@ describe("AvisoRepositoryMemory", () => {
         expect(resto[0].lidoEm).toBeNull();
     });
 });
+
+describe("AvisoRepositoryMemory: pedido de período (34a)", () => {
+    test("apagarLidosAntes mantém o pedido para aprovar, que só sai quando o pedido é decidido", async () => {
+        const repo = new AvisoRepositoryMemory();
+        await repo.criarVarios([
+            tarefa("a", "t1"),
+            {
+                codigoUsuario: "a",
+                tipo: "periodo_para_aprovar",
+                codigoTarefa: null,
+                codigoCapacitacao: null,
+                codigoAutor: null,
+                codigoPedido: "p1",
+            },
+        ]);
+        await repo.marcarLidos("a");
+        await repo.apagarLidosAntes("a", new Date(Date.now() + 60000));
+        const resto = await repo.listarDoUsuario("a");
+        expect(resto.map((x) => x.tipo)).toEqual(["periodo_para_aprovar"]);
+        await repo.excluirDoPedido("p1");
+        expect(await repo.listarDoUsuario("a")).toHaveLength(0);
+    });
+});

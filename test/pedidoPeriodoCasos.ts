@@ -156,4 +156,14 @@ export function casosDoRepositorioDePedidos(novaFactory: () => Promise<Repositor
         expect(await tipos(ana)).toEqual([]);
         expect(await tipos(gil)).toHaveLength(2);
     });
+
+    test("apagarLidosAntes mantém o pedido para aprovar lido (só sai com a decisão)", async () => {
+        const pedidos = f.criarPedidoPeriodoRepository();
+        const avisos = f.criarAvisoRepository();
+        const p = await pedidos.criar(pedido());
+        await avisos.criarVarios([aviso(gil.codigo, "periodo_para_aprovar", p.codigo), aviso(gil.codigo, "capacitacao_nova", null)]);
+        await avisos.marcarLidos(gil.codigo);
+        await avisos.apagarLidosAntes(gil.codigo, new Date(Date.now() + 60000));
+        expect((await avisos.listarDoUsuario(gil.codigo)).map((a) => a.tipo)).toEqual(["periodo_para_aprovar"]);
+    });
 }

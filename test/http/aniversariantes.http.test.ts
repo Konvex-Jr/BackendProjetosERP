@@ -223,6 +223,19 @@ describe("Nascimento e aniversariantes (HTTP)", () => {
             expect(r.corpo.visto).toBe(false);
         });
 
+        it("fechar a tela depois da meia-noite grava o dia mostrado, não o do clique", async () => {
+            const ontem = diaDeSaoPaulo();
+            const amanha = new Date(Date.now() + 86_400_000);
+            await nova("Bia Barros", "usr-bia", { nascimento: nascidoNoDia(diaDeSaoPaulo(amanha)) });
+            jest.useFakeTimers({ now: amanha, doNotFake: NAO_TROCAR });
+            // A tela mostrava o dia anterior: os parabéns de hoje ainda aparecem.
+            await servidor.chamar("post", "/aniversariantes/visto", { usuario: ctx.membro, corpo: { dia: ontem } });
+            expect((await hoje()).corpo.visto).toBe(false);
+            // Dia estranho (futuro, antigo, lixo) conta como hoje.
+            await servidor.chamar("post", "/aniversariantes/visto", { usuario: ctx.membro, corpo: { dia: "2020-01-01" } });
+            expect((await hoje()).corpo.visto).toBe(true);
+        });
+
         it("editar o perfil depois de ver os parabéns não desfaz o visto", async () => {
             await servidor.chamar("post", "/aniversariantes/visto", { usuario: ctx.membro, corpo: {} });
             await perfil({ bio: "mudei" });

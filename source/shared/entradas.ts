@@ -13,7 +13,9 @@ export function lerData(valor: unknown, campo = "data"): Date | null {
     const texto = String(valor);
     const soData = /^\d{4}-\d{2}-\d{2}$/.test(texto) ? `${texto}T00:00:00.000Z` : texto;
     const data = new Date(soData);
-    if (Number.isNaN(data.getTime())) {
+    // Dia que não existe ("2001-02-30"): o JavaScript rola para o mês seguinte em vez de recusar.
+    const rolou = soData !== texto && !Number.isNaN(data.getTime()) && data.toISOString().slice(0, 10) !== texto;
+    if (Number.isNaN(data.getTime()) || rolou) {
         throw new ErroValidacao(`O campo ${campo} deve ser uma data válida.`, "DATA_INVALIDA");
     }
     // Descarta a hora: no sistema, data sem hora é sempre meia-noite UTC (ver conversoes.ts e PgConexao.ts).
