@@ -1,4 +1,7 @@
-export type TipoAviso = "tarefa_recebida" | "capacitacao_nova" | "tarefa_para_aprovar" | "tarefa_aprovada" | "tarefa_devolvida";
+export type TipoAvisoDePeriodo = "periodo_para_aprovar" | "periodo_aprovado" | "periodo_recusado";
+
+export type TipoAviso =
+    "tarefa_recebida" | "capacitacao_nova" | "tarefa_para_aprovar" | "tarefa_aprovada" | "tarefa_devolvida" | TipoAvisoDePeriodo;
 
 export interface NovoAviso {
     codigoUsuario: string;
@@ -6,10 +9,13 @@ export interface NovoAviso {
     codigoTarefa: string | null;
     codigoCapacitacao: string | null;
     codigoAutor: string | null;
+    /** Só nos avisos de pedido de período (sessão 34a); ausente = nulo. */
+    codigoPedido?: string | null;
 }
 
 export interface RegistroAviso extends NovoAviso {
     codigo: string;
+    codigoPedido: string | null;
     criadoEm: Date;
     lidoEm: Date | null;
 }
@@ -22,4 +28,6 @@ export default interface AvisoRepositoryInterface {
     /** Sem `codigos`: todos os não lidos da pessoa. Códigos de outra pessoa são ignorados. */
     marcarLidos(codigoUsuario: string, codigos?: string[]): Promise<void>;
     apagarLidosAntes(codigoUsuario: string, limite: Date): Promise<void>;
+    /** Tira os avisos de um pedido de período (todos, ou só os do tipo informado), lidos ou não, de qualquer pessoa. */
+    excluirDoPedido(codigoPedido: string, tipo?: TipoAviso): Promise<void>;
 }
