@@ -5,6 +5,7 @@ import StatusPessoa, { STATUS_DE_SAIDA } from "../../domain/enum/StatusPessoa";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
+import { removerContaGoogle } from "../google/acessoGoogle";
 
 export interface AlterarStatusPessoaInput {
     codigo: string;
@@ -30,15 +31,30 @@ export interface AlterarStatusPessoaOutput {
 /**
  * PR-01 e RN-01: a saída muda o status para Inativo e registra a data.
  * Nada é apagado: projetos, tarefas, documentos e capacitações continuam ligados à pessoa.
+ * Só a conta Google conectada sai (sessão 34b), e a chave é revogada no Google depois do COMMIT.
  */
 export default class AlterarStatusPessoa {
     constructor(private readonly factory: RepositoryFactoryInterface) {}
 
     async execute(input: AlterarStatusPessoaInput): Promise<AlterarStatusPessoaOutput> {
+        let revogarGoogle = async () => {};
+        const saida = await this.factory.emTransacao(async (tx) => {
+            const r = await this.alterar(tx, input);
+            revogarGoogle = r.revogarGoogle;
+            return r.saida;
+        });
+        await revogarGoogle();
+        return saida;
+    }
+
+    private async alterar(
+        factory: RepositoryFactoryInterface,
+        input: AlterarStatusPessoaInput,
+    ): Promise<{ saida: AlterarStatusPessoaOutput; revogarGoogle: () => Promise<void> }> {
         if (!Object.values(StatusPessoa).includes(input.status)) {
             throw new ErroValidacao("Status de pessoa inválido.", "STATUS_PESSOA_INVALIDO");
         }
-        const usuarios = this.factory.criarUsuarioRepository();
+        const usuarios = factory.criarUsuarioRepository();
         const atual = await usuarios.buscarPorCodigo(input.codigo);
         if (!atual) throw new ErroNaoEncontrado("Usuário não encontrado.");
 
@@ -69,15 +85,19 @@ export default class AlterarStatusPessoa {
 
         let participacoesEncerradas = 0;
         let periodosEncerrados = 0;
-        // Quem fica sem acesso (saída) tem as sessões encerradas na hora.
+        let revogarGoogle = async () => {};
+        // Quem fica sem acesso (saída) tem as sessões encerradas na hora e perde a conta Google conectada.
         if (!usuario.ativo) {
-            await this.factory.criarRefreshTokenRepository().revogarTodosDoUsuario(usuario.codigo);
+            await factory.criarRefreshTokenRepository().revogarTodosDoUsuario(usuario.codigo);
+        }
+        if (!usuario.ativo || saindo) {
+            revogarGoogle = await removerContaGoogle(factory, usuario.codigo);
         }
         if (saindo) {
             // Quem sai deixa as áreas na data de saída, mesmo mantendo as participações (spec 23, seção 5.2).
-            periodosEncerrados = await this.factory.criarPeriodoAreaRepository().encerrarAbertosDe(usuario.codigo, dataSaida!);
+            periodosEncerrados = await factory.criarPeriodoAreaRepository().encerrarAbertosDe(usuario.codigo, dataSaida!);
             if (input.encerrarParticipacoes !== false) {
-                const projetos = this.factory.criarProjetoRepository();
+                const projetos = factory.criarProjetoRepository();
                 for (const projeto of await projetos.listarPorMembro(usuario.codigo)) {
                     const aberta = projeto.participacaoAtivaDe(usuario.codigo);
                     if (!aberta) continue;
@@ -93,6 +113,6 @@ export default class AlterarStatusPessoa {
                 }
             }
         }
-        return { usuario, participacoesEncerradas, periodosEncerrados };
+        return { saida: { usuario, participacoesEncerradas, periodosEncerrados }, revogarGoogle };
     }
 }

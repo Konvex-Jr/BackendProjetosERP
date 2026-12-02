@@ -366,6 +366,10 @@ export const MENSAGENS_DE_ERRO = {
         NAO_ENCONTRADA: "Foto não encontrada.",
     },
 
+    GOOGLE: {
+        INDISPONIVEL: "A ligação com o Google Agenda não está ativa neste servidor. Avise a gestão.",
+    },
+
     GERAL: {
         ERRO_INTERNO: "Ocorreu um erro interno.",
         RECURSO_NAO_ENCONTRADO: "Recurso não encontrado.",

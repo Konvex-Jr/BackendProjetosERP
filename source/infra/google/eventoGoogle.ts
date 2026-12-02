@@ -1,7 +1,7 @@
-import { EventoGoogleBruto, FalhaGoogle } from "../../domain/interfaces/GoogleAgendaInterface";
+import { ESCOPO_AGENDA, EventoGoogleBruto, FalhaGoogle } from "../../domain/interfaces/GoogleAgendaInterface";
 import { FUSO_KONVEX_HORAS } from "../../domain/enum/TipoCapacitacao";
 
-export const ESCOPO_AGENDA = "https://www.googleapis.com/auth/calendar.events";
+export { ESCOPO_AGENDA };
 
 const DIA_MS = 86_400_000;
 const MOTIVOS_DE_LIMITE = ["ratelimitexceeded", "userratelimitexceeded", "quotaexceeded", "dailylimitexceeded"];

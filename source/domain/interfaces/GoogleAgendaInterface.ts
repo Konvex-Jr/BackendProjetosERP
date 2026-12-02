@@ -1,3 +1,6 @@
+/** Escopo da agenda pedido no consentimento; sem ele a conexão é recusada (`sem_permissao`). */
+export const ESCOPO_AGENDA = "https://www.googleapis.com/auth/calendar.events";
+
 export type FalhaGoogle = "reconectar" | "sem_acesso" | "falhou";
 
 /** Só o tipo da falha: nunca carrega token, código nem corpo de resposta do Google. */

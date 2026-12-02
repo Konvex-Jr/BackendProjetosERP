@@ -745,6 +745,43 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/aniversariantes/visto": {
         post: operation(["Usuários"], "Marcar que quem está logado já viu a tela de parabéns hoje. 204"),
     },
+    "/google/situacao": {
+        get: operation(
+            ["Usuários"],
+            "Conta Google de quem está logado (sessão 34b; todo logado; não chama o Google): { disponivel, conectado, email, precisaReconectar }. disponivel false = recurso desligado no servidor",
+        ),
+    },
+    "/google/conectar": {
+        post: operation(
+            ["Usuários"],
+            "Começar a conexão (corpo {}): devolve { url } do consentimento do Google, com um estado de uso único que vale 10 minutos. 409 GOOGLE_INDISPONIVEL com o recurso desligado",
+            json,
+        ),
+    },
+    "/google/retorno": {
+        get: {
+            ...operation(
+                ["Usuários"],
+                "Volta do consentimento (pública; quem chama é o navegador, vindo do Google). Responde sempre 302 para APP_URL/#/perfil?google=<motivo>: ok, cancelado, outra_conta (conta diferente do e-mail de login), fora_do_dominio, sem_permissao (sem a permissão da agenda), expirado (estado ausente, usado, vencido ou pessoa fora da EJ) ou falhou. Nunca leva detalhe técnico",
+                {
+                    security: [],
+                    parameters: ["code", "state", "error"].map((name) => ({
+                        name,
+                        in: "query",
+                        required: false,
+                        schema: { type: "string" },
+                    })),
+                },
+            ),
+            responses: { "302": { description: "Redireciona para o Meu perfil com o motivo em ?google=." } },
+        },
+    },
+    "/google/conexao": {
+        delete: operation(
+            ["Usuários"],
+            "Desconectar: revoga a chave no Google (se falhar, segue) e apaga a conta. 204, também sem conta conectada. Os eventos já criados continuam no Google",
+        ),
+    },
     "/usuarios/{codigo}/periodos": {
         get: operation(["Usuários"], "Períodos da pessoa nas áreas (abertos primeiro; todos os logados)", comCodigo()),
         post: operation(
