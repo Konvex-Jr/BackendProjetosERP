@@ -210,6 +210,19 @@ troca.
     Google é tentada depois do COMMIT (padrão dos arquivos da 24b).
 15. **Participante que saiu da EJ** e segue na reunião continua convidado no Google.
 
+### 5.11 O "Link da agenda" do perfil sai (usuário, 02/12)
+
+O cartão "Google Agenda" entra no lugar do campo "Link da agenda" (`calendarioUrl`).
+
+- Migração 038 apaga `usuarios.calendario_url` (os links gravados se perdem; há o backup da publicação).
+- Sai de `pendenciasPerfil`, do `PUT /auth/perfil`, do `PUT /usuarios`, da resposta da pessoa, do Swagger
+  e dos dados fictícios. Corpo antigo que ainda mande `calendarioUrl` é ignorado, sem erro.
+- Front: sai de "Complete seu perfil", do formulário do Meu perfil, de `linksPerfil.js` (cartão do
+  calendário no perfil dos colegas) e de `cadastroPessoa.js`.
+- Decisão do Claude: **conectar o Google não é obrigatório** e não entra em "Complete seu perfil" (o
+  recurso pode estar desligado no servidor e a pessoa pode não querer). O cartão aparece só para a
+  própria pessoa; o perfil visto pelos colegas deixa de ter item de agenda.
+
 ## 6. Decisões do Claude (mudar se o usuário discordar)
 
 1. A conta Google conectada tem de ser a do e-mail de login no ERP.
