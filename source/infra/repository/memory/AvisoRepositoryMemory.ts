@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import AvisoRepositoryInterface, { NovoAviso, RegistroAviso } from "../../../domain/interfaces/AvisoRepositoryInterface";
+import AvisoRepositoryInterface, { NovoAviso, RegistroAviso, TipoAviso } from "../../../domain/interfaces/AvisoRepositoryInterface";
 
 export default class AvisoRepositoryMemory implements AvisoRepositoryInterface {
     private registros: RegistroAviso[] = [];
@@ -17,7 +17,7 @@ export default class AvisoRepositoryMemory implements AvisoRepositoryInterface {
                         !r.lidoEm,
                 );
             if (repetido) continue;
-            this.registros.push({ ...a, codigo: randomUUID(), criadoEm: new Date(), lidoEm: null });
+            this.registros.push({ ...a, codigoPedido: a.codigoPedido ?? null, codigo: randomUUID(), criadoEm: new Date(), lidoEm: null });
             gravados.push(a);
         }
         return gravados;
@@ -42,6 +42,13 @@ export default class AvisoRepositoryMemory implements AvisoRepositoryInterface {
     }
 
     async apagarLidosAntes(codigoUsuario: string, limite: Date): Promise<void> {
-        this.registros = this.registros.filter((r) => !(r.codigoUsuario === codigoUsuario && r.lidoEm && r.lidoEm < limite));
+        // Como no banco: o pedido de período para aprovar só sai quando o pedido é decidido ou cancelado.
+        this.registros = this.registros.filter(
+            (r) => !(r.codigoUsuario === codigoUsuario && r.lidoEm && r.lidoEm < limite && r.tipo !== "periodo_para_aprovar"),
+        );
+    }
+
+    async excluirDoPedido(codigoPedido: string, tipo?: TipoAviso): Promise<void> {
+        this.registros = this.registros.filter((r) => !(r.codigoPedido === codigoPedido && (!tipo || r.tipo === tipo)));
     }
 }

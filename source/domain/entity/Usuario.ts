@@ -5,6 +5,7 @@ import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import SenioridadeUsuario from "./SenioridadeUsuario";
 import Area from "./Area";
 import Cargo from "./Cargo";
+import { aniversarioDe } from "../service/aniversario";
 
 /** Área em que a pessoa está agora: um período em aberto (spec 23, seção 5). */
 export interface AreaAtual {
@@ -43,6 +44,10 @@ export interface DetalhesPessoa {
     dataEntrada?: Date | null;
     dataSaida?: Date | null;
     bio?: string | null;
+    /** Data de nascimento (sessão 34a). Só sai nas respostas para a própria pessoa e para quem gere o cadastro dela. */
+    nascimento?: Date | null;
+    /** Dia (`AAAA-MM-DD`) em que viu a tela de parabéns pela última vez; só `marcarParabensVisto` grava. */
+    parabensVistoEm?: string | null;
 }
 
 export const URL_VALIDA = /^https?:\/\/\S+$/i;
@@ -80,6 +85,8 @@ export default class Usuario {
     readonly dataEntrada: Date | null;
     readonly dataSaida: Date | null;
     readonly bio: string | null;
+    readonly nascimento: Date | null;
+    readonly parabensVistoEm: string | null;
 
     constructor(
         nome: string,
@@ -117,6 +124,8 @@ export default class Usuario {
         this.dataEntrada = detalhes.dataEntrada ?? null;
         this.dataSaida = detalhes.dataSaida ?? null;
         this.bio = textoOuNulo(detalhes.bio);
+        this.nascimento = detalhes.nascimento ?? null;
+        this.parabensVistoEm = detalhes.parabensVistoEm ?? null;
 
         this.validar();
     }
@@ -158,7 +167,23 @@ export default class Usuario {
             dataEntrada: pick("dataEntrada"),
             dataSaida: pick("dataSaida"),
             bio: pick("bio"),
+            nascimento: pick("nascimento"),
+            parabensVistoEm: pick("parabensVistoEm"),
         });
+    }
+
+    /** Mês e dia do aniversário (`MM-DD`): o que os outros podem ver. */
+    get aniversario(): string | null {
+        return aniversarioDe(this.nascimento);
+    }
+
+    /**
+     * Resposta para a própria pessoa e para quem gere o cadastro dela: o `toJSON` mais a data de nascimento
+     * (`AAAA-MM-DD`). O `toJSON` nunca manda o nascimento, porque a pessoa vai embutida em muitas respostas
+     * (equipes, responsáveis, autores) e o ano não pode chegar a mais ninguém (spec 34a, seção 4).
+     */
+    comNascimento() {
+        return { ...this.toJSON(), nascimento: this.nascimento ? this.nascimento.toISOString().slice(0, 10) : null };
     }
 
     toJSON() {
@@ -221,7 +246,7 @@ export default class Usuario {
             }
         }
 
-        for (const data of [this.dataEntrada, this.dataSaida, this.fimTrainee]) {
+        for (const data of [this.dataEntrada, this.dataSaida, this.fimTrainee, this.nascimento]) {
             if (data && Number.isNaN(data.getTime())) {
                 throw new ErroValidacao("Datas de entrada e saída devem ser válidas.", "DATA_PESSOA_INVALIDA");
             }

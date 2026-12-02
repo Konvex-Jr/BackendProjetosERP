@@ -932,6 +932,26 @@ curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/projeto
 
 **Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos (ou só apagar as duas tabelas novas, se nenhum requisito foi criado).
 
+### Publicação da sessão 34a (aniversário e pedido de período): migração 037
+
+O que muda no banco: acrescenta `usuarios.nascimento` e `usuarios.parabens_visto_em`, cria `pedidos_periodo`, acrescenta `avisos.pedido_codigo` e três tipos de aviso. Nada é apagado. Sem consulta prévia. Back e front juntos (o back novo devolve a pendência `nascimento`, que o front antigo não sabe pedir).
+
+**Aviso à equipe antes de publicar:** depois do deploy, **todos** passam pela tela "Complete seu perfil" na primeira entrada, para informar a data de nascimento. É esperado.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 037_aniversario_pedidos.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/aniversariantes/hoje   # 401
+```
+
+**Parte 4, pela tela:** ao entrar, o sistema pede a data de nascimento; depois de salvar, "Meu perfil" mostra o aniversário e, em **Áreas e cargos**, o botão **Pedir inclusão de período** (não aparece para o presidente, que lança os próprios períodos). Um pedido feito por um membro aparece no sininho de quem cuida do cadastro dele.
+
+**Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.

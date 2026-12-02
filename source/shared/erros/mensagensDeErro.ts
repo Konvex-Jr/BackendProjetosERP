@@ -28,6 +28,8 @@ export const MENSAGENS_DE_ERRO = {
         FIM_TRAINEE_ANTES_DA_ENTRADA: "O fim do trainee (fimTrainee) não pode ser antes da data de entrada (dataEntrada).",
         FIM_TRAINEE_NO_FUTURO: "O fim do trainee (fimTrainee) não pode ser no futuro.",
         ENTRADA_NO_FUTURO: "A data de entrada na EJ não pode ser no futuro.",
+        NASCIMENTO_INVALIDO: "A data de nascimento (nascimento) deve ser uma data real, de quem tem de 14 a 100 anos.",
+        NASCIMENTO_OBRIGATORIO: "Informe a data de nascimento (nascimento): ela não pode ficar vazia.",
         FIM_TRAINEE_COM_TRAINEE: "Quem ainda é trainee não tem fim do trainee (fimTrainee).",
         EMAIL_PESSOAL_INVALIDO: "O e-mail pessoal (emailPessoal) deve ser um e-mail válido de até 254 caracteres.",
         MOTIVO_SAIDA_OBRIGATORIO: "Informe o motivo da saída (motivoSaida).",
@@ -135,6 +137,18 @@ export const MENSAGENS_DE_ERRO = {
         TROCA_SO_ABERTO: "Só dá para trocar o cargo de um período em aberto.",
         TROCA_MESMO_CARGO: "Escolha um cargo diferente do atual (campo codigoCargo).",
         TROCA_DATA: (inicio: string) => `A data da troca (campo data) deve ser depois do início do período atual (${inicio}).`,
+    },
+
+    PEDIDO_PERIODO: {
+        SO_A_PROPRIA_PESSOA: "Só a própria pessoa pede a inclusão de um período ou cancela o pedido.",
+        SEM_ACESSO: "Só a própria pessoa e quem gere o cadastro dela veem os pedidos de período.",
+        SO_PASSADO: "O pedido é só para períodos já encerrados: informe o fim (fim), até hoje. O período atual é com a gestão.",
+        SOBREPOSTO_A_PEDIDO: (inicio: string, fim: string) =>
+            `Você já tem um pedido aguardando aprovação nesta área que se sobrepõe a este (de ${inicio} até ${fim}).`,
+        LIMITE: (maximo: number) => `Você já tem ${maximo} pedidos aguardando aprovação. Espere a decisão ou cancele algum.`,
+        JA_DECIDIDO: "Este pedido já foi decidido ou cancelado. Recarregue a página.",
+        MOTIVO_OBRIGATORIO: "Informe o motivo da recusa (motivo).",
+        MOTIVO_LONGO: (maximo: number) => `O motivo da recusa (motivo) deve ter até ${maximo} caracteres.`,
     },
 
     TAREFA: {

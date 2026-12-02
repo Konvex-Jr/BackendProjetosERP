@@ -19,6 +19,7 @@ import CapacitacaoFeedbackRepositoryInterface from "./CapacitacaoFeedbackReposit
 import AreaRepositoryInterface from "./AreaRepositoryInterface";
 import CargoRepositoryInterface from "./CargoRepositoryInterface";
 import PeriodoAreaRepositoryInterface from "./PeriodoAreaRepositoryInterface";
+import PedidoPeriodoRepositoryInterface from "./PedidoPeriodoRepositoryInterface";
 import RefreshTokenRepositoryInterface from "./RefreshTokenRepositoryInterface";
 import ComentarioTarefaRepositoryInterface from "./ComentarioTarefaRepositoryInterface";
 import BibliotecaRepositoryInterface from "./BibliotecaRepositoryInterface";
@@ -55,6 +56,8 @@ export default interface RepositoryFactoryInterface {
     criarCargoRepository(): CargoRepositoryInterface;
     criarPermissoesRepository(): PermissoesRepositoryInterface;
     criarPeriodoAreaRepository(): PeriodoAreaRepositoryInterface;
+    /** Pedidos de período pela própria pessoa (sessão 34a); separados dos períodos de propósito. */
+    criarPedidoPeriodoRepository(): PedidoPeriodoRepositoryInterface;
     criarRegrasPrecificacaoRepository(): RegrasPrecificacaoRepositoryInterface;
     criarRefreshTokenRepository(): RefreshTokenRepositoryInterface;
     criarLinkSenhaRepository(): LinkSenhaRepositoryInterface;

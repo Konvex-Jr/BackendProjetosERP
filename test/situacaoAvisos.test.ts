@@ -42,6 +42,31 @@ const montar = (tarefas: Tarefa[], o: { capacitacoes?: Capacitacao[]; paraAprova
     montarAcao({ codigoUsuario: "u1", hoje: HOJE, tarefas, paraAprovar: o.paraAprovar ?? [], capacitacoes: o.capacitacoes ?? [] });
 
 describe("montarAcao", () => {
+    it("pedidos de período (34a): depois das tarefas para aprovar, o mais antigo primeiro", () => {
+        const periodo = (codigo: string, em: string) => ({
+            motivo: "periodo_para_aprovar" as const,
+            pessoa: { codigo: "u7", nome: "Ana", foto: null },
+            pedido: { codigo, area: { codigo: "a1", nome: "Pessoas" }, cargo: null, inicio: "2025-03-01", fim: "2025-09-01" },
+            pedidoEm: em,
+        });
+        const emAnalise = tarefa("t1", "2026-11-25T00:00:00Z", { status: StatusTarefa.ANALISE, resp: ["u2"] });
+        const r = montarAcao({
+            codigoUsuario: "u1",
+            hoje: HOJE,
+            tarefas: [tarefa("a", "2026-11-16T00:00:00Z"), tarefa("b", "2026-11-18T00:00:00Z")],
+            paraAprovar: [pedido(emAnalise, "2026-11-17T10:00:00Z")],
+            periodosParaAprovar: [periodo("novo", "2026-11-17T09:00:00.000Z"), periodo("velho", "2026-11-10T09:00:00.000Z")],
+            capacitacoes: [],
+        });
+        expect(r.map((i) => `${i.motivo}:${"tarefa" in i ? i.tarefa.codigo : "pedido" in i ? i.pedido.codigo : ""}`)).toEqual([
+            "atrasada:a",
+            "para_aprovar:t1",
+            "periodo_para_aprovar:velho",
+            "periodo_para_aprovar:novo",
+            "vence_hoje:b",
+        ]);
+    });
+
     it("atrasada com dias, vence hoje, vence amanhã; depois de amanhã fica de fora", () => {
         const r = montar([
             tarefa("a", "2026-11-16T15:00:00Z"),
@@ -93,7 +118,9 @@ describe("montarAcao", () => {
                 ],
             },
         );
-        expect(r.map((i) => `${i.motivo}:${"tarefa" in i ? i.tarefa.codigo : i.capacitacao.codigo}`)).toEqual([
+        expect(
+            r.map((i) => `${i.motivo}:${"tarefa" in i ? i.tarefa.codigo : "capacitacao" in i ? i.capacitacao.codigo : i.pedido.codigo}`),
+        ).toEqual([
             "atrasada:velho",
             "atrasada:novo",
             "para_aprovar:ap1",

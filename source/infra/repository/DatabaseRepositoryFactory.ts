@@ -33,6 +33,7 @@ import RequisitoRepositoryDatabase from "./database/RequisitoRepositoryDatabase"
 import AreaRepositoryDatabase from "./database/AreaRepositoryDatabase";
 import CargoRepositoryDatabase from "./database/CargoRepositoryDatabase";
 import PeriodoAreaRepositoryDatabase from "./database/PeriodoAreaRepositoryDatabase";
+import PedidoPeriodoRepositoryDatabase from "./database/PedidoPeriodoRepositoryDatabase";
 import LinkSenhaRepositoryDatabase from "./database/LinkSenhaRepositoryDatabase";
 import RefreshTokenRepositoryDatabase from "./database/RefreshTokenRepositoryDatabase";
 import ComentarioTarefaRepositoryDatabase from "./database/ComentarioTarefaRepositoryDatabase";
@@ -128,6 +129,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarPeriodoAreaRepository() {
         return new PeriodoAreaRepositoryDatabase(this.conexao);
+    }
+
+    criarPedidoPeriodoRepository() {
+        return new PedidoPeriodoRepositoryDatabase(this.conexao);
     }
 
     criarComentarioTarefaRepository() {

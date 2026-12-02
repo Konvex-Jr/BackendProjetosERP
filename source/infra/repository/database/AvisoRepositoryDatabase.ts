@@ -11,11 +11,11 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
         const gravados: NovoAviso[] = [];
         for (const a of avisos) {
             const linhas = await this.conexao.consultar(
-                `INSERT INTO avisos (usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo)
-                 VALUES ($1, $2, $3, $4, $5)
+                `INSERT INTO avisos (usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo, pedido_codigo)
+                 VALUES ($1, $2, $3, $4, $5, $6)
                  ON CONFLICT (usuario_codigo, tarefa_codigo) WHERE tipo = 'tarefa_recebida' AND lido_em IS NULL DO NOTHING
                  RETURNING codigo`,
-                [a.codigoUsuario, a.tipo, a.codigoTarefa, a.codigoCapacitacao, a.codigoAutor],
+                [a.codigoUsuario, a.tipo, a.codigoTarefa, a.codigoCapacitacao, a.codigoAutor, a.codigoPedido ?? null],
             );
             if (linhas.length) gravados.push(a);
         }
@@ -24,7 +24,7 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
 
     async listarDoUsuario(codigoUsuario: string): Promise<RegistroAviso[]> {
         const linhas = await this.conexao.consultar(
-            `SELECT codigo, usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo, criado_em, lido_em
+            `SELECT codigo, usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo, pedido_codigo, criado_em, lido_em
              FROM avisos WHERE usuario_codigo = $1 ORDER BY criado_em DESC, codigo`,
             [codigoUsuario],
         );
@@ -35,6 +35,7 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
             codigoTarefa: l.tarefa_codigo,
             codigoCapacitacao: l.capacitacao_codigo,
             codigoAutor: l.autor_codigo,
+            codigoPedido: l.pedido_codigo ?? null,
             criadoEm: l.criado_em,
             lidoEm: l.lido_em,
         }));
@@ -56,9 +57,18 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
     }
 
     async apagarLidosAntes(codigoUsuario: string, limite: Date): Promise<void> {
-        await this.conexao.consultar("DELETE FROM avisos WHERE usuario_codigo = $1 AND lido_em IS NOT NULL AND lido_em < $2", [
-            codigoUsuario,
-            limite,
+        // O pedido de período para aprovar (34a) sustenta um item de "Precisa de você": só sai quando o pedido é
+        // decidido ou cancelado, nunca por tempo ("marcar tudo como lido" também o marca).
+        await this.conexao.consultar(
+            "DELETE FROM avisos WHERE usuario_codigo = $1 AND lido_em IS NOT NULL AND lido_em < $2 AND tipo <> 'periodo_para_aprovar'",
+            [codigoUsuario, limite],
+        );
+    }
+
+    async excluirDoPedido(codigoPedido: string, tipo?: TipoAviso): Promise<void> {
+        await this.conexao.consultar("DELETE FROM avisos WHERE pedido_codigo = $1 AND ($2::text IS NULL OR tipo = $2)", [
+            codigoPedido,
+            tipo ?? null,
         ]);
     }
 }

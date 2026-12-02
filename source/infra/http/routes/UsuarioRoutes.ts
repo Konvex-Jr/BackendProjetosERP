@@ -23,7 +23,9 @@ import RespostaArquivo from "../RespostaArquivo";
 import RespostaSemConteudo from "../RespostaSemConteudo";
 import ObterPerfilPessoa from "../../../useCases/pessoas/ObterPerfilPessoa";
 import GerirPeriodosArea, { PeriodoAreaEntrada } from "../../../useCases/pessoas/GerirPeriodosArea";
+import GerirPedidosPeriodo from "../../../useCases/pessoas/GerirPedidosPeriodo";
 import { comAreasAtuais } from "../../../useCases/pessoas/areasAtuais";
+import { alvoNaHierarquia, posicoesDosCargos } from "../../../useCases/pessoas/posicaoNaHierarquia";
 import Usuario from "../../../domain/entity/Usuario";
 import { EntradaPerfilPessoa, lerStatusPessoa, pendenciasPerfil } from "../../../useCases/pessoas/dadosPessoa";
 import { exigirAutenticado, exigirPermissao, Permissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
@@ -70,6 +72,7 @@ function lerPerfil(body: any): EntradaPerfilPessoa {
         emailPessoal: texto("emailPessoal"),
         ingresso: texto("ingresso"),
         dataEntrada: body.dataEntrada === undefined ? undefined : lerData(body.dataEntrada, "dataEntrada"),
+        nascimento: body.nascimento === undefined ? undefined : lerData(body.nascimento, "nascimento"),
         fimTrainee: body.fimTrainee === undefined ? undefined : lerData(body.fimTrainee, "fimTrainee"),
         bio: texto("bio"),
     };
@@ -87,10 +90,23 @@ export default class UsuarioRoutes implements ModelRoutes {
         return comAreasAtuais(this.repositoryFactory, usuario);
     }
 
+    /**
+     * Sessão 34a: a pessoa para quem gere o cadastro dela (ou para ela mesma), com a data de nascimento.
+     * Só depois de `exigirGerir` ou de conferir que é a própria pessoa; os demais recebem `responderPessoa`.
+     */
+    private async responderComNascimento(usuario: Usuario) {
+        return (await this.responderPessoa(usuario)).comNascimento();
+    }
+
+    /** A pessoa como `quem` pode vê-la: com o nascimento só para ela mesma e para quem gere o cadastro dela. */
+    private async responderPara(quem: UsuarioAutenticado, usuario: Usuario) {
+        const veNascimento = quem.codigo === usuario.codigo || podeGerirPessoa(quem, await this.alvoNaHierarquia(usuario));
+        return veNascimento ? this.responderComNascimento(usuario) : this.responderPessoa(usuario);
+    }
+
     /** A própria pessoa (login, retomar, link de senha, /auth/me, perfil): com `pendenciasPerfil` para a tela bloquear. */
     private async responderEu(usuario: Usuario) {
-        const pessoa = await this.responderPessoa(usuario);
-        return { ...pessoa.toJSON(), pendenciasPerfil: pendenciasPerfil(usuario) };
+        return { ...(await this.responderComNascimento(usuario)), pendenciasPerfil: pendenciasPerfil(usuario) };
     }
 
     private async comPendencias<T extends { usuario: Usuario }>(sessao: T) {
@@ -99,38 +115,12 @@ export default class UsuarioRoutes implements ModelRoutes {
 
     /** A pessoa como a hierarquia a vê (sessão 31a): a posição do cargo atual ou, sem cargo aberto, do último. */
     private async alvoNaHierarquia(alvo: Usuario): Promise<AlvoDaHierarquia> {
-        return { codigo: alvo.codigo, cargo: (await this.posicoesDosCargos([alvo.codigo])).get(alvo.codigo) ?? null };
+        return alvoNaHierarquia(this.repositoryFactory, alvo);
     }
 
-    /**
-     * Posição de cada pessoa na hierarquia, numa leitura só: a do cargo do período aberto; sem cargo aberto
-     * (ex.: saiu da EJ, períodos encerrados), a do cargo do período com cargo mais recente. Assim um ex-diretor
-     * inativo continua acima do gerente, que não o reativa nem troca o e-mail dele (revisão da 31a).
-     */
+    /** Posição de cada pessoa na hierarquia, numa leitura só (ver posicaoNaHierarquia.ts). */
     private async posicoesDosCargos(codigos: string[]): Promise<Map<string, { posicao: number }>> {
-        const quem = new Set(codigos);
-        const areas = await this.repositoryFactory.criarAreaRepository().listar();
-        const periodos = (await this.repositoryFactory.criarPeriodoAreaRepository().listarDasAreas(areas.map((a) => a.codigo))).filter(
-            (p) => quem.has(p.codigoUsuario) && p.cargo,
-        );
-        const cargos = new Map((await this.repositoryFactory.criarCargoRepository().listar()).map((c) => [c.codigo, c]));
-        // Ordem: aberto primeiro; depois o fim mais recente; depois o início mais recente.
-        const chave = (p: (typeof periodos)[number]) => [p.aberto ? 1 : 0, p.fim?.getTime() ?? 0, p.inicio.getTime()];
-        const maisNovo = (a: (typeof periodos)[number], b: (typeof periodos)[number]) => {
-            const [x, y] = [chave(a), chave(b)];
-            return (x[0] - y[0] || x[1] - y[1] || x[2] - y[2]) > 0;
-        };
-        const maisRecente = new Map<string, (typeof periodos)[number]>();
-        for (const p of periodos) {
-            const atual = maisRecente.get(p.codigoUsuario);
-            if (!atual || maisNovo(p, atual)) maisRecente.set(p.codigoUsuario, p);
-        }
-        const posicoes = new Map<string, { posicao: number }>();
-        for (const [codigo, p] of maisRecente) {
-            const cargo = cargos.get(p.cargo!.codigo);
-            if (cargo) posicoes.set(codigo, { posicao: cargo.posicao });
-        }
-        return posicoes;
+        return posicoesDosCargos(this.repositoryFactory, codigos);
     }
 
     /** `pessoas.gerir` e a pessoa abaixo do seu cargo; devolve quem gere. */
@@ -240,8 +230,19 @@ export default class UsuarioRoutes implements ModelRoutes {
         // o resto (inclusive os períodos de área e cargo) é com a gestão.
         this.http.route("put", "/auth/perfil", true, async (_p: any, body: any) => {
             const eu = exigirAutenticado(body.user);
-            const { nomeExibicao, telefone, linkedinUrl, calendarioUrl, githubUrl, curso, emailPessoal, ingresso, dataEntrada, bio } =
-                lerPerfil(body);
+            const {
+                nomeExibicao,
+                telefone,
+                linkedinUrl,
+                calendarioUrl,
+                githubUrl,
+                curso,
+                emailPessoal,
+                ingresso,
+                dataEntrada,
+                bio,
+                nascimento,
+            } = lerPerfil(body);
             const editado = await new EditarUsuario(f).execute(
                 {
                     codigo: eu.codigo,
@@ -255,6 +256,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                     ingresso,
                     dataEntrada,
                     bio,
+                    nascimento,
                     avisosEmail: body.avisosEmail,
                 },
                 { autoEdicao: true },
@@ -299,19 +301,31 @@ export default class UsuarioRoutes implements ModelRoutes {
             });
             // Sessão 31a: a tela obedece a `podeGerir` (pessoas.gerir e a pessoa abaixo do cargo de quem olha).
             const posicoes = await this.posicoesDosCargos(pessoas.map((p) => p.codigo));
-            return pessoas.map((p) => ({
-                ...p.toJSON(),
-                podeGerir: podeGerirPessoa(body.user, { codigo: p.codigo, cargo: posicoes.get(p.codigo) ?? null }),
-            }));
+            return pessoas.map((p) => {
+                const podeGerir = podeGerirPessoa(body.user, { codigo: p.codigo, cargo: posicoes.get(p.codigo) ?? null });
+                // Sessão 34a: a data de nascimento só para quem gere o cadastro e para a própria pessoa.
+                const veNascimento = podeGerir || body.user?.codigo === p.codigo;
+                return { ...(veNascimento ? p.comNascimento() : p.toJSON()), podeGerir };
+            });
         });
 
-        this.http.route("get", "/usuarios/:codigo", true, async (params: any) =>
-            this.responderPessoa(await this.buscarAlvo(params.codigo)),
+        this.http.route("get", "/usuarios/:codigo", true, async (params: any, body: any) =>
+            this.responderPara(exigirAutenticado(body.user), await this.buscarAlvo(params.codigo)),
         );
 
         this.http.route("get", "/usuarios/:codigo/perfil", true, async (params: any, body: any) => {
-            const perfil = await new ObterPerfilPessoa(f).execute(params.codigo, exigirAutenticado(body.user));
-            return { ...perfil, podeGerir: podeGerirPessoa(body.user, await this.alvoNaHierarquia(perfil.usuario)) };
+            const eu = exigirAutenticado(body.user);
+            const perfil = await new ObterPerfilPessoa(f).execute(params.codigo, eu);
+            const podeGerir = podeGerirPessoa(eu, await this.alvoNaHierarquia(perfil.usuario));
+            // Sessão 34a: todos veem o aniversário (mês e dia); a data inteira, só a própria pessoa e quem gere o cadastro.
+            const veNascimento = podeGerir || eu.codigo === perfil.usuario.codigo;
+            const usuario = {
+                ...(veNascimento ? perfil.usuario.comNascimento() : perfil.usuario.toJSON()),
+                aniversario: perfil.usuario.aniversario,
+            };
+            // O presidente lança os próprios períodos direto; os demais pedem a inclusão dos passados (sessão 34a).
+            const podePedirPeriodo = eu.codigo === perfil.usuario.codigo && !podeGerir;
+            return { ...perfil, usuario, podeGerir, podePedirPeriodo };
         });
 
         // Períodos por área (sessão 23a): todos os logados leem, como o perfil; só a gestão grava.
@@ -360,6 +374,38 @@ export default class UsuarioRoutes implements ModelRoutes {
             return new RespostaSemConteudo();
         });
 
+        // Sessão 34a: a própria pessoa pede a inclusão de um período passado; quem gere o cadastro dela decide.
+        // As permissões ficam no caso de uso (dependem do pedido lido: de quem é e que cargo pede).
+        this.http.route("get", "/usuarios/:codigo/pedidos-periodo", true, async (params: any, body: any) =>
+            new GerirPedidosPeriodo(f).listar(params.codigo, exigirAutenticado(body.user)),
+        );
+
+        this.http.route("post", "/usuarios/:codigo/pedidos-periodo", true, async (params: any, body: any) => {
+            const eu = exigirAutenticado(body.user);
+            // 403 antes de ler o corpo: quem não é a própria pessoa não descobre nada pelos erros de validação.
+            if (eu.codigo !== params.codigo) throw new ErroProibido(MENSAGENS_DE_ERRO.PEDIDO_PERIODO.SO_A_PROPRIA_PESSOA);
+            const entrada = {
+                codigoArea: lerCodigoArea(body?.codigoArea),
+                codigoCargo: body?.codigoCargo ? String(body.codigoCargo) : null,
+                inicio: lerDataObrigatoria(body?.inicio, "inicio"),
+                fim: lerData(body?.fim, "fim"),
+            };
+            return new GerirPedidosPeriodo(f).pedir(params.codigo, entrada, eu);
+        });
+
+        this.http.route("delete", "/usuarios/:codigo/pedidos-periodo/:pedido", true, async (params: any, body: any) => {
+            await new GerirPedidosPeriodo(f).cancelar(params.codigo, params.pedido, exigirAutenticado(body.user));
+            return new RespostaSemConteudo();
+        });
+
+        this.http.route("post", "/usuarios/:codigo/pedidos-periodo/:pedido/aprovar", true, async (params: any, body: any) =>
+            new GerirPedidosPeriodo(f).aprovar(params.codigo, params.pedido, exigirAutenticado(body.user)),
+        );
+
+        this.http.route("post", "/usuarios/:codigo/pedidos-periodo/:pedido/recusar", true, async (params: any, body: any) =>
+            new GerirPedidosPeriodo(f).recusar(params.codigo, params.pedido, body?.motivo, exigirAutenticado(body.user)),
+        );
+
         this.http.route("get", "/senioridades", true, async () => f.criarSenioridadeRepository().listar());
 
         this.http.route("post", "/usuarios", true, async (_p: any, body: any) => {
@@ -372,8 +418,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                 status: lerStatusPessoa(body.status),
                 ...lerPerfil(body),
             });
-            const pessoa = await this.responderPessoa(criado.usuario);
-            return { ...pessoa.toJSON(), conviteEnviado: criado.conviteEnviado };
+            return { ...(await this.responderComNascimento(criado.usuario)), conviteEnviado: criado.conviteEnviado };
         });
 
         // Reenvia o convite (quem ainda não definiu senha) ou manda link de redefinição. A gestão nunca vê a senha nem o link.
@@ -395,7 +440,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                 senioridade: lerSenioridade(body),
                 ...lerPerfil(body),
             });
-            return this.responderPessoa(editado);
+            return this.responderComNascimento(editado);
         });
 
         this.http.route("patch", "/usuarios/:codigo/status", true, async (params: any, body: any) => {
@@ -410,7 +455,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                 encerrarParticipacoes: body.encerrarParticipacoes !== false,
             });
             // Trainee que vira Ativo continua nas áreas: a resposta traz as atuais.
-            return { ...resultado, usuario: await this.responderPessoa(resultado.usuario) };
+            return { ...resultado, usuario: await this.responderComNascimento(resultado.usuario) };
         });
 
         // Compatibilidade: DELETE não exclui, só muda o status para Inativo (ADR-006).
