@@ -35,11 +35,12 @@ BEGIN
         LOOP
             IF EXISTS (SELECT 1 FROM tarefas WHERE categoria = cat.codigo)
                AND NOT EXISTS (SELECT 1 FROM areas WHERE lower(unaccent(nome)) = cat.codigo) THEN
+                -- Abaixo de "Projetos" se ela existir; senão, raiz (33d: antes caía na primeira raiz por nome).
                 INSERT INTO areas (nome, area_pai_codigo)
                 VALUES (cat.nome, (
                     SELECT codigo FROM areas
-                    WHERE lower(unaccent(nome)) = 'projetos' OR area_pai_codigo IS NULL
-                    ORDER BY (lower(unaccent(nome)) = 'projetos') DESC, nome
+                    WHERE lower(unaccent(nome)) = 'projetos'
+                    ORDER BY ativa DESC, nome COLLATE "C", codigo
                     LIMIT 1
                 ));
             END IF;
@@ -74,6 +75,14 @@ BEGIN
         ALTER TABLE tarefas DROP CONSTRAINT IF EXISTS tarefas_projeto_ou_categoria;
         ALTER TABLE tarefas DROP CONSTRAINT IF EXISTS tarefas_categoria_valida;
 
+        -- Uma área por categoria, sempre a mesma (33d): com grafias que normalizam igual ("Inovação" e "inovacao"),
+        -- vale a ativa e, entre elas, a primeira pelo nome; antes o UPDATE ... FROM escolhia sem ordem definida.
+        WITH escolha AS (
+            SELECT DISTINCT ON (lower(unaccent(a.nome))) lower(unaccent(a.nome)) AS categoria, g.codigo
+            FROM areas a
+            JOIN projetos g ON g.area_codigo = a.codigo AND g.geral_da_area
+            ORDER BY lower(unaccent(a.nome)), a.ativa DESC, a.nome COLLATE "C", a.codigo
+        )
         UPDATE tarefas t
         SET projeto_codigo = g.codigo,
             coluna_codigo = (
@@ -87,10 +96,9 @@ BEGIN
                 ORDER BY cp.ordem
                 LIMIT 1
             )
-        FROM areas a
-        JOIN projetos g ON g.area_codigo = a.codigo AND g.geral_da_area
+        FROM escolha g
         WHERE t.projeto_codigo IS NULL
-          AND lower(unaccent(a.nome)) = t.categoria;
+          AND g.categoria = t.categoria;
 
         DROP INDEX IF EXISTS idx_tarefas_categoria;
         ALTER TABLE tarefas DROP COLUMN categoria;

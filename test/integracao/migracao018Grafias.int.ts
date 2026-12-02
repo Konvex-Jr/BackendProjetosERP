@@ -184,12 +184,11 @@ descrever("migração 018: grafias e cenários sem avulsa", () => {
             });
         }, 60000);
 
-        // Comportamento atual (possível defeito): sem "Projetos", a primeira área criada vira raiz e as
-        // seguintes ficam abaixo dela, porque a escolha do pai cai na primeira área raiz em ordem alfabética.
-        test("a primeira área criada (Inovação) fica sem pai e as outras ficam abaixo dela", async () => {
+        // 33d: sem "Projetos", as áreas de categoria nascem como raiz (antes a primeira criada virava pai das outras).
+        test("as áreas de categoria ficam sem pai", async () => {
             expect(await areas()).toEqual([
-                { nome: "Capacitação", pai: "Inovação" },
-                { nome: "Execução", pai: "Inovação" },
+                { nome: "Capacitação", pai: null },
+                { nome: "Execução", pai: null },
                 { nome: "Inovação", pai: null },
             ]);
             expect(await projetoDa("Curso")).toEqual({ projeto: "Capacitação · geral", papel: "entrada" });
@@ -205,13 +204,25 @@ descrever("migração 018: grafias e cenários sem avulsa", () => {
             });
         }, 60000);
 
-        // Comportamento atual (possível defeito): o UPDATE ... FROM casa as duas áreas e o PostgreSQL escolhe uma
-        // delas sem ordem definida. O teste só garante que a tarefa foi para um dos dois gerais, uma vez.
-        test("não cria área nova e a avulsa vai para o geral de uma das duas", async () => {
+        // 33d: a escolha é fixa: a ativa e, entre ativas, a primeira pelo nome em ordem de bytes ("I" antes de "i").
+        test("não cria área nova e a avulsa vai sempre para o mesmo geral", async () => {
             expect((await areas()).map((a) => a.nome)).toEqual(["Inovação", "inovacao"]);
-            const destino = await projetoDa("Pesquisar IA");
-            expect(["Inovação · geral", "inovacao · geral"]).toContain(destino.projeto);
+            expect(await projetoDa("Pesquisar IA")).toEqual({ projeto: "Inovação · geral", papel: "entrada" });
             expect((await pool.query("SELECT count(*)::int AS n FROM tarefas")).rows[0].n).toBe(1);
+        });
+    });
+
+    describe("duas grafias iguais, uma inativa", () => {
+        beforeAll(async () => {
+            await cenario(async () => {
+                await inserirArea("Inovação", null, false);
+                await inserirArea("inovacao");
+                await inserirAvulsa("Pesquisar IA", "inovacao");
+            });
+        }, 60000);
+
+        test("a avulsa vai para o geral da área ativa", async () => {
+            expect(await projetoDa("Pesquisar IA")).toEqual({ projeto: "inovacao · geral", papel: "entrada" });
         });
     });
 });
