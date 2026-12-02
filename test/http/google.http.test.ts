@@ -77,7 +77,9 @@ describe("Conexão com o Google (HTTP)", () => {
         expect(await situacao()).toEqual({ disponivel: true, conectado: true, email: ctx.membro.email, precisaReconectar: false });
         const gravada = (await conta())!;
         expect(gravada.refreshToken).not.toContain("refresh:");
-        expect(decifrar(gravada.refreshToken, CHAVE)).toBe(`refresh:${ctx.membro.email}`);
+        expect(decifrar(gravada.refreshToken, CHAVE, ctx.membro.codigo)).toBe(`refresh:${ctx.membro.email}`);
+        // A chave cifrada só serve na linha da própria pessoa.
+        expect(() => decifrar(gravada.refreshToken, CHAVE, ctx.gerente.codigo)).toThrow();
         expect(await acessoDe(ctx.factory, ctx.membro.codigo)).toEqual({
             situacao: "ok",
             accessToken: `acesso:${ctx.membro.email}`,
@@ -122,6 +124,17 @@ describe("Conexão com o Google (HTTP)", () => {
         expect(motivo(r.destino)).toBe("outra_conta");
         expect(await conta()).toBeNull();
         expect(await ctx.factory.criarGoogleContaRepository().buscar(ctx.gerente.codigo)).toBeNull();
+    });
+
+    it("sem EMAIL_DOMINIO vale o domínio da Konvex, não o do e-mail de login", async () => {
+        delete process.env.EMAIL_DOMINIO;
+        try {
+            const r = await voltar({ state: (await pedirEstado()).estado, code: `sim:${ctx.membro.email}` });
+            expect(motivo(r.destino)).toBe("fora_do_dominio");
+            expect(await conta()).toBeNull();
+        } finally {
+            process.env.EMAIL_DOMINIO = "konvex.com.br";
+        }
     });
 
     it("fora do domínio: Gmail e conta comum com o mesmo e-mail (sem hd)", async () => {

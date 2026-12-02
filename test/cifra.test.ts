@@ -31,6 +31,22 @@ describe("cifra AES-256-GCM", () => {
         expect(() => decifrar(tag.join("."), k)).toThrow();
     });
 
+    it("contexto: só decifra com o mesmo; sem contexto dos dois lados também vale", () => {
+        const k = chave();
+        const cifrado = cifrar("texto", k, "usr-a");
+        expect(decifrar(cifrado, k, "usr-a")).toBe("texto");
+        expect(() => decifrar(cifrado, k, "usr-b")).toThrow();
+        expect(() => decifrar(cifrado, k)).toThrow();
+        expect(() => decifrar(cifrar("texto", k), k, "usr-a")).toThrow();
+    });
+
+    it("tag encurtada lança", () => {
+        const k = chave();
+        const partes = cifrar("texto", k).split(".");
+        partes[2] = Buffer.from(partes[2], "base64").subarray(0, 4).toString("base64");
+        expect(() => decifrar(partes.join("."), k)).toThrow();
+    });
+
     it("chave errada lança, sem vazar texto nem chave na mensagem", () => {
         const k = chave();
         const outra = chave();

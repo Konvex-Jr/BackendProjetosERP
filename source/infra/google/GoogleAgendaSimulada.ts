@@ -34,6 +34,8 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
     ultimoAvisar?: boolean;
     /** Refresh tokens revogados, na ordem. */
     readonly revogados: string[] = [];
+    /** Chaves sem valor agora. Conectar de novo emite a mesma `refresh:<e-mail>`, que volta a valer (o real emite outra). */
+    private readonly semValor = new Set<string>();
 
     private readonly agendas = new Map<string, EventoGoogleBruto[]>();
 
@@ -60,6 +62,7 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
         if (!m) throw new ErroGoogle("reconectar");
         const email = (m[2] ?? EMAIL_PADRAO).toLowerCase();
         this.eventosDe(email);
+        this.semValor.delete(`refresh:${email}`);
         return {
             email,
             emailVerificado: true,
@@ -72,7 +75,7 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
 
     async renovar(refreshToken: string) {
         await this.entrar(1000, "token");
-        if (!refreshToken.startsWith("refresh:") || this.revogados.includes(refreshToken)) throw new ErroGoogle("reconectar");
+        if (!refreshToken.startsWith("refresh:") || this.semValor.has(refreshToken)) throw new ErroGoogle("reconectar");
         const email = refreshToken.slice("refresh:".length);
         this.eventosDe(email);
         return { accessToken: `acesso:${email}`, expiraEm: new Date(Date.now() + 3_600_000) };
@@ -80,6 +83,7 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
 
     async revogar(refreshToken: string): Promise<void> {
         this.revogados.push(refreshToken);
+        this.semValor.add(refreshToken);
     }
 
     async listar(accessToken: string, agenda: string, de: Date, ate: Date, limiteMs: number) {
@@ -123,6 +127,10 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
         };
         if (anterior) Object.assign(anterior, novo);
         else lista.push(novo);
+        // Como no Google: cada convidado recebe uma cópia com o mesmo `id`, sem a marca particular de quem criou.
+        this.tirarCopias(evento.id, lista);
+        const { extendedProperties: _marca, ...copia } = novo;
+        for (const email of evento.convidados) this.eventosDe(email).push(structuredClone(copia));
     }
 
     async excluir(accessToken: string, id: string, limiteMs: number): Promise<void> {
@@ -131,6 +139,15 @@ export default class GoogleAgendaSimulada implements GoogleAgendaInterface {
         this.ultimoAvisar = true;
         const posicao = lista.findIndex((e) => e.id === id);
         if (posicao >= 0) lista.splice(posicao, 1);
+        this.tirarCopias(id, lista);
+    }
+
+    /** Tira o evento `id` das agendas dos convidados (todas menos a de quem criou). */
+    private tirarCopias(id: string, deQuemCriou: EventoGoogleBruto[]): void {
+        for (const agenda of this.agendas.values()) {
+            if (agenda === deQuemCriou) continue;
+            for (let i = agenda.length - 1; i >= 0; i--) if (agenda[i].id === id) agenda.splice(i, 1);
+        }
     }
 
     private quemE(accessToken: string): string {

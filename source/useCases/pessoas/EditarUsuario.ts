@@ -70,7 +70,7 @@ export default class EditarUsuario {
             ...detalhes,
         });
         await usuarios.editar(editado);
-        const revogarGoogle = email !== atual.email ? await removerContaGoogle(factory, atual.codigo) : async () => {};
+        const revogarGoogle = email !== atual.email.trim().toLowerCase() ? await removerContaGoogle(factory, atual.codigo) : async () => {};
         // O `editar` não grava a coluna: só a própria pessoa liga ou desliga (e só se mandou o campo).
         if (typeof input.avisosEmail === "boolean" && input.avisosEmail !== atual.avisosEmail) {
             await usuarios.definirAvisosEmail(atual.codigo, input.avisosEmail);

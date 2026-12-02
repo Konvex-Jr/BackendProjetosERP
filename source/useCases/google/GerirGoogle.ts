@@ -19,10 +19,9 @@ export function destinoDoRetorno(motivo: MotivoRetorno): string {
     return `${base}/#/perfil?google=${motivo}`;
 }
 
-/** Domínio aceito: o de `EMAIL_DOMINIO`; sem ele, o do e-mail de login da pessoa. */
-function dominioAceito(emailLogin: string): string {
-    const configurado = (process.env.EMAIL_DOMINIO ?? "").trim().toLowerCase().replace(/^@/, "");
-    return configurado || (emailLogin.split("@")[1] ?? "").toLowerCase();
+/** Domínio aceito: o de `EMAIL_DOMINIO`; sem ele, o da Konvex (o mesmo padrão do `hd` em `criarGoogleAgenda`). */
+function dominioAceito(): string {
+    return (process.env.EMAIL_DOMINIO ?? "").trim().toLowerCase().replace(/^@/, "") || "konvexjr.com.br";
 }
 
 /**
@@ -100,7 +99,7 @@ export default class GerirGoogle {
         const email = String(recebido.email ?? "")
             .trim()
             .toLowerCase();
-        const dominio = dominioAceito(pessoa.email);
+        const dominio = dominioAceito();
         // O domínio do Workspace (`hd`) tem de bater, não só o fim do e-mail: conta comum não tem `hd`.
         if (
             !recebido.emailVerificado ||
@@ -116,7 +115,7 @@ export default class GerirGoogle {
 
         // A chave anterior (reconexão) não é revogada: no Google, revogar derruba a autorização inteira,
         // inclusive a chave nova que acabou de chegar.
-        await contas.salvar({ usuarioCodigo: pessoa.codigo, email, refreshToken: cifrar(recebido.refreshToken, chave) });
+        await contas.salvar({ usuarioCodigo: pessoa.codigo, email, refreshToken: cifrar(recebido.refreshToken, chave, pessoa.codigo) });
         esquecerAcesso(pessoa.codigo);
         return "ok";
     }

@@ -75,7 +75,7 @@ export default class ReuniaoNoGoogle {
 
     /** Grava (cria ou atualiza) o evento e devolve o estado novo da reunião e o resultado para a resposta. */
     async gravar(r: Reuniao, avisar: boolean): Promise<{ estado: Reuniao["googleEstado"]; google: GoogleDaReuniao }> {
-        const tentativa = await this.comChaveDeQuemCriou(r, (token, restante) =>
+        const { tentativa, talvezChegou } = await this.comChaveDeQuemCriou(r, (token, restante) =>
             this.factory.criarGoogleAgenda().gravar(token, eventoDaReuniao(r), avisar, restante),
         );
         if (tentativa === "ok") {
@@ -84,18 +84,17 @@ export default class ReuniaoNoGoogle {
             if (await this.definirEstado(r, "em_dia")) return { estado: "em_dia", google: "gravada" };
             return { estado: r.googleEstado, google: "falhou" };
         }
-        if (tentativa === "falhou") {
-            // O Google ficou desatualizado só se o evento já existia; reunião nunca gravada continua `nunca`.
-            const pendente = jaNoGoogle(r) && (await this.definirEstado(r, "pendente"));
-            return { estado: pendente ? "pendente" : r.googleEstado, google: "falhou" };
-        }
-        return { estado: r.googleEstado, google: tentativa };
+        // `pendente` = pode haver no Google um evento diferente da reunião. Vale para o evento que já existia e
+        // não foi atualizado (falha, quem criou sem chave, recurso desligado) e para a reunião `nunca` cujo
+        // pedido saiu e ficou sem resposta: o Google pode ter gravado, e só `pendente` faz a exclusão apagar.
+        const pendente = (jaNoGoogle(r) || talvezChegou) && (await this.definirEstado(r, "pendente"));
+        return { estado: pendente ? "pendente" : r.googleEstado, google: tentativa };
     }
 
     /** Apaga o evento da reunião que acabou de sair do ERP. */
     async excluir(r: Reuniao): Promise<GoogleDaExclusao> {
         if (!jaNoGoogle(r)) return "nao_gravada";
-        const tentativa = await this.comChaveDeQuemCriou(r, (token, restante) =>
+        const { tentativa } = await this.comChaveDeQuemCriou(r, (token, restante) =>
             this.factory.criarGoogleAgenda().excluir(token, idDoEvento(r.codigo), restante),
         );
         return tentativa === "ok" ? "excluida" : tentativa;
@@ -120,10 +119,15 @@ export default class ReuniaoNoGoogle {
     /**
      * Pega a chave de quem criou e executa `acao` com o tempo que sobra do prazo. O relógio corta a operação
      * inteira no prazo, inclusive uma renovação de chave lenta (que não recebe limite próprio).
+     * `talvezChegou`: o pedido saiu e não deu certo sem o Google dizer que recusou a chave (demora, rede, erro).
      */
-    private async comChaveDeQuemCriou(r: Reuniao, acao: (accessToken: string, restanteMs: number) => Promise<void>): Promise<Tentativa> {
+    private async comChaveDeQuemCriou(
+        r: Reuniao,
+        acao: (accessToken: string, restanteMs: number) => Promise<void>,
+    ): Promise<{ tentativa: Tentativa; talvezChegou: boolean }> {
         const prazo = Date.now() + this.limiteMs;
         const criador = r.criadoPor.codigo;
+        let saiu = false;
         const tentar = async (): Promise<Tentativa> => {
             const acesso = await acessoDe(this.factory, criador);
             if (acesso.situacao === "indisponivel") return "indisponivel";
@@ -131,10 +135,15 @@ export default class ReuniaoNoGoogle {
             const restante = prazo - Date.now();
             if (restante <= 0) return "falhou";
             try {
+                saiu = true;
                 await acao(acesso.accessToken!, restante);
                 return "ok";
             } catch (erro) {
-                if (erro instanceof ErroGoogle && erro.tipo === "reconectar") await marcarParaReconectar(this.factory, criador);
+                if (erro instanceof ErroGoogle && erro.tipo === "reconectar") {
+                    // Chave recusada: o Google respondeu, nada foi gravado.
+                    saiu = false;
+                    await marcarParaReconectar(this.factory, criador);
+                }
                 return "falhou";
             }
         };
@@ -144,7 +153,8 @@ export default class ReuniaoNoGoogle {
             relogio = setTimeout(() => resolver("falhou"), this.limiteMs);
         });
         try {
-            return await Promise.race([tentativa, esgotou]);
+            const resultado = await Promise.race([tentativa, esgotou]);
+            return { tentativa: resultado, talvezChegou: resultado === "falhou" && saiu };
         } finally {
             clearTimeout(relogio);
         }

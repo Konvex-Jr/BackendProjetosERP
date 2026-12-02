@@ -9,7 +9,7 @@ import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { FUSO_KONVEX_HORAS } from "../../domain/enum/TipoCapacitacao";
 import { ErroGoogle } from "../../domain/interfaces/GoogleAgendaInterface";
-import { itensDoGoogle, ItemGoogle } from "../../infra/google/eventoGoogle";
+import { idDoEvento, itensDoGoogle, ItemGoogle } from "../../infra/google/eventoGoogle";
 import { acessoDe, marcarParaReconectar } from "../google/acessoGoogle";
 import ReuniaoNoGoogle, {
     GoogleDaExclusao,
@@ -147,9 +147,14 @@ export default class GerirAgenda {
         const alvo = await this.validarConsulta(usuario, de, ate, codigoPessoa);
         const vazio = (situacao: SituacaoLeituraGoogle) => ({ situacao, itens: [] as ItemGoogle[], cortado: false });
         try {
+            // Um prazo só para a leitura inteira: a renovação da chave gasta do mesmo tempo.
+            const prazo = Date.now() + this.limiteGoogleMs;
             const acesso = await acessoDe(this.factory, usuario.codigo);
             if (acesso.situacao !== "ok") return vazio(acesso.situacao);
             const propria = alvo.codigo === usuario.codigo;
+            // Reuniões do ERP que a agenda já mostra: o evento delas no Google não entra de novo.
+            const reunioes = await this.factory.criarReuniaoRepository().listarDaPessoa(alvo.codigo, de, ate);
+            const idsDoErp = new Set(reunioes.map((r) => idDoEvento(r.codigo)));
             try {
                 // O Google trata os limites como instantes: vão o começo do dia `de` e o do dia seguinte a `ate`, ambos em São Paulo.
                 const comecoEmSaoPaulo = (d: Date) => new Date(d.getTime() - FUSO_KONVEX_HORAS * 3_600_000);
@@ -160,9 +165,9 @@ export default class GerirAgenda {
                         propria ? "primary" : alvo.email,
                         comecoEmSaoPaulo(de),
                         comecoEmSaoPaulo(new Date(ate.getTime() + DIA)),
-                        this.limiteGoogleMs,
+                        Math.max(1, prazo - Date.now()),
                     );
-                return { situacao: "ok", itens: itensDoGoogle(eventos, dia(de), dia(ate), { propria }), cortado };
+                return { situacao: "ok", itens: itensDoGoogle(eventos, dia(de), dia(ate), { propria, idsDoErp }), cortado };
             } catch (erro) {
                 if (erro instanceof ErroGoogle && erro.tipo === "reconectar") {
                     await marcarParaReconectar(this.factory, usuario.codigo);

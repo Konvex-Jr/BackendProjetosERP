@@ -32,11 +32,22 @@ function somarDias(dia: string, dias: number): string {
     return new Date(Date.parse(`${dia}T00:00:00Z`) + dias * DIA_MS).toISOString().slice(0, 10);
 }
 
-export function itensDoGoogle(eventos: EventoGoogleBruto[], de: string, ate: string, opcoes: { propria: boolean }): ItemGoogle[] {
+/**
+ * `idsDoErp`: identificadores (`idDoEvento`) das reuniões do ERP que a agenda já mostra. A marca
+ * `extendedProperties.private` só existe na cópia de quem criou; na agenda de cada convidado (e na leitura
+ * só livre/ocupado) o evento vem sem ela, com o mesmo `id`. Por isso o descarte é pelos dois.
+ */
+export function itensDoGoogle(
+    eventos: EventoGoogleBruto[],
+    de: string,
+    ate: string,
+    opcoes: { propria: boolean; idsDoErp?: ReadonlySet<string> },
+): ItemGoogle[] {
     const itens: ItemGoogle[] = [];
     for (const e of eventos) {
         if (e.status === "cancelled") continue;
         if (e.extendedProperties?.private?.erpReuniao) continue;
+        if (e.id && opcoes.idsDoErp?.has(e.id)) continue;
         if (!opcoes.propria && e.transparency === "transparent") continue;
         const base = {
             tipo: "google" as const,
@@ -77,8 +88,11 @@ export function falhaDoGoogle(status: number, corpo: unknown, contexto: "propria
     if (status === 401) return "reconectar";
     if (status === 403) {
         if (motivos.some((m) => MOTIVOS_DE_LIMITE.includes(m))) return "falhou";
+        // Na agenda de outra pessoa, recusa por escopo é falta de acesso a ELA: tratar como `reconectar`
+        // marcaria a conta de quem olha a cada consulta.
+        if (contexto === "terceiro") return "sem_acesso";
         if (motivos.some((m) => MOTIVOS_DE_ESCOPO.includes(m))) return "reconectar";
-        return contexto === "terceiro" ? "sem_acesso" : "falhou";
+        return "falhou";
     }
     if (status === 404 && contexto === "terceiro") return "sem_acesso";
     return "falhou";

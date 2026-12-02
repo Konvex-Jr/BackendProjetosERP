@@ -76,7 +76,7 @@ export async function acessoDe(
 
     let refreshToken: string;
     try {
-        refreshToken = decifrar(conta.refreshToken, chave);
+        refreshToken = decifrar(conta.refreshToken, chave, usuarioCodigo);
     } catch {
         // Chave de cifra trocada no servidor ou valor adulterado: só conectando de novo.
         await contas.marcarReconectar(usuarioCodigo);
@@ -113,7 +113,7 @@ export async function removerContaGoogle(factory: RepositoryFactoryInterface, us
         const chave = chaveDosTokens();
         if (!chave) return;
         try {
-            await google.revogar(decifrar(conta.refreshToken, chave));
+            await google.revogar(decifrar(conta.refreshToken, chave, usuarioCodigo));
         } catch {
             // Melhor esforço: a linha já saiu do banco, e uma chave sem uso perde a validade no Google.
         }

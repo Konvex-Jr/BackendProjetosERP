@@ -62,6 +62,13 @@ describe("itensDoGoogle", () => {
         expect(itensDoGoogle([e], "2026-12-01", "2026-12-31", { propria: true })).toEqual([]);
     });
 
+    it("cópia do convidado, sem a marca, fica de fora pelo identificador", () => {
+        const idsDoErp = new Set([comHora.id!]);
+        expect(itensDoGoogle([comHora], "2026-12-01", "2026-12-31", { propria: true, idsDoErp })).toEqual([]);
+        expect(itensDoGoogle([comHora], "2026-12-01", "2026-12-31", { propria: false, idsDoErp })).toEqual([]);
+        expect(itensDoGoogle([comHora], "2026-12-01", "2026-12-31", { propria: true, idsDoErp: new Set(["outro"]) })).toHaveLength(1);
+    });
+
     it("transparente: fica na agenda própria e sai na de outra pessoa; sem o campo, fica", () => {
         const livre = { ...comHora, transparency: "transparent" };
         expect(itensDoGoogle([livre], "2026-12-01", "2026-12-31", { propria: true })).toHaveLength(1);
@@ -87,8 +94,10 @@ describe("falhaDoGoogle", () => {
         expect(falhaDoGoogle(403, erro403("userRateLimitExceeded"), "terceiro")).toBe("falhou");
         expect(falhaDoGoogle(403, erro403("quotaExceeded"), "terceiro")).toBe("falhou");
     });
-    it("403 de permissão insuficiente pede reconexão", () => {
+    it("403 de permissão insuficiente pede reconexão; na agenda de outra pessoa é só falta de acesso", () => {
         expect(falhaDoGoogle(403, erro403("insufficientPermissions"), "propria")).toBe("reconectar");
+        expect(falhaDoGoogle(403, erro403("insufficientPermissions"), "gravacao")).toBe("reconectar");
+        expect(falhaDoGoogle(403, erro403("insufficientPermissions"), "terceiro")).toBe("sem_acesso");
     });
     it("403 forbidden: sem acesso na agenda de outra pessoa, falha nas demais", () => {
         expect(falhaDoGoogle(403, erro403("forbidden"), "terceiro")).toBe("sem_acesso");

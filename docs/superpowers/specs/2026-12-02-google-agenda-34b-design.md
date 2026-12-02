@@ -179,7 +179,9 @@ troca.
    Editar e excluir só chamam o Google se o estado é `em_dia` ou `pendente`.
 3. **Gravada, mas quem criou desconectou ou foi inativado:** sem chave, nada é chamado; a resposta leva
    `google: "sem_conexao"` e o evento fica como está no Google. Ao desconectar, a tela avisa que os
-   eventos já criados continuam no Google.
+   eventos já criados continuam no Google. **Revisão final (02/12):** a edição nessa situação marca a
+   reunião como `pendente` e a tela avisa que o evento não foi atualizado; a exclusão avisa que o evento
+   pode ter ficado no Google; o botão antigo de link não aparece para reunião que já tem evento.
 4. **Excluir:** `DELETE /reunioes/:codigo` passa a responder 200 com `{ google }` (`excluida`, `falhou`,
    `sem_conexao`, `nao_gravada`). 404 e 410 do Google ao excluir contam como sucesso.
 5. **Tempo:** gravação no Google com tempo-limite de 5 s no total (renovação incluída); leitura, 8 s.
@@ -192,7 +194,8 @@ troca.
    nos demais casos, `none`.
 8. **403 do Google:** o `reason` decide. `rateLimitExceeded`, `userRateLimitExceeded`, `quotaExceeded` =
    `falhou`; escopo insuficiente = `reconectar`; o resto, na agenda de outra pessoa, = `sem_acesso`; na
-   agenda própria ou na gravação, = `falhou`.
+   agenda própria ou na gravação, = `falhou`. **Revisão final (02/12):** na agenda de outra pessoa, escopo
+   insuficiente também é `sem_acesso` (senão cada consulta marcaria a conta de quem olha).
 9. **Retorno do consentimento:** exige `refresh_token` e `calendar.events` no `scope` devolvido; faltando,
    motivo `sem_permissao` ("Marque a permissão da agenda"). O `id_token` vem direto do Google por TLS:
    confere `aud`, `email_verified`, `hd` e o e-mail, sem validar assinatura. A igualdade com o e-mail de
@@ -205,7 +208,9 @@ troca.
 12. **Mais de 250 eventos:** pagina até 1000; passando disso, a resposta leva `cortado: true` e a tela
     avisa.
 13. **Evento que é reunião do ERP:** ao gravar, o evento leva `extendedProperties.private.erpReuniao`;
-    a leitura descarta por essa marca, sem consulta ao banco.
+    a leitura descarta por essa marca, sem consulta ao banco. **Revisão final (02/12):** a marca só existe
+    na cópia de quem criou; a leitura descarta também pelo identificador das reuniões do ERP do período
+    (`idDoEvento`), para o convidado e a gestão não verem a reunião duas vezes.
 14. **Inativação e saída da EJ:** a linha de `google_contas` é apagada na transação; a revogação no
     Google é tentada depois do COMMIT (padrão dos arquivos da 24b).
 15. **Participante que saiu da EJ** e segue na reunião continua convidado no Google.
@@ -238,3 +243,13 @@ O cartão "Google Agenda" entra no lugar do campo "Link da agenda" (`calendarioU
 
 Nomes internos, divisão em arquivos, formato exato dos textos de erro, estilo dos itens do Google na
 grade, limpeza de `google_estados` vencidos (na própria criação de um estado novo basta).
+
+## 8. Mudanças da revisão final (02/12)
+
+- Reunião `nunca` cujo pedido de gravação saiu e ficou sem resposta (demora, rede, erro) vira `pendente`:
+  o Google pode ter gravado, e só assim a exclusão tenta apagar o evento. Chave recusada segue `nunca`.
+- Leitura com um prazo só de 8 s (a renovação da chave gasta do mesmo tempo).
+- Cifra com o código da pessoa como dado associado (valor copiado para a linha de outra pessoa não
+  decifra) e tag de 16 bytes exigida.
+- Sem `EMAIL_DOMINIO`, o domínio aceito é `konvexjr.com.br` (igual ao `hd` do pedido), não o do login.
+- E-mail de login gravado com maiúsculas não derruba a conta Google ao editar o cadastro.
