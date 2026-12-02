@@ -453,4 +453,32 @@ describe("Reuniões no Google Agenda (HTTP)", () => {
         expect(recebido).toBeGreaterThan(4000);
         expect(recebido).toBeLessThanOrEqual(5000);
     });
+
+    it("Google aceita, mas o estado não grava no banco: falhou com o estado guardado (criar, POST e editar)", async () => {
+        await conectar(bia);
+        const repo = ctx.factory.criarReuniaoRepository();
+        const original = repo.definirGoogleEstado.bind(repo);
+        const quebrar = (sim: boolean) => {
+            repo.definirGoogleEstado = sim
+                ? async () => {
+                      throw new Error("banco fora");
+                  }
+                : original;
+        };
+        quebrar(true);
+        const r = await criar(bia);
+        expect([r.status, r.corpo.google, r.corpo.googleEstado]).toEqual([200, "falhou", "nunca"]);
+        expect((await repo.buscarPorCodigo(r.corpo.codigo))!.googleEstado).toBe("nunca");
+
+        const g = await regravar(bia, r.corpo.codigo);
+        expect([g.status, g.corpo.google, g.corpo.googleEstado]).toEqual([200, "falhou", "nunca"]);
+
+        quebrar(false);
+        await original(r.corpo.codigo, "pendente");
+        quebrar(true);
+        const e = await editar(bia, r.corpo.codigo, { titulo: "Salva" });
+        expect([e.status, e.corpo.titulo, e.corpo.google, e.corpo.googleEstado]).toEqual([200, "Salva", "falhou", "pendente"]);
+        expect((await repo.buscarPorCodigo(r.corpo.codigo))!.googleEstado).toBe("pendente");
+        quebrar(false);
+    });
 });

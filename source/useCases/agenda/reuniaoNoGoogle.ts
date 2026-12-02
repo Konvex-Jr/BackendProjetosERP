@@ -78,10 +78,16 @@ export default class ReuniaoNoGoogle {
         const tentativa = await this.comChaveDeQuemCriou(r, (token, restante) =>
             this.factory.criarGoogleAgenda().gravar(token, eventoDaReuniao(r), avisar, restante),
         );
-        if (tentativa === "ok") return { estado: await this.definirEstado(r, "em_dia"), google: "gravada" };
+        if (tentativa === "ok") {
+            // Sem o estado no banco, o ERP não saberia que o evento existe: vai como falhou, e tentar de novo é seguro
+            // (o mesmo id vira atualização no Google).
+            if (await this.definirEstado(r, "em_dia")) return { estado: "em_dia", google: "gravada" };
+            return { estado: r.googleEstado, google: "falhou" };
+        }
         if (tentativa === "falhou") {
             // O Google ficou desatualizado só se o evento já existia; reunião nunca gravada continua `nunca`.
-            return { estado: jaNoGoogle(r) ? await this.definirEstado(r, "pendente") : r.googleEstado, google: "falhou" };
+            const pendente = jaNoGoogle(r) && (await this.definirEstado(r, "pendente"));
+            return { estado: pendente ? "pendente" : r.googleEstado, google: "falhou" };
         }
         return { estado: r.googleEstado, google: tentativa };
     }
@@ -144,13 +150,13 @@ export default class ReuniaoNoGoogle {
         }
     }
 
-    /** Grava o estado; problema no banco aqui não desfaz a operação já gravada, e o estado guardado segue o anterior. */
-    private async definirEstado(r: Reuniao, estado: Reuniao["googleEstado"]): Promise<Reuniao["googleEstado"]> {
+    /** Grava o estado e diz se gravou; problema no banco aqui não desfaz a operação já gravada no ERP. */
+    private async definirEstado(r: Reuniao, estado: Reuniao["googleEstado"]): Promise<boolean> {
         try {
             await this.factory.criarReuniaoRepository().definirGoogleEstado(r.codigo, estado);
-            return estado;
+            return true;
         } catch {
-            return r.googleEstado;
+            return false;
         }
     }
 }
