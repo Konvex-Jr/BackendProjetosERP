@@ -120,6 +120,10 @@ async function main() {
         emailPessoal: "dev.pessoal@exemplo.com",
         ingresso: "2020/1",
         calendarioUrl: "https://calendar.exemplo.com/dev",
+        // Sessão 34a: 1º de julho só vira aniversário de hoje nesse dia; aí o diretor fica com 8 de julho.
+        nascimento: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).endsWith("-07-01")
+            ? "1998-07-08"
+            : "1998-07-01",
     });
     const CURSOS = CURSOS_FICTICIOS;
     let contagemPessoas = 0;
@@ -175,6 +179,38 @@ async function main() {
 
     // Perfil incompleto de propósito (tem curso; faltam telefone, e-mail pessoal, ingresso e calendário).
     await pessoa("Paula Pendente", "paula@dev.konvex", "membro", {}, true);
+
+    // Data de nascimento (sessão 34a): todos têm, menos a Paula Pendente (cai em "Complete seu perfil").
+    // O Caio faz aniversário hoje, no dia de São Paulo, para a tela de parabéns aparecer: a data dele é
+    // recalculada a cada execução. Os demais só recebem a data se ainda não têm; se a data fixa de alguém
+    // cair hoje, vai para a semana seguinte (o aniversariante do dia é só o Caio).
+    const hojeSP = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date());
+    const mesDiaHoje = hojeSP.slice(5);
+    const NASCIMENTOS = [
+        [ines, "1999-04-12"],
+        [gabi, "2000-08-23"],
+        [bia, "2002-01-30"],
+        [lia, "2001-06-05"],
+        [davi, "2005-10-17"],
+        [eva, "2004-03-09"],
+        [oto, "2000-11-21"],
+    ];
+    const foraDeHoje = (data) => {
+        if (data.slice(5) !== mesDiaHoje) return data;
+        return new Date(Date.parse(`${data}T00:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10);
+    };
+    const atuais = new Map((await exigir("GET", "/usuarios", dir)).map((p) => [p.codigo, p]));
+    for (const [quem, data] of NASCIMENTOS) {
+        const atual = atuais.get(quem.codigo)?.nascimento ?? null;
+        if (atual && atual.slice(5) !== mesDiaHoje) continue;
+        await exigir("PUT", `/usuarios/${quem.codigo}`, dir, { nascimento: foraDeHoje(data) });
+    }
+    // 29/02 só existe em ano bissexto (2004); nos outros dias, 2003.
+    const nascimentoDoCaio = `${mesDiaHoje === "02-29" ? 2004 : 2003}-${mesDiaHoje}`;
+    if (atuais.get(caio.codigo)?.nascimento !== nascimentoDoCaio) {
+        await exigir("PUT", `/usuarios/${caio.codigo}`, dir, { nascimento: nascimentoDoCaio });
+        console.log(`Aniversariante de hoje: Caio Membro (${nascimentoDoCaio}).`);
+    }
 
     // Áreas, cargos e períodos (sessão 23a). Bia fica em duas áreas e tem um período antigo encerrado.
     const areasExistentes = await exigir("GET", "/areas", dir);

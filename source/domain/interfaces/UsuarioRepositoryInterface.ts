@@ -21,4 +21,6 @@ export default interface UsuarioRepositoryInterface {
     definirFoto(codigo: string, foto: string | null): Promise<string | null>;
     /** Liga ou desliga os avisos por e-mail. O `editar` não grava essa coluna: só a própria pessoa muda (PUT /auth/perfil). */
     definirAvisosEmail(codigo: string, avisosEmail: boolean): Promise<void>;
+    /** Grava o dia (`AAAA-MM-DD`) em que a pessoa viu a tela de parabéns. O `editar` não grava essa coluna. */
+    marcarParabensVisto(codigo: string, dia: string): Promise<void>;
 }

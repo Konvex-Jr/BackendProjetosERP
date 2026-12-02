@@ -11,7 +11,7 @@ import { SELECT_USUARIO, usuarioDeLinha } from "./carregadores";
 const COLUNAS = `nome, email, senioridade_codigo, ativo, senha_hash, status,
     nome_exibicao, foto, telefone, linkedin_url, curso, ingresso,
     data_entrada, data_saida, bio, calendario_url, github_url,
-    email_pessoal, motivo_saida, fim_trainee`;
+    email_pessoal, motivo_saida, fim_trainee, nascimento`;
 
 // No UPDATE do editar a foto fica de fora: só o definirFoto grava essa coluna. Senão uma edição
 // que leu a pessoa antes de um PUT /auth/foto escreveria de volta a foto antiga, já apagada do disco.
@@ -43,6 +43,7 @@ function valores(usuario: Usuario): unknown[] {
         usuario.emailPessoal,
         usuario.motivoSaida,
         dataParaSqlOuNulo(usuario.fimTrainee),
+        dataParaSqlOuNulo(usuario.nascimento),
     ];
 }
 
@@ -136,6 +137,14 @@ export default class UsuarioRepositoryDatabase implements UsuarioRepositoryInter
         );
         if (linhas.length === 0) throw new ErroNaoEncontrado("Usuário não encontrado.");
         return linhas[0].anterior ?? null;
+    }
+
+    async marcarParabensVisto(codigo: string, dia: string): Promise<void> {
+        const linhas = await this.conexao.consultar("UPDATE usuarios SET parabens_visto_em = $2::date WHERE codigo = $1 RETURNING codigo", [
+            codigo,
+            dia,
+        ]);
+        if (linhas.length === 0) throw new ErroNaoEncontrado("Usuário não encontrado.");
     }
 
     async definirAvisosEmail(codigo: string, avisosEmail: boolean): Promise<void> {

@@ -70,6 +70,7 @@ function lerPerfil(body: any): EntradaPerfilPessoa {
         emailPessoal: texto("emailPessoal"),
         ingresso: texto("ingresso"),
         dataEntrada: body.dataEntrada === undefined ? undefined : lerData(body.dataEntrada, "dataEntrada"),
+        nascimento: body.nascimento === undefined ? undefined : lerData(body.nascimento, "nascimento"),
         fimTrainee: body.fimTrainee === undefined ? undefined : lerData(body.fimTrainee, "fimTrainee"),
         bio: texto("bio"),
     };
@@ -87,10 +88,23 @@ export default class UsuarioRoutes implements ModelRoutes {
         return comAreasAtuais(this.repositoryFactory, usuario);
     }
 
+    /**
+     * Sessão 34a: a pessoa para quem gere o cadastro dela (ou para ela mesma), com a data de nascimento.
+     * Só depois de `exigirGerir` ou de conferir que é a própria pessoa; os demais recebem `responderPessoa`.
+     */
+    private async responderComNascimento(usuario: Usuario) {
+        return (await this.responderPessoa(usuario)).comNascimento();
+    }
+
+    /** A pessoa como `quem` pode vê-la: com o nascimento só para ela mesma e para quem gere o cadastro dela. */
+    private async responderPara(quem: UsuarioAutenticado, usuario: Usuario) {
+        const veNascimento = quem.codigo === usuario.codigo || podeGerirPessoa(quem, await this.alvoNaHierarquia(usuario));
+        return veNascimento ? this.responderComNascimento(usuario) : this.responderPessoa(usuario);
+    }
+
     /** A própria pessoa (login, retomar, link de senha, /auth/me, perfil): com `pendenciasPerfil` para a tela bloquear. */
     private async responderEu(usuario: Usuario) {
-        const pessoa = await this.responderPessoa(usuario);
-        return { ...pessoa.toJSON(), pendenciasPerfil: pendenciasPerfil(usuario) };
+        return { ...(await this.responderComNascimento(usuario)), pendenciasPerfil: pendenciasPerfil(usuario) };
     }
 
     private async comPendencias<T extends { usuario: Usuario }>(sessao: T) {
@@ -240,8 +254,19 @@ export default class UsuarioRoutes implements ModelRoutes {
         // o resto (inclusive os períodos de área e cargo) é com a gestão.
         this.http.route("put", "/auth/perfil", true, async (_p: any, body: any) => {
             const eu = exigirAutenticado(body.user);
-            const { nomeExibicao, telefone, linkedinUrl, calendarioUrl, githubUrl, curso, emailPessoal, ingresso, dataEntrada, bio } =
-                lerPerfil(body);
+            const {
+                nomeExibicao,
+                telefone,
+                linkedinUrl,
+                calendarioUrl,
+                githubUrl,
+                curso,
+                emailPessoal,
+                ingresso,
+                dataEntrada,
+                bio,
+                nascimento,
+            } = lerPerfil(body);
             const editado = await new EditarUsuario(f).execute(
                 {
                     codigo: eu.codigo,
@@ -255,6 +280,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                     ingresso,
                     dataEntrada,
                     bio,
+                    nascimento,
                     avisosEmail: body.avisosEmail,
                 },
                 { autoEdicao: true },
@@ -299,19 +325,29 @@ export default class UsuarioRoutes implements ModelRoutes {
             });
             // Sessão 31a: a tela obedece a `podeGerir` (pessoas.gerir e a pessoa abaixo do cargo de quem olha).
             const posicoes = await this.posicoesDosCargos(pessoas.map((p) => p.codigo));
-            return pessoas.map((p) => ({
-                ...p.toJSON(),
-                podeGerir: podeGerirPessoa(body.user, { codigo: p.codigo, cargo: posicoes.get(p.codigo) ?? null }),
-            }));
+            return pessoas.map((p) => {
+                const podeGerir = podeGerirPessoa(body.user, { codigo: p.codigo, cargo: posicoes.get(p.codigo) ?? null });
+                // Sessão 34a: a data de nascimento só para quem gere o cadastro e para a própria pessoa.
+                const veNascimento = podeGerir || body.user?.codigo === p.codigo;
+                return { ...(veNascimento ? p.comNascimento() : p.toJSON()), podeGerir };
+            });
         });
 
-        this.http.route("get", "/usuarios/:codigo", true, async (params: any) =>
-            this.responderPessoa(await this.buscarAlvo(params.codigo)),
+        this.http.route("get", "/usuarios/:codigo", true, async (params: any, body: any) =>
+            this.responderPara(exigirAutenticado(body.user), await this.buscarAlvo(params.codigo)),
         );
 
         this.http.route("get", "/usuarios/:codigo/perfil", true, async (params: any, body: any) => {
-            const perfil = await new ObterPerfilPessoa(f).execute(params.codigo, exigirAutenticado(body.user));
-            return { ...perfil, podeGerir: podeGerirPessoa(body.user, await this.alvoNaHierarquia(perfil.usuario)) };
+            const eu = exigirAutenticado(body.user);
+            const perfil = await new ObterPerfilPessoa(f).execute(params.codigo, eu);
+            const podeGerir = podeGerirPessoa(eu, await this.alvoNaHierarquia(perfil.usuario));
+            // Sessão 34a: todos veem o aniversário (mês e dia); a data inteira, só a própria pessoa e quem gere o cadastro.
+            const veNascimento = podeGerir || eu.codigo === perfil.usuario.codigo;
+            const usuario = {
+                ...(veNascimento ? perfil.usuario.comNascimento() : perfil.usuario.toJSON()),
+                aniversario: perfil.usuario.aniversario,
+            };
+            return { ...perfil, usuario, podeGerir };
         });
 
         // Períodos por área (sessão 23a): todos os logados leem, como o perfil; só a gestão grava.
@@ -372,8 +408,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                 status: lerStatusPessoa(body.status),
                 ...lerPerfil(body),
             });
-            const pessoa = await this.responderPessoa(criado.usuario);
-            return { ...pessoa.toJSON(), conviteEnviado: criado.conviteEnviado };
+            return { ...(await this.responderComNascimento(criado.usuario)), conviteEnviado: criado.conviteEnviado };
         });
 
         // Reenvia o convite (quem ainda não definiu senha) ou manda link de redefinição. A gestão nunca vê a senha nem o link.
@@ -395,7 +430,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                 senioridade: lerSenioridade(body),
                 ...lerPerfil(body),
             });
-            return this.responderPessoa(editado);
+            return this.responderComNascimento(editado);
         });
 
         this.http.route("patch", "/usuarios/:codigo/status", true, async (params: any, body: any) => {
@@ -410,7 +445,7 @@ export default class UsuarioRoutes implements ModelRoutes {
                 encerrarParticipacoes: body.encerrarParticipacoes !== false,
             });
             // Trainee que vira Ativo continua nas áreas: a resposta traz as atuais.
-            return { ...resultado, usuario: await this.responderPessoa(resultado.usuario) };
+            return { ...resultado, usuario: await this.responderComNascimento(resultado.usuario) };
         });
 
         // Compatibilidade: DELETE não exclui, só muda o status para Inativo (ADR-006).

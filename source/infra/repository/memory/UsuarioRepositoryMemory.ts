@@ -56,7 +56,9 @@ export default class UsuarioRepositoryMemory implements UsuarioRepositoryInterfa
             throw new ErroConflito("Este e-mail já está cadastrado.", "EMAIL_JA_CADASTRADO");
         }
 
-        this.usuarios[indice] = usuario;
+        // Como no banco: o `editar` não grava a coluna do parabéns visto (só o marcarParabensVisto).
+        const gravado = usuario.copiar({ parabensVistoEm: this.usuarios[indice].parabensVistoEm });
+        this.usuarios[indice] = gravado;
         return usuario;
     }
 
@@ -82,5 +84,11 @@ export default class UsuarioRepositoryMemory implements UsuarioRepositoryInterfa
         const indice = this.usuarios.findIndex((u) => u.codigo === codigo);
         if (indice === -1) throw new ErroNaoEncontrado("Usuário não encontrado.");
         this.usuarios[indice] = this.usuarios[indice].copiar({ avisosEmail });
+    }
+
+    async marcarParabensVisto(codigo: string, dia: string): Promise<void> {
+        const indice = this.usuarios.findIndex((u) => u.codigo === codigo);
+        if (indice === -1) throw new ErroNaoEncontrado("Usuário não encontrado.");
+        this.usuarios[indice] = this.usuarios[indice].copiar({ parabensVistoEm: dia });
     }
 }

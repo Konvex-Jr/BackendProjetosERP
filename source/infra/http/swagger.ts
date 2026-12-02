@@ -719,7 +719,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/auth/perfil": {
         put: operation(
             ["Autenticação"],
-            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
+            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, nascimento (AAAA-MM-DD; de 14 a 100 anos, 400 NASCIMENTO_INVALIDO; quem já tem não apaga, 400 NASCIMENTO_OBRIGATORIO), avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
             json,
         ),
     },
@@ -727,7 +727,20 @@ const rotasFase1: Record<string, Record<string, object>> = {
         get: operation(["Usuários"], "Consultar pessoa", comCodigo()),
     },
     "/usuarios/{codigo}/perfil": {
-        get: operation(["Usuários"], "Perfil: projetos, períodos nas áreas, capacitações e podeGerirPeriodos (RF-013)", comCodigo()),
+        get: operation(
+            ["Usuários"],
+            "Perfil: projetos, períodos nas áreas, capacitações e podeGerir (RF-013). usuario.aniversario (MM-DD) para todos; usuario.nascimento (AAAA-MM-DD) só para a própria pessoa e para quem gere o cadastro dela",
+            comCodigo(),
+        ),
+    },
+    "/aniversariantes/hoje": {
+        get: operation(
+            ["Usuários"],
+            "Aniversariantes do dia em São Paulo (sessão 34a; todo logado): { dia (AAAA-MM-DD), visto, pessoas: [{ codigo, nome, nomeExibicao, foto, cargo, area }] }. Só quem está na EJ; nunca o ano nem a idade. Quem nasceu em 29/02 aparece em 28/02 nos anos comuns",
+        ),
+    },
+    "/aniversariantes/visto": {
+        post: operation(["Usuários"], "Marcar que quem está logado já viu a tela de parabéns hoje. 204"),
     },
     "/usuarios/{codigo}/periodos": {
         get: operation(["Usuários"], "Períodos da pessoa nas áreas (abertos primeiro; todos os logados)", comCodigo()),

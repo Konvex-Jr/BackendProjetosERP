@@ -28,6 +28,8 @@ export const MENSAGENS_DE_ERRO = {
         FIM_TRAINEE_ANTES_DA_ENTRADA: "O fim do trainee (fimTrainee) não pode ser antes da data de entrada (dataEntrada).",
         FIM_TRAINEE_NO_FUTURO: "O fim do trainee (fimTrainee) não pode ser no futuro.",
         ENTRADA_NO_FUTURO: "A data de entrada na EJ não pode ser no futuro.",
+        NASCIMENTO_INVALIDO: "A data de nascimento (nascimento) deve ser uma data real, de quem tem de 14 a 100 anos.",
+        NASCIMENTO_OBRIGATORIO: "Informe a data de nascimento (nascimento): ela não pode ficar vazia.",
         FIM_TRAINEE_COM_TRAINEE: "Quem ainda é trainee não tem fim do trainee (fimTrainee).",
         EMAIL_PESSOAL_INVALIDO: "O e-mail pessoal (emailPessoal) deve ser um e-mail válido de até 254 caracteres.",
         MOTIVO_SAIDA_OBRIGATORIO: "Informe o motivo da saída (motivoSaida).",

@@ -13,6 +13,7 @@ const completo = {
     emailPessoal: "a@b.com",
     ingresso: "2025/1",
     calendarioUrl: "https://cal.exemplo.com/a",
+    nascimento: new Date("2001-03-15T00:00:00.000Z"),
 };
 const pessoa = (detalhes: any = {}) => comPapel(new Usuario("Ana", "ana@x.com", true, "h", null, undefined, detalhes), "diretor");
 
@@ -56,7 +57,7 @@ describe("ingressoValido na virada do semestre", () => {
 describe("pendenciasPerfil", () => {
     test("pessoa completa não tem pendência", () => expect(pendenciasPerfil(pessoa(completo))).toEqual([]));
     test("devolve os faltantes na ordem", () => {
-        expect(pendenciasPerfil(pessoa({}))).toEqual(["curso", "telefone", "emailPessoal", "ingresso", "calendarioUrl"]);
+        expect(pendenciasPerfil(pessoa({}))).toEqual(["curso", "telefone", "emailPessoal", "ingresso", "calendarioUrl", "nascimento"]);
         expect(pendenciasPerfil(pessoa({ ...completo, telefone: null, ingresso: null }))).toEqual(["telefone", "ingresso"]);
     });
     test("curso fora da lista, telefone fora da regra e ingresso inválido contam", () => {
@@ -115,7 +116,7 @@ describe("rotas devolvem pendenciasPerfil", () => {
         );
         const out = await r["post /auth/login"]({}, { email: ana.email, senha: "Konvex@123" }, {}, {});
         const usuario = JSON.parse(JSON.stringify(out.corpo)).usuario;
-        expect(usuario.pendenciasPerfil).toEqual(["telefone", "emailPessoal", "ingresso", "calendarioUrl"]);
+        expect(usuario.pendenciasPerfil).toEqual(["telefone", "emailPessoal", "ingresso", "calendarioUrl", "nascimento"]);
     });
 });
 

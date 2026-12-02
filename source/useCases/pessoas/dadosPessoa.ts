@@ -4,6 +4,7 @@ import StatusPessoa from "../../domain/enum/StatusPessoa";
 import { ehCursoValido, CURSOS } from "../../domain/enum/Curso";
 import { hoje } from "../../shared/datas";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
+import { nascimentoValido } from "../../domain/service/aniversario";
 
 /** Campos do perfil como chegam na API (todos opcionais; ausente = não alterar). */
 export interface EntradaPerfilPessoa {
@@ -18,6 +19,7 @@ export interface EntradaPerfilPessoa {
     ingresso?: string | null;
     dataEntrada?: Date | null;
     bio?: string | null;
+    nascimento?: Date | null;
 }
 
 /**
@@ -38,6 +40,7 @@ export function resolverPerfilPessoa(entrada: EntradaPerfilPessoa): DetalhesPess
         "ingresso",
         "dataEntrada",
         "bio",
+        "nascimento",
     ] as const;
     for (const campo of copiar) {
         if (entrada[campo] !== undefined) (detalhes as any)[campo] = entrada[campo];
@@ -97,6 +100,15 @@ export function conferirCamposAlterados(atual: Usuario | null, detalhes: Detalhe
         }
     }
 
+    // Nascimento (sessão 34a): conferido só quando muda. Vazio em quem não tem = campo não mudou (a tela manda
+    // todos os campos); quem já tem não apaga, nem pela gestão: o dado é obrigatório e voltaria a ser pedido na entrada.
+    if (detalhes.nascimento !== undefined && dia(detalhes.nascimento) !== dia(atual?.nascimento)) {
+        if (!detalhes.nascimento) throw new ErroValidacao(M.NASCIMENTO_OBRIGATORIO, "NASCIMENTO_OBRIGATORIO");
+        if (!nascimentoValido(detalhes.nascimento, hoje().toISOString().slice(0, 10))) {
+            throw new ErroValidacao(M.NASCIMENTO_INVALIDO, "NASCIMENTO_INVALIDO");
+        }
+    }
+
     const fim = detalhes.fimTrainee !== undefined ? detalhes.fimTrainee : (atual?.fimTrainee ?? null);
     const entrada = detalhes.dataEntrada !== undefined ? detalhes.dataEntrada : (atual?.dataEntrada ?? null);
     const mudouFim = detalhes.fimTrainee !== undefined && dia(detalhes.fimTrainee) !== dia(atual?.fimTrainee);
@@ -142,5 +154,6 @@ export function pendenciasPerfil(u: Usuario): string[] {
     if (!u.emailPessoal) pendentes.push("emailPessoal");
     if (!u.ingresso || !ingressoValido(u.ingresso)) pendentes.push("ingresso");
     if (!u.calendarioUrl || !URL_VALIDA.test(u.calendarioUrl)) pendentes.push("calendarioUrl");
+    if (!u.nascimento) pendentes.push("nascimento");
     return pendentes;
 }

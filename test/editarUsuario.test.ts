@@ -81,3 +81,45 @@ describe("curso, telefone e fim do trainee na edição (25b)", () => {
         await expect(editar({ fimTrainee: hojeSP() })).rejects.toMatchObject({ codigo: "FIM_TRAINEE_COM_TRAINEE" });
     });
 });
+
+describe("data de nascimento na edição (34a)", () => {
+    const em = (d: string) => new Date(`${d}T00:00:00.000Z`);
+    async function pessoa(detalhes: object = {}) {
+        const ctx = await criarContexto();
+        await ctx.factory.criarUsuarioRepository().editar(ctx.membro.copiar(detalhes as any));
+        const editar = (campos: object) => new EditarUsuario(ctx.factory).execute({ codigo: ctx.membro.codigo, ...campos } as any);
+        return { ...ctx, editar };
+    }
+
+    test("grava data válida; idade fora de 14 a 100 e futuro: NASCIMENTO_INVALIDO", async () => {
+        const { editar } = await pessoa();
+        await expect(editar({ nascimento: em("2001-03-15") })).resolves.toMatchObject({ nascimento: em("2001-03-15") });
+        const ano = hoje().getUTCFullYear();
+        for (const nascimento of [em(`${ano - 5}-01-01`), em(`${ano - 120}-01-01`), em(`${ano + 1}-01-01`)]) {
+            await expect(editar({ nascimento })).rejects.toMatchObject({ codigo: "NASCIMENTO_INVALIDO" });
+        }
+    });
+
+    test("sem nascimento: vazio não é mudança; com nascimento: não apaga", async () => {
+        const sem = await pessoa();
+        await expect(sem.editar({ nascimento: null, bio: "a" })).resolves.toMatchObject({ nascimento: null, bio: "a" });
+        const com = await pessoa({ nascimento: em("2001-03-15") });
+        await expect(com.editar({ nascimento: null })).rejects.toMatchObject({ codigo: "NASCIMENTO_OBRIGATORIO" });
+        await expect(com.editar({ bio: "b" })).resolves.toMatchObject({ nascimento: em("2001-03-15") });
+    });
+
+    test("valor antigo fora da regra segue editável enquanto não muda", async () => {
+        const { editar } = await pessoa({ nascimento: em("1900-01-01") });
+        await expect(editar({ nascimento: em("1900-01-01"), bio: "c" })).resolves.toMatchObject({ bio: "c" });
+        await expect(editar({ nascimento: em("1900-01-02") })).rejects.toMatchObject({ codigo: "NASCIMENTO_INVALIDO" });
+    });
+
+    test("a pessoa sai sem o nascimento no JSON comum e com ele em comNascimento", async () => {
+        const { editar } = await pessoa();
+        const u = await editar({ nascimento: em("2001-03-15") });
+        expect(JSON.parse(JSON.stringify(u))).not.toHaveProperty("nascimento");
+        expect(JSON.stringify(u)).not.toContain("2001");
+        expect(u.comNascimento().nascimento).toBe("2001-03-15");
+        expect(u.aniversario).toBe("03-15");
+    });
+});
