@@ -227,8 +227,14 @@ export const MENSAGENS_DE_ERRO = {
         LISTA_INVALIDA: "Envie os requisitos como { tipo, textos }, com textos numa lista de texto.",
         VAZIOS: "Escreva o texto de pelo menos um requisito.",
         DEMAIS: (max: number) => `Crie no máximo ${max} requisitos de uma vez.`,
-        EM_USO: (n: number) =>
-            `Este requisito está ligado a ${n} ${n === 1 ? "tarefa" : "tarefas"} (contando as da lixeira). Tire a ligação nas tarefas antes de excluir.`,
+        EM_USO: (total: number, naLixeira: number) => {
+            const tarefas = (n: number) => `${n} ${n === 1 ? "tarefa" : "tarefas"}`;
+            if (naLixeira === 0) return `Este requisito está ligado a ${tarefas(total)}. Tire a ligação nas tarefas antes de excluir.`;
+            const lixeira = naLixeira === 1 ? "1 delas está na lixeira" : `${naLixeira} delas estão na lixeira`;
+            if (naLixeira === total)
+                return `Este requisito está ligado a ${tarefas(total)} na lixeira do projeto. Restaure e tire a ligação, ou esvazie a lixeira, antes de excluir.`;
+            return `Este requisito está ligado a ${tarefas(total)} (${lixeira}). Tire a ligação nas tarefas e restaure ou esvazie a lixeira antes de excluir.`;
+        },
         SEM_PERMISSAO: "Só o líder do projeto e a gestão editam os requisitos.",
         EM_USO_AGORA: "Este requisito acabou de ser ligado a uma tarefa. Recarregue a página para conferir.",
     },

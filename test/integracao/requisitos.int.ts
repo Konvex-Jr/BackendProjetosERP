@@ -49,7 +49,7 @@ descrever("requisitos do projeto contra PostgreSQL", () => {
         expect((await repo.buscarPorCodigo(rf[0].codigo))!.texto).toBe("novo");
         await repo.excluir(rf[1].codigo);
         expect((await repo.criarVarios(projeto.codigo, "RF", ["c"]))[0].rotulo).toBe("RF02");
-        expect(await repo.contarTarefas(rf[0].codigo)).toBe(0);
+        expect(await repo.contarTarefas(rf[0].codigo)).toEqual({ total: 0, naLixeira: 0 });
     });
 
     test("dois lotes ao mesmo tempo no mesmo projeto não repetem número", async () => {
@@ -81,12 +81,12 @@ descrever("requisitos do projeto contra PostgreSQL", () => {
         const lida = (await tarefas.buscarPorCodigo(t.codigo))!;
         await tarefas.editar(lida.comCronograma({ ...lida.cronograma, requisitos: [rf1.codigo] }));
         expect((await tarefas.buscarPorCodigo(t.codigo))!.requisitos).toEqual([rf1.codigo]);
-        expect(await repo.contarTarefas(rf1.codigo)).toBe(1);
+        expect(await repo.contarTarefas(rf1.codigo)).toEqual({ total: 1, naLixeira: 0 });
 
         await tarefas.moverParaLixeira(t.codigo, null as never, new Date());
-        expect(await repo.contarTarefas(rf1.codigo)).toBe(1);
+        expect(await repo.contarTarefas(rf1.codigo)).toEqual({ total: 1, naLixeira: 1 });
         await tarefas.excluir(t.codigo);
-        expect(await repo.contarTarefas(rf1.codigo)).toBe(0);
+        expect(await repo.contarTarefas(rf1.codigo)).toEqual({ total: 0, naLixeira: 0 });
 
         const t2 = await tarefas.criar(
             new Tarefa(projeto, "T2", inicio, fim, StatusTarefa.PENDENTE, null, null, [], [], [], undefined, null, null, null, {

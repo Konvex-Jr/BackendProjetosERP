@@ -89,7 +89,10 @@ export function temCamposDeCronograma(dados: {
 const mesmoConjunto = (a: string[], b: string[]) => a.length === b.length && a.every((c) => b.includes(c));
 
 /** Algum campo do cronograma mudou na edição (sessão 33b)? Reenviar o mesmo valor não conta. */
-export function mudouCronograma(atual: Tarefa, editada: Tarefa): boolean {
+/** Campos do cronograma na tarefa (ou na edição pedida, antes de montar a tarefa). */
+export type CamposCronograma = Pick<Tarefa, "codigoFase" | "prontoQuando" | "horasEstimadas" | "dependeDe" | "requisitos">;
+
+export function mudouCronograma(atual: CamposCronograma, editada: CamposCronograma): boolean {
     return (
         atual.codigoFase !== editada.codigoFase ||
         atual.prontoQuando !== editada.prontoQuando ||

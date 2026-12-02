@@ -40,8 +40,8 @@ export default class GerirRequisitos {
     async excluir(projeto: Projeto, codigo: string): Promise<void> {
         await this.doProjeto(projeto, codigo);
         const repo = this.factory.criarRequisitoRepository();
-        const ligadas = await repo.contarTarefas(codigo);
-        if (ligadas > 0) throw new ErroConflito(MENSAGENS_DE_ERRO.REQUISITO.EM_USO(ligadas), "REQUISITO_EM_USO");
+        const { total, naLixeira } = await repo.contarTarefas(codigo);
+        if (total > 0) throw new ErroConflito(MENSAGENS_DE_ERRO.REQUISITO.EM_USO(total, naLixeira), "REQUISITO_EM_USO");
         await repo.excluir(codigo);
     }
 
