@@ -20,7 +20,8 @@ export interface TarefaNaLixeira {
 /** Tarefas (sempre de um projeto). Tarefa na lixeira não aparece em nenhuma leitura, só nas da lixeira. Não aplica permissão: quem decide o que a pessoa vê é regrasTarefa. */
 export default interface TarefaRepositoryInterface {
     criar(tarefa: Tarefa): Promise<Tarefa>;
-    listar(): Promise<Tarefa[]>;
+    /** `semConcluidas`: deixa as concluídas de fora (ocupação, 33d: não lê anos de histórico à toa). */
+    listar(opcoes?: { semConcluidas?: boolean }): Promise<Tarefa[]>;
     /** `comLixeira`: inclui as da lixeira (só para mudar colunas do quadro, que valem para elas também). */
     listarPorProjeto(codigoProjeto: string, opcoes?: { comLixeira?: boolean }): Promise<Tarefa[]>;
     /**
@@ -32,7 +33,7 @@ export default interface TarefaRepositoryInterface {
     contarPorProjetos(codigosProjetos: string[], hoje: Date): Promise<Map<string, ContagemTarefas>>;
     /** Tarefas abertas (nem concluída nem em análise) fora da lixeira com prazo em um dos dias (meia-noite UTC). */
     listarComPrazoEm(dias: Date[]): Promise<Tarefa[]>;
-    listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]>;
+    listarPorResponsavel(codigoUsuario: string, opcoes?: { semConcluidas?: boolean }): Promise<Tarefa[]>;
     buscarPorCodigo(codigo: string): Promise<Tarefa | null>;
     editar(tarefa: Tarefa): Promise<Tarefa>;
     /** Marca ou desmarca um item do checklist sem regravar a tarefa. Falso se o item não é dessa tarefa. */

@@ -60,8 +60,11 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         return tarefa;
     }
 
-    async listar(): Promise<Tarefa[]> {
-        const linhas = await this.conexao.consultar("SELECT codigo FROM tarefas WHERE excluida_em IS NULL ORDER BY posicao, data_fim");
+    async listar(opcoes: { semConcluidas?: boolean } = {}): Promise<Tarefa[]> {
+        const linhas = await this.conexao.consultar(
+            "SELECT codigo FROM tarefas WHERE excluida_em IS NULL AND NOT ($1 AND status = 'concluida') ORDER BY posicao, data_fim",
+            [opcoes.semConcluidas === true],
+        );
         return this.carregar(linhas.map((l) => l.codigo));
     }
 
@@ -115,14 +118,14 @@ export default class TarefaRepositoryDatabase implements TarefaRepositoryInterfa
         return this.carregar(linhas.map((l) => l.codigo));
     }
 
-    async listarPorResponsavel(codigoUsuario: string): Promise<Tarefa[]> {
+    async listarPorResponsavel(codigoUsuario: string, opcoes: { semConcluidas?: boolean } = {}): Promise<Tarefa[]> {
         const linhas = await this.conexao.consultar(
             `SELECT t.codigo
              FROM tarefas t
              JOIN tarefa_responsaveis tr ON tr.tarefa_codigo = t.codigo
-             WHERE tr.usuario_codigo = $1 AND t.excluida_em IS NULL
+             WHERE tr.usuario_codigo = $1 AND t.excluida_em IS NULL AND NOT ($2 AND t.status = 'concluida')
              ORDER BY t.posicao, t.data_fim`,
-            [codigoUsuario],
+            [codigoUsuario, opcoes.semConcluidas === true],
         );
         return this.carregar(linhas.map((l) => l.codigo));
     }

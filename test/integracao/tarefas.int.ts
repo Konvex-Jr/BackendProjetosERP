@@ -404,6 +404,17 @@ descrever("tarefas contra PostgreSQL", () => {
                     null,
                 ),
             );
+        // 33d: concluída não conta e nem é lida pela ocupação.
+        const concluida = await factory
+            .criarTarefaRepository()
+            .criar(new Tarefa(sigiloso, "Já feita", dia, dia, StatusTarefa.CONCLUIDA, null, dia, [], [assessor], []));
+        const tarefas = factory.criarTarefaRepository();
+        const codigos = async (opcoes?: { semConcluidas?: boolean }) =>
+            (await tarefas.listarPorResponsavel(assessor.codigo, opcoes)).map((t) => t.codigo);
+        expect(await codigos()).toContain(concluida.codigo);
+        expect(await codigos({ semConcluidas: true })).not.toContain(concluida.codigo);
+        expect((await tarefas.listar({ semConcluidas: true })).some((t) => t.codigo === concluida.codigo)).toBe(false);
+        expect((await tarefas.listar()).some((t) => t.codigo === concluida.codigo)).toBe(true);
         const servidor = await subirServidor(factory);
         try {
             const todas = await servidor.chamar("get", "/ocupacao", { usuario: fora });
