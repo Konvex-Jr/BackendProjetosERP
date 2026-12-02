@@ -94,12 +94,26 @@ describe("Conexão com o Google (HTTP)", () => {
         expect(await conta()).toEqual(antesDeReusar);
     });
 
-    it("conta Google de outra pessoa do domínio: outra_conta, nada gravado e a chave recebida revogada", async () => {
+    it("conta Google de outra pessoa do domínio: outra_conta, nada gravado e nada revogado", async () => {
         const { estado } = await pedirEstado();
         const r = await voltar({ state: estado, code: "sim:outra@konvex.com.br" });
         expect(motivo(r.destino)).toBe("outra_conta");
         expect(await conta()).toBeNull();
-        expect(google.revogados).toEqual(["refresh:outra@konvex.com.br"]);
+        expect(google.revogados).toEqual([]);
+    });
+
+    it("colega já conectado e a pessoa consente com a conta dele por engano: a conexão do colega fica intacta", async () => {
+        await voltar({ state: (await pedirEstado(ctx.gerente)).estado, code: `sim:${ctx.gerente.email}` });
+        const contas = ctx.factory.criarGoogleContaRepository();
+        const doColega = await contas.buscar(ctx.gerente.codigo);
+        expect(doColega).not.toBeNull();
+        const r = await voltar({ state: (await pedirEstado()).estado, code: `sim:${ctx.gerente.email}` });
+        expect(motivo(r.destino)).toBe("outra_conta");
+        expect(await conta()).toBeNull();
+        expect(await contas.buscar(ctx.gerente.codigo)).toEqual(doColega);
+        expect(google.revogados).not.toContain(`refresh:${ctx.gerente.email}`);
+        expect(google.revogados).toEqual([]);
+        expect((await acessoDe(ctx.factory, ctx.gerente.codigo)).situacao).toBe("ok");
     });
 
     it("estado de outra pessoa com o e-mail dela: outra_conta para quem pediu", async () => {
@@ -125,7 +139,7 @@ describe("Conexão com o Google (HTTP)", () => {
         r = await voltar({ state: (await pedirEstado()).estado, code: `sim-sem-escopo:${ctx.membro.email}` });
         expect(motivo(r.destino)).toBe("sem_permissao");
         expect(await conta()).toBeNull();
-        expect(google.revogados).toEqual([`refresh:${ctx.membro.email}`]);
+        expect(google.revogados).toEqual([]);
     });
 
     it("cancelado, sem estado, estado desconhecido e código que o Google recusa", async () => {

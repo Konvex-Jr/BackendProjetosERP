@@ -90,7 +90,9 @@ export default class GerirGoogle {
         } catch {
             return "falhou";
         }
-        const recusar = async (motivo: MotivoRetorno): Promise<MotivoRetorno> => {
+        // Revogar derruba a autorização inteira da conta Google no ERP: só para conta de fora da empresa,
+        // que não pode ter conexão gravada. Em `outra_conta` e `sem_permissao` a chave só é descartada.
+        const revogarRecebida = async (motivo: MotivoRetorno): Promise<MotivoRetorno> => {
             if (recebido.refreshToken) await google.revogar(recebido.refreshToken).catch(() => undefined);
             return motivo;
         };
@@ -106,11 +108,11 @@ export default class GerirGoogle {
             String(recebido.dominio ?? "").toLowerCase() !== dominio ||
             !email.endsWith(`@${dominio}`)
         ) {
-            return recusar("fora_do_dominio");
+            return revogarRecebida("fora_do_dominio");
         }
         // Não afrouxar: é o que impede ligar a conta Google de outra pessoa ao estado de quem pediu (desenho 5.10, 9).
-        if (email !== pessoa.email.trim().toLowerCase()) return recusar("outra_conta");
-        if (!recebido.refreshToken || !(recebido.escopos ?? []).includes(ESCOPO_AGENDA)) return recusar("sem_permissao");
+        if (email !== pessoa.email.trim().toLowerCase()) return "outra_conta";
+        if (!recebido.refreshToken || !(recebido.escopos ?? []).includes(ESCOPO_AGENDA)) return "sem_permissao";
 
         // A chave anterior (reconexão) não é revogada: no Google, revogar derruba a autorização inteira,
         // inclusive a chave nova que acabou de chegar.
