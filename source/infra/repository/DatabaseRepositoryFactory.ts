@@ -9,6 +9,8 @@ import GoogleContaRepositoryDatabase from "./database/GoogleContaRepositoryDatab
 import ReuniaoRepositoryDatabase from "./database/ReuniaoRepositoryDatabase";
 import EnvioEmailInterface from "../../domain/interfaces/EnvioEmailInterface";
 import criarEnvioEmail from "../email/criarEnvioEmail";
+import GoogleAgendaInterface from "../../domain/interfaces/GoogleAgendaInterface";
+import criarGoogleAgenda from "../google/criarGoogleAgenda";
 import RegrasPrecificacaoRepositoryDatabase from "./database/RegrasPrecificacaoRepositoryDatabase";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
@@ -163,6 +165,13 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarEnvioEmail() {
         return (DatabaseRepositoryFactory.envioEmail ??= criarEnvioEmail());
+    }
+
+    /** Um só para o processo todo, como o e-mail. */
+    private static googleAgenda?: GoogleAgendaInterface;
+
+    criarGoogleAgenda() {
+        return (DatabaseRepositoryFactory.googleAgenda ??= criarGoogleAgenda());
     }
 
     criarRefreshTokenRepository() {

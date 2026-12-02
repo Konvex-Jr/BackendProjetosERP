@@ -9,6 +9,7 @@ import GoogleContaRepositoryInterface from "./GoogleContaRepositoryInterface";
 import ReuniaoRepositoryInterface from "./ReuniaoRepositoryInterface";
 import LinkSenhaRepositoryInterface from "./LinkSenhaRepositoryInterface";
 import EnvioEmailInterface from "./EnvioEmailInterface";
+import GoogleAgendaInterface from "./GoogleAgendaInterface";
 import RegrasPrecificacaoRepositoryInterface from "./RegrasPrecificacaoRepositoryInterface";
 import UsuarioRepositoryInterface from "./UsuarioRepositoryInterface";
 import SenioridadeRepositoryInterface from "./SenioridadeRepositoryInterface";
@@ -78,6 +79,8 @@ export default interface RepositoryFactoryInterface {
     criarArmazenamentoFotos(): ArmazenamentoFotosInterface;
     /** Envio de e-mail (SMTP, log em dev; memória nos testes). */
     criarEnvioEmail(): EnvioEmailInterface;
+    /** Porta do Google Agenda (real, simulada ou desligada por falta de configuração; simulada nos testes). */
+    criarGoogleAgenda(): GoogleAgendaInterface;
     /**
      * Roda a operação numa ação só, com os repositórios da factory que ela recebe. No banco: uma
      * transação (erro = ROLLBACK de tudo), e os arquivos de anexo excluídos só saem do disco depois

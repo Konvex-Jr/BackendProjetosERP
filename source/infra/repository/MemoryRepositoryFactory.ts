@@ -8,6 +8,8 @@ import RotinaExecucaoRepositoryMemory from "./memory/RotinaExecucaoRepositoryMem
 import GoogleContaRepositoryMemory from "./memory/GoogleContaRepositoryMemory";
 import ReuniaoRepositoryMemory from "./memory/ReuniaoRepositoryMemory";
 import EnvioEmailMemoria from "../email/EnvioEmailMemoria";
+import GoogleAgendaInterface from "../../domain/interfaces/GoogleAgendaInterface";
+import GoogleAgendaSimulada from "../google/GoogleAgendaSimulada";
 import RegrasPrecificacaoRepositoryMemory from "./memory/RegrasPrecificacaoRepositoryMemory";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
@@ -149,6 +151,13 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarEnvioEmail() {
         return this.envioEmail;
+    }
+
+    /** Público e substituível: os testes programam a simulada ou trocam por uma indisponível. */
+    googleAgenda: GoogleAgendaInterface = new GoogleAgendaSimulada();
+
+    criarGoogleAgenda() {
+        return this.googleAgenda;
     }
 
     /** Na memória não há transação: roda direto. Quem usa confere tudo o que pode falhar antes de gravar. */
