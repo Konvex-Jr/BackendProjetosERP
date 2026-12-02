@@ -7,6 +7,7 @@ import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroProibido } from "../../shared/erros/ErroProibido";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
+import { FUSO_KONVEX_HORAS } from "../../domain/enum/TipoCapacitacao";
 import { ErroGoogle } from "../../domain/interfaces/GoogleAgendaInterface";
 import { itensDoGoogle, ItemGoogle } from "../../infra/google/eventoGoogle";
 import { acessoDe, marcarParaReconectar } from "../google/acessoGoogle";
@@ -140,10 +141,17 @@ export default class GerirAgenda {
             if (acesso.situacao !== "ok") return vazio(acesso.situacao);
             const propria = alvo.codigo === usuario.codigo;
             try {
-                // O limite termina no dia seguinte ao último: o Google trata `timeMax` como instante.
+                // O Google trata os limites como instantes: vão o começo do dia `de` e o do dia seguinte a `ate`, ambos em São Paulo.
+                const comecoEmSaoPaulo = (d: Date) => new Date(d.getTime() - FUSO_KONVEX_HORAS * 3_600_000);
                 const { eventos, cortado } = await this.factory
                     .criarGoogleAgenda()
-                    .listar(acesso.accessToken!, propria ? "primary" : alvo.email, de, new Date(ate.getTime() + DIA), this.limiteGoogleMs);
+                    .listar(
+                        acesso.accessToken!,
+                        propria ? "primary" : alvo.email,
+                        comecoEmSaoPaulo(de),
+                        comecoEmSaoPaulo(new Date(ate.getTime() + DIA)),
+                        this.limiteGoogleMs,
+                    );
                 return { situacao: "ok", itens: itensDoGoogle(eventos, dia(de), dia(ate), { propria }), cortado };
             } catch (erro) {
                 if (erro instanceof ErroGoogle && erro.tipo === "reconectar") {

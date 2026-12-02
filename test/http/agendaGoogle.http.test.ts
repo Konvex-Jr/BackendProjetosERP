@@ -72,6 +72,24 @@ describe("Agenda com Google (HTTP)", () => {
     });
     const ler = (usuario: Usuario, consulta = PERIODO) => servidor.chamar("get", `/agenda/google?${consulta}`, { usuario });
 
+    it("bordas do período em São Paulo: 22h do último dia, 21h e 00h30 do primeiro, dia inteiro só do primeiro", async () => {
+        await conectar(gestora);
+        const hora = (id: string, inicio: string, fim: string) => evento(id, id, { start: { dateTime: inicio }, end: { dateTime: fim } });
+        google.eventosDe(gestora.email).push(
+            hora("fim", "2027-01-01T01:00:00Z", "2027-01-01T02:00:00Z"), // 22h de 31/12 em São Paulo
+            hora("depois", "2027-01-01T03:00:00Z", "2027-01-01T04:00:00Z"), // 00h de 01/01: fora
+            hora("inicio21", "2026-12-01T00:00:00Z", "2026-12-01T01:00:00Z"), // 21h de 30/11: fora
+            hora("inicio00h30", "2026-12-01T03:30:00Z", "2026-12-01T04:00:00Z"), // 00h30 de 01/12
+            hora("noite", "2026-12-02T00:00:00Z", "2026-12-02T01:00:00Z"), // 21h de 01/12
+            evento("diaInteiro", "diaInteiro", { start: { date: "2026-12-01" }, end: { date: "2026-12-02" } }),
+        );
+        const r = await ler(gestora, "de=2026-12-01&ate=2026-12-31");
+        expect(r.corpo.situacao).toBe("ok");
+        expect(r.corpo.itens.map((i: any) => `${i.id}@${i.data}`).sort()).toEqual(
+            ["diaInteiro@2026-12-01", "fim@2026-12-31", "inicio00h30@2026-12-01", "noite@2026-12-01"].sort(),
+        );
+    });
+
     it("sem login: 401", async () => {
         expect((await servidor.chamar("get", `/agenda/google?${PERIODO}`)).status).toBe(401);
     });
