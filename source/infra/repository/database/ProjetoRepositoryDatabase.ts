@@ -6,6 +6,8 @@ import { ErroConflito } from "../../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { normalizarBusca } from "../../../shared/texto";
 import { carregarProjetos } from "./carregadores";
+import { LiderancaProjeto, mudancaDeLideranca } from "../../../domain/entity/LiderancaProjeto";
+import { hoje } from "../../../shared/datas";
 import { validarColunas } from "../../../domain/entity/ColunaProjeto";
 
 const COLUNAS = `nome, descricao, data_inicio, data_fim, status, referencia, objetivo, clientes,
@@ -47,6 +49,7 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
             );
             await this.gravarParticipacoes(conexao, projeto);
             await this.gravarColunas(conexao, projeto);
+            await this.gravarLideranca(conexao, projeto);
         });
         return projeto;
     }
@@ -125,6 +128,7 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
             );
             if (linhas.length === 0) throw new ErroNaoEncontrado("Projeto não encontrado.");
             await this.gravarParticipacoes(conexao, projeto);
+            await this.gravarLideranca(conexao, projeto);
         });
         return projeto;
     }
@@ -136,6 +140,41 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
 
     async travar(codigo: string): Promise<void> {
         await this.conexao.consultar("SELECT codigo FROM projetos WHERE codigo = $1 FOR UPDATE", [codigo]);
+    }
+
+    async listarLiderancas(): Promise<LiderancaProjeto[]> {
+        const linhas = await this.conexao.consultar(
+            "SELECT codigo, projeto_codigo, usuario_codigo, inicio, fim FROM liderancas_projeto ORDER BY projeto_codigo, inicio",
+        );
+        return linhas.map((l: any) => ({
+            codigo: l.codigo,
+            codigoProjeto: l.projeto_codigo,
+            codigoUsuario: l.usuario_codigo,
+            inicio: l.inicio,
+            fim: l.fim ? l.fim : null,
+        }));
+    }
+
+    /** Histórico de liderança (sessão 35a), na mesma transação da gravação do projeto: regra em `mudancaDeLideranca`. */
+    private async gravarLideranca(conexao: ConexaoBanco, projeto: Projeto): Promise<void> {
+        const dia = hoje();
+        const [linha] = await conexao.consultar(
+            "SELECT codigo, usuario_codigo, inicio FROM liderancas_projeto WHERE projeto_codigo = $1 AND fim IS NULL FOR UPDATE",
+            [projeto.codigo],
+        );
+        const aberta = linha
+            ? { codigo: linha.codigo, codigoProjeto: projeto.codigo, codigoUsuario: linha.usuario_codigo, inicio: linha.inicio, fim: null }
+            : null;
+        const mudanca = mudancaDeLideranca(aberta, projeto.geralDaArea ? null : (projeto.lider?.codigo ?? null), dia);
+        if (mudanca.fechar)
+            await conexao.consultar("UPDATE liderancas_projeto SET fim = $2 WHERE codigo = $1", [mudanca.fechar, dataParaSql(dia)]);
+        if (mudanca.apagar) await conexao.consultar("DELETE FROM liderancas_projeto WHERE codigo = $1", [mudanca.apagar]);
+        if (mudanca.abrir)
+            await conexao.consultar("INSERT INTO liderancas_projeto (projeto_codigo, usuario_codigo, inicio) VALUES ($1, $2, $3)", [
+                projeto.codigo,
+                mudanca.abrir,
+                dataParaSql(dia),
+            ]);
     }
 
     private async gravar(operacao: (conexao: ConexaoBanco) => Promise<void>): Promise<void> {

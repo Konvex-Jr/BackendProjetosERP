@@ -1,3 +1,6 @@
+import { randomUUID } from "crypto";
+import { LiderancaProjeto, mudancaDeLideranca } from "../../../domain/entity/LiderancaProjeto";
+import { hoje } from "../../../shared/datas";
 import Projeto from "../../../domain/entity/Projeto";
 import Usuario from "../../../domain/entity/Usuario";
 import { areasDaEquipeDoGeral, comEquipeDaArea } from "../../../domain/entity/ProjetoGeral";
@@ -15,6 +18,7 @@ import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
  */
 export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterface {
     private projetos: Projeto[];
+    private liderancas: LiderancaProjeto[] = [];
 
     constructor(
         private readonly periodos: PeriodoAreaRepositoryInterface,
@@ -26,6 +30,7 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
 
     async criar(projeto: Projeto): Promise<Projeto> {
         this.projetos.push(this.paraGuardar(projeto));
+        this.registrarLideranca(projeto);
         return projeto;
     }
 
@@ -73,6 +78,7 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
         }
 
         this.projetos[indice] = this.paraGuardar(projeto);
+        this.registrarLideranca(projeto);
         return projeto;
     }
 
@@ -90,6 +96,28 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
     async travar(_codigo: string): Promise<void> {}
 
     /** O geral é guardado sem equipe e sem líder, como no banco. */
+    async listarLiderancas(): Promise<LiderancaProjeto[]> {
+        const dosExistentes = new Set(this.projetos.map((p) => p.codigo));
+        return this.liderancas.filter((l) => dosExistentes.has(l.codigoProjeto)).map((l) => ({ ...l }));
+    }
+
+    /** Mesma regra do banco (`mudancaDeLideranca`). */
+    private registrarLideranca(projeto: Projeto): void {
+        const dia = hoje();
+        const aberta = this.liderancas.find((l) => l.codigoProjeto === projeto.codigo && l.fim === null) ?? null;
+        const mudanca = mudancaDeLideranca(aberta, projeto.geralDaArea ? null : (projeto.lider?.codigo ?? null), dia);
+        if (mudanca.fechar) aberta!.fim = dia;
+        if (mudanca.apagar) this.liderancas = this.liderancas.filter((l) => l.codigo !== mudanca.apagar);
+        if (mudanca.abrir)
+            this.liderancas.push({
+                codigo: randomUUID(),
+                codigoProjeto: projeto.codigo,
+                codigoUsuario: mudanca.abrir,
+                inicio: dia,
+                fim: null,
+            });
+    }
+
     private paraGuardar(projeto: Projeto): Projeto {
         return projeto.geralDaArea ? projeto.copiar({ participacoes: [], lider: null, lideresDaArea: [] }) : projeto;
     }

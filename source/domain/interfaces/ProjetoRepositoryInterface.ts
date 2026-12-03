@@ -1,3 +1,4 @@
+import { LiderancaProjeto } from "../entity/LiderancaProjeto";
 import Projeto from "../entity/Projeto";
 import StatusProjeto from "../enum/StatusProjeto";
 import TipoProjeto from "../enum/TipoProjeto";
@@ -29,4 +30,6 @@ export default interface ProjetoRepositoryInterface {
     excluir(codigo: string): Promise<void>;
     /** Trava a linha do projeto (FOR UPDATE) até o fim da transação: ninguém liga tarefa nova a ele. Fora de transação não segura nada. */
     travar(codigo: string): Promise<void>;
+    /** Histórico de liderança de todos os projetos (sessão 35a). `criar` e `editar` mantêm o histórico em dia. */
+    listarLiderancas(): Promise<LiderancaProjeto[]>;
 }
