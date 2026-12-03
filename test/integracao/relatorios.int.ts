@@ -37,14 +37,12 @@ descrever("relatórios contra PostgreSQL", () => {
         await factory.criarUsuarioRepository().criar(ana);
         const area = await factory.criarAreaRepository().criar(new Area("Marketing"));
         await factory.criarPeriodoAreaRepository().criar(new PeriodoArea(ana.codigo, area, null, dia("2026-01-01"), null, null));
-        projeto = await factory
-            .criarProjetoRepository()
-            .criar(
-                new Projeto("Site", "d", dia("2026-09-01"), dia("2026-12-30"), undefined, [ana], crypto.randomUUID()).copiar({
-                    area,
-                    lider: ana,
-                }),
-            );
+        projeto = await factory.criarProjetoRepository().criar(
+            new Projeto("Site", "d", dia("2026-09-01"), dia("2026-12-30"), undefined, [ana], crypto.randomUUID()).copiar({
+                area,
+                lider: ana,
+            }),
+        );
         const evento = (tipo: string, em: string) =>
             pool.query("INSERT INTO tarefa_eventos (projeto_codigo, titulo, tipo, em) VALUES ($1, 'T', $2, $3)", [
                 projeto.codigo,
