@@ -1027,6 +1027,24 @@ curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" "https://erp.konvexjr.c
 
 **Voltar:** restaurar o `pg_dump` (traz de volta os links de agenda dos perfis) e voltar backend e frontend juntos.
 
+### Publicação da sessão 35a (relatórios): migração 039
+
+O que muda no banco: acrescenta as permissões `relatorios.verTodos` (a quem já tem `projetos.abrirTodos`) e `relatorios.verDaArea` (a quem já tem `estrategia.ver`) e cria `liderancas_projeto`, carregada com o líder atual de cada projeto desde o início do projeto. Nada é apagado. Sem consulta prévia. Back e front juntos.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 039_relatorios.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/relatorios/resumo?de=2026-12-01&ate=2026-12-31"   # 401
+```
+
+**Parte 4, pela tela:** o presidente confere em Configurações → Permissões as duas permissões novas do grupo Gestão ("Relatórios de toda a EJ" para presidente e diretores; "Relatórios da própria área" para os gerentes). Em Relatórios aparecem as abas Contribuição, Alocação e Resumo.
+
+**Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.
