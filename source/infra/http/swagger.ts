@@ -534,6 +534,37 @@ const swaggerSpecification = {
                 },
             ),
         },
+        "/relatorios/contribuicao": {
+            get: operation(
+                ["Relatórios"],
+                "Contribuição por pessoa no período (sessão 35a): { de, ate, pessoas: [{ codigo, nome, foto, naEj, concluidas, noPrazo, horasEstimadas, projetos, liderou, deuCapacitacao, assistiu }] }. noPrazo e horasEstimadas podem ser nulos. Alçada: relatorios.verTodos (toda a EJ) ou relatorios.verDaArea (área do cargo e subáreas); sem as duas, 403 RELATORIOS_SEM_PERMISSAO; 400 PERIODO_INVALIDO (de e ate obrigatórios, até 5 anos)",
+                { parameters: PERIODO_OCUPACAO },
+            ),
+        },
+        "/relatorios/alocacao": {
+            get: operation(
+                ["Relatórios"],
+                "Alocação por mês no ano: { ano, medida, pessoas: [{ codigo, nome, foto, naEj, meses: [12 números ou null], total }] }. 400 ANO_INVALIDO, MEDIDA_INVALIDA",
+                {
+                    parameters: [
+                        { name: "ano", in: "query", required: true, schema: { type: "integer" }, description: "De 2020 ao ano que vem." },
+                        {
+                            name: "medida",
+                            in: "query",
+                            schema: { type: "string", enum: ["concluidas", "projetos"] },
+                            description: "Padrão: concluidas.",
+                        },
+                    ],
+                },
+            ),
+        },
+        "/relatorios/resumo": {
+            get: operation(
+                ["Relatórios"],
+                'Resumo do período: { de, ate, totais: { criadas, concluidas, atrasadasAgora, enviadasAnalise, aprovadas, devolvidas }, areas: [{ codigo, nome, concluidas, noPrazo, atrasadas }] }. Linha "Sem área" (codigo null) só com relatorios.verTodos',
+                { parameters: PERIODO_OCUPACAO },
+            ),
+        },
         "/capacitacoes/opcoes": {
             get: operation(["Capacitações"], "Tipos com rótulo e se a pessoa pode gerir (gestão)"),
         },

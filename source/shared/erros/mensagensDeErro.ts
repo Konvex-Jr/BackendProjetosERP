@@ -227,6 +227,14 @@ export const MENSAGENS_DE_ERRO = {
         CODIGOS_INVALIDOS: "Os códigos (codigos) devem ser uma lista de textos.",
     },
 
+    RELATORIOS: {
+        SEM_PERMISSAO: "Você não tem permissão para ver os relatórios de contribuição, alocação e resumo.",
+        PERIODO_INVALIDO:
+            "Período inválido. Envie de e ate como AAAA-MM-DD (datas que existem), com ate igual ou depois de de e no máximo 5 anos.",
+        ANO_INVALIDO: (ateAno: number) => `O ano (ano) deve ser um número de 2020 a ${ateAno}.`,
+        MEDIDA_INVALIDA: "A medida (medida) deve ser concluidas ou projetos.",
+    },
+
     OCUPACAO: {
         PERIODO_INVALIDO: (campo: "de" | "ate" | "periodo") =>
             campo === "periodo"

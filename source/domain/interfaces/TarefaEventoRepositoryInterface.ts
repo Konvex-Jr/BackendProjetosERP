@@ -10,4 +10,6 @@ export default interface TarefaEventoRepositoryInterface {
     ): Promise<void>;
     /** Eventos da tarefa, do mais antigo ao mais novo. */
     listarPorTarefa(codigoTarefa: string): Promise<EventoTarefa[]>;
+    /** Eventos dos tipos informados com `em` entre `de` e `ate` (sessão 35a, Resumo). O dia de São Paulo fica com quem lê. */
+    listarNoIntervalo(de: Date, ate: Date, tipos: string[]): Promise<{ tipo: string; codigoProjeto: string; em: Date }[]>;
 }

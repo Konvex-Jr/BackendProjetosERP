@@ -17,6 +17,14 @@ export default class TarefaEventoRepositoryDatabase implements TarefaEventoRepos
         }
     }
 
+    async listarNoIntervalo(de: Date, ate: Date, tipos: string[]) {
+        const linhas = await this.conexao.consultar(
+            "SELECT tipo, projeto_codigo, em FROM tarefa_eventos WHERE tipo = ANY($1) AND em BETWEEN $2 AND $3",
+            [tipos, de, ate],
+        );
+        return linhas.map((l: any) => ({ tipo: l.tipo as string, codigoProjeto: l.projeto_codigo as string, em: new Date(l.em) }));
+    }
+
     async listarPorTarefa(codigoTarefa: string): Promise<EventoTarefa[]> {
         const linhas = await this.conexao.consultar(
             `SELECT codigo, tarefa_codigo, projeto_codigo, titulo, tipo, autor_codigo, em, dados

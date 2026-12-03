@@ -13,6 +13,7 @@ import CapacitacaoRoutes from "../infra/http/routes/CapacitacaoRoutes";
 import ConfiguracaoRoutes from "../infra/http/routes/ConfiguracaoRoutes";
 import AnexoRoutes from "../infra/http/routes/AnexoRoutes";
 import BibliotecaRoutes from "../infra/http/routes/BibliotecaRoutes";
+import RelatoriosRoutes from "../infra/http/routes/RelatoriosRoutes";
 import { Permissao } from "../shared/seguranca/catalogoPermissoes";
 import { temPermissao, UsuarioAutenticado } from "../shared/seguranca/permissoes";
 
@@ -54,7 +55,7 @@ export const MODULOS: Modulo[] = [
     {
         chave: "painel",
         nome: "Painel",
-        rotas: [AvisoRoutes],
+        rotas: [AvisoRoutes, RelatoriosRoutes],
         permissoes: [
             Permissao.ESTRATEGIA_VER,
             Permissao.RELATORIOS_VER_TODOS,
