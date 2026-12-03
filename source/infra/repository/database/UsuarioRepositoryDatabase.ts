@@ -10,7 +10,7 @@ import { SELECT_USUARIO, usuarioDeLinha } from "./carregadores";
 
 const COLUNAS = `nome, email, senioridade_codigo, ativo, senha_hash, status,
     nome_exibicao, foto, telefone, linkedin_url, curso, ingresso,
-    data_entrada, data_saida, bio, calendario_url, github_url,
+    data_entrada, data_saida, bio, github_url,
     email_pessoal, motivo_saida, fim_trainee, nascimento`;
 
 // No UPDATE do editar a foto fica de fora: só o definirFoto grava essa coluna. Senão uma edição
@@ -38,7 +38,6 @@ function valores(usuario: Usuario): unknown[] {
         dataParaSqlOuNulo(usuario.dataEntrada),
         dataParaSqlOuNulo(usuario.dataSaida),
         usuario.bio,
-        usuario.calendarioUrl,
         usuario.githubUrl,
         usuario.emailPessoal,
         usuario.motivoSaida,

@@ -5,6 +5,7 @@ import UsuarioRoutes from "../infra/http/routes/UsuarioRoutes";
 import ProjetoRoutes from "../infra/http/routes/ProjetoRoutes";
 import TarefaRoutes from "../infra/http/routes/TarefaRoutes";
 import AniversarioRoutes from "../infra/http/routes/AniversarioRoutes";
+import GoogleRoutes from "../infra/http/routes/GoogleRoutes";
 import AvisoRoutes from "../infra/http/routes/AvisoRoutes";
 import AgendaRoutes from "../infra/http/routes/AgendaRoutes";
 import OcupacaoRoutes from "../infra/http/routes/OcupacaoRoutes";
@@ -86,8 +87,8 @@ export const MODULOS: Modulo[] = [
     {
         chave: "pessoas",
         nome: "Pessoas",
-        // Sessão 34a: aniversariantes do dia (de todo logado).
-        rotas: [UsuarioRoutes, AniversarioRoutes],
+        // Sessão 34a: aniversariantes do dia (de todo logado). Sessão 34b: conta Google de quem está logado.
+        rotas: [UsuarioRoutes, AniversarioRoutes, GoogleRoutes],
         permissoes: [Permissao.PESSOAS_VER, Permissao.PESSOAS_GERIR],
         menu: [
             // "Meu perfil" saiu do menu na sessão 22: abre pelo avatar do topo (/perfil, de todos; outra pessoa em /perfil/:codigo).

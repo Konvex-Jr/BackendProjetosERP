@@ -393,12 +393,11 @@ descrever("fase 1 contra PostgreSQL", () => {
 
         // Perfil completo.
         const perfil = await chamar("PUT", "/auth/perfil", bia.token, {
-            calendarioUrl: "https://cal.com/bia",
             githubUrl: "https://github.com/bia",
         });
         expect(perfil.status).toBe(200);
         const visto = (await chamar("GET", `/usuarios/${bia.codigo}/perfil`, caio.token)).corpo.usuario;
-        expect(visto).toMatchObject({ calendarioUrl: "https://cal.com/bia", githubUrl: "https://github.com/bia" });
+        expect(visto).toMatchObject({ githubUrl: "https://github.com/bia" });
         expect((await chamar("DELETE", `/capacitacoes/${cod}`, dir)).status).toBe(200);
         expect((await pool.query("SELECT count(*)::int AS n FROM capacitacao_feedbacks")).rows[0].n).toBe(0);
     }, 60000);

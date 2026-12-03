@@ -7,6 +7,17 @@ import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroProibido } from "../../shared/erros/ErroProibido";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
+import { FUSO_KONVEX_HORAS } from "../../domain/enum/TipoCapacitacao";
+import { ErroGoogle } from "../../domain/interfaces/GoogleAgendaInterface";
+import { idDoEvento, itensDoGoogle, ItemGoogle } from "../../infra/google/eventoGoogle";
+import { acessoDe, marcarParaReconectar } from "../google/acessoGoogle";
+import ReuniaoNoGoogle, {
+    GoogleDaExclusao,
+    GoogleDaReuniao,
+    jaNoGoogle,
+    LIMITE_GRAVACAO_GOOGLE_MS,
+    mudancaAvisavel,
+} from "./reuniaoNoGoogle";
 import { acessoAoProjeto } from "../../shared/seguranca/visibilidadeProjetos";
 import { Permissao, temPermissao, UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 
@@ -14,6 +25,10 @@ const M = MENSAGENS_DE_ERRO.REUNIAO;
 const A = MENSAGENS_DE_ERRO.AGENDA;
 const DIA = 86_400_000;
 export const MAXIMO_DIAS_AGENDA = 62;
+/** Tempo total da leitura no Google (desenho 5.5): passou disso, a agenda do ERP segue e o Google vai como falhou. */
+export const LIMITE_LEITURA_GOOGLE_MS = 8000;
+
+export type SituacaoLeituraGoogle = "indisponivel" | "desconectado" | "reconectar" | "sem_acesso" | "falhou" | "ok";
 
 export interface EntradaReuniao {
     titulo?: string;
@@ -34,9 +49,20 @@ const nomeDe = (u: Usuario) => u.nomeExibicao || u.nome;
  * pode ver a de outra pessoa. Prazo de tarefa de projeto sem acesso completo aparece sem título.
  */
 export default class GerirAgenda {
-    constructor(private readonly factory: RepositoryFactoryInterface) {}
+    private readonly limiteGoogleMs: number;
+    /** Gravação das reuniões no Google de quem criou (sessão 34b); sempre depois de gravar no banco. */
+    private readonly noGoogle: ReuniaoNoGoogle;
 
-    async agenda(usuario: UsuarioAutenticado, de: Date, ate: Date, codigoPessoa?: string) {
+    constructor(
+        private readonly factory: RepositoryFactoryInterface,
+        opcoes: { limiteGoogleMs?: number; limiteGravacaoMs?: number } = {},
+    ) {
+        this.limiteGoogleMs = opcoes.limiteGoogleMs ?? LIMITE_LEITURA_GOOGLE_MS;
+        this.noGoogle = new ReuniaoNoGoogle(factory, opcoes.limiteGravacaoMs ?? LIMITE_GRAVACAO_GOOGLE_MS);
+    }
+
+    /** Confere período e permissão e acha a pessoa dona da agenda (comum à agenda do ERP e à do Google). */
+    private async validarConsulta(usuario: UsuarioAutenticado, de: Date, ate: Date, codigoPessoa?: string): Promise<Usuario> {
         if (ate.getTime() < de.getTime() || (ate.getTime() - de.getTime()) / DIA > MAXIMO_DIAS_AGENDA) {
             throw new ErroValidacao(A.PERIODO_INVALIDO, "AGENDA_PERIODO_INVALIDO");
         }
@@ -45,6 +71,11 @@ export default class GerirAgenda {
         if (alvoCodigo !== usuario.codigo && !gestao) throw new ErroProibido(A.OUTRA_PESSOA);
         const alvo = await this.factory.criarUsuarioRepository().buscarPorCodigo(alvoCodigo);
         if (!alvo) throw new ErroNaoEncontrado(A.PESSOA_NAO_ENCONTRADA);
+        return alvo;
+    }
+
+    async agenda(usuario: UsuarioAutenticado, de: Date, ate: Date, codigoPessoa?: string) {
+        const alvo = await this.validarConsulta(usuario, de, ate, codigoPessoa);
 
         const [reunioes, tarefas, projetos, capacitacoes] = await Promise.all([
             this.factory.criarReuniaoRepository().listarDaPessoa(alvo.codigo, de, ate),
@@ -103,8 +134,55 @@ export default class GerirAgenda {
         return { pessoa: { codigo: alvo.codigo, nome: nomeDe(alvo) }, de: dia(de), ate: dia(ate), itens };
     }
 
+    /**
+     * Eventos do Google da agenda de `codigoPessoa` (padrão: a de quem pede), com a chave de QUEM OLHA. Nada é
+     * guardado. Sempre devolve a resposta; problema com o Google vai em `situacao`, sem texto nem dado da conta.
+     */
+    async google(
+        usuario: UsuarioAutenticado,
+        de: Date,
+        ate: Date,
+        codigoPessoa?: string,
+    ): Promise<{ situacao: SituacaoLeituraGoogle; itens: ItemGoogle[]; cortado: boolean }> {
+        const alvo = await this.validarConsulta(usuario, de, ate, codigoPessoa);
+        const vazio = (situacao: SituacaoLeituraGoogle) => ({ situacao, itens: [] as ItemGoogle[], cortado: false });
+        try {
+            // Um prazo só para a leitura inteira: a renovação da chave gasta do mesmo tempo.
+            const prazo = Date.now() + this.limiteGoogleMs;
+            const acesso = await acessoDe(this.factory, usuario.codigo);
+            if (acesso.situacao !== "ok") return vazio(acesso.situacao);
+            const propria = alvo.codigo === usuario.codigo;
+            // Reuniões do ERP que a agenda já mostra: o evento delas no Google não entra de novo.
+            const reunioes = await this.factory.criarReuniaoRepository().listarDaPessoa(alvo.codigo, de, ate);
+            const idsDoErp = new Set(reunioes.map((r) => idDoEvento(r.codigo)));
+            try {
+                // O Google trata os limites como instantes: vão o começo do dia `de` e o do dia seguinte a `ate`, ambos em São Paulo.
+                const comecoEmSaoPaulo = (d: Date) => new Date(d.getTime() - FUSO_KONVEX_HORAS * 3_600_000);
+                const { eventos, cortado } = await this.factory
+                    .criarGoogleAgenda()
+                    .listar(
+                        acesso.accessToken!,
+                        propria ? "primary" : alvo.email,
+                        comecoEmSaoPaulo(de),
+                        comecoEmSaoPaulo(new Date(ate.getTime() + DIA)),
+                        Math.max(1, prazo - Date.now()),
+                    );
+                return { situacao: "ok", itens: itensDoGoogle(eventos, dia(de), dia(ate), { propria, idsDoErp }), cortado };
+            } catch (erro) {
+                if (erro instanceof ErroGoogle && erro.tipo === "reconectar") {
+                    await marcarParaReconectar(this.factory, usuario.codigo);
+                }
+                throw erro;
+            }
+        } catch (erro) {
+            return vazio(erro instanceof ErroGoogle ? erro.tipo : "falhou");
+        }
+    }
+
+    /** A ficha nunca chama o Google: o campo `google` sai do estado gravado e da conta de quem criou. */
     async ficha(usuario: UsuarioAutenticado, codigo: string) {
-        return this.resposta(usuario, await this.buscarVisivel(usuario, codigo));
+        const r = await this.buscarVisivel(usuario, codigo);
+        return this.resposta(usuario, r, await this.noGoogle.situacao(r));
     }
 
     async criar(usuario: UsuarioAutenticado, entrada: EntradaReuniao) {
@@ -120,7 +198,10 @@ export default class GerirAgenda {
             criadoPor: { codigo: criador.codigo, nome: nomeDe(criador) },
             participantes,
         });
-        return this.resposta(usuario, await this.factory.criarReuniaoRepository().criar(nova));
+        const criada = await this.factory.criarReuniaoRepository().criar(nova);
+        // Só depois de gravada no ERP; quem criou acabou de criar, então a chave é a dele.
+        const { estado, google } = await this.noGoogle.gravar(criada, true);
+        return this.resposta(usuario, criada.com({ googleEstado: estado }), google);
     }
 
     async editar(usuario: UsuarioAutenticado, codigo: string, entrada: EntradaReuniao) {
@@ -136,12 +217,25 @@ export default class GerirAgenda {
             alteracoes.participantes = participantes;
         }
         const nova = atual.com(alteracoes as any);
-        return this.resposta(usuario, await this.factory.criarReuniaoRepository().editar(nova));
+        const salva = await this.factory.criarReuniaoRepository().editar(nova);
+        // Reunião nunca gravada não vai ao Google pela edição (desenho 5.10 item 2): só o POST .../google cria o evento.
+        if (!jaNoGoogle(salva)) return this.resposta(usuario, salva, await this.noGoogle.situacao(salva));
+        const { estado, google } = await this.noGoogle.gravar(salva, mudancaAvisavel(atual, salva));
+        return this.resposta(usuario, salva.com({ googleEstado: estado }), google);
     }
 
-    async excluir(usuario: UsuarioAutenticado, codigo: string) {
-        await this.buscarAlteravel(usuario, codigo);
+    /** Sai do ERP de qualquer jeito; depois, se já estava no Google, apaga o evento na agenda de quem criou. */
+    async excluir(usuario: UsuarioAutenticado, codigo: string): Promise<{ google: GoogleDaExclusao }> {
+        const atual = await this.buscarAlteravel(usuario, codigo);
         await this.factory.criarReuniaoRepository().excluir(codigo);
+        return { google: await this.noGoogle.excluir(atual) };
+    }
+
+    /** Grava ou regrava no Google de quem criou (tentar de novo, ou reunião criada antes de conectar). Convida de novo. */
+    async gravarNoGoogle(usuario: UsuarioAutenticado, codigo: string) {
+        const atual = await this.buscarAlteravel(usuario, codigo);
+        const { estado, google } = await this.noGoogle.gravar(atual, true);
+        return this.resposta(usuario, atual.com({ googleEstado: estado }), google);
     }
 
     private definidos(entrada: EntradaReuniao): Record<string, unknown> {
@@ -190,7 +284,7 @@ export default class GerirAgenda {
         return lista;
     }
 
-    private resposta(usuario: UsuarioAutenticado, r: Reuniao) {
+    private resposta(usuario: UsuarioAutenticado, r: Reuniao, google: GoogleDaReuniao) {
         return {
             codigo: r.codigo,
             titulo: r.titulo,
@@ -203,6 +297,8 @@ export default class GerirAgenda {
             criadoPor: r.criadoPor,
             participantes: r.participantes,
             podeAlterar: this.podeAlterar(usuario, r),
+            google,
+            googleEstado: r.googleEstado,
         };
     }
 }

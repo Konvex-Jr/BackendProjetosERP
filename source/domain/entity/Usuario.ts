@@ -23,8 +23,7 @@ export interface DetalhesPessoa {
     foto?: string | null;
     telefone?: string | null;
     linkedinUrl?: string | null;
-    /** Link do calendário (Google Agenda, Calendly…) e do GitHub (sessão 13). */
-    calendarioUrl?: string | null;
+    /** Link do GitHub (sessão 13). */
     githubUrl?: string | null;
     curso?: string | null;
     /** E-mail pessoal (opcional, visível a todos; sessão 25b). */
@@ -73,7 +72,6 @@ export default class Usuario {
     readonly avisosEmail: boolean;
     readonly telefone: string | null;
     readonly linkedinUrl: string | null;
-    readonly calendarioUrl: string | null;
     readonly githubUrl: string | null;
     readonly curso: string | null;
     readonly emailPessoal: string | null;
@@ -111,7 +109,6 @@ export default class Usuario {
         this.avisosEmail = detalhes.avisosEmail ?? true;
         this.telefone = textoOuNulo(detalhes.telefone);
         this.linkedinUrl = textoOuNulo(detalhes.linkedinUrl);
-        this.calendarioUrl = textoOuNulo(detalhes.calendarioUrl);
         this.githubUrl = textoOuNulo(detalhes.githubUrl);
         this.curso = textoOuNulo(detalhes.curso);
         const emailPessoal = textoOuNulo(detalhes.emailPessoal);
@@ -155,7 +152,6 @@ export default class Usuario {
             avisosEmail: pick("avisosEmail"),
             telefone: pick("telefone"),
             linkedinUrl: pick("linkedinUrl"),
-            calendarioUrl: pick("calendarioUrl"),
             githubUrl: pick("githubUrl"),
             curso: pick("curso"),
             emailPessoal: pick("emailPessoal"),
@@ -201,7 +197,6 @@ export default class Usuario {
             avisosEmail: this.avisosEmail,
             telefone: this.telefone,
             linkedinUrl: this.linkedinUrl,
-            calendarioUrl: this.calendarioUrl,
             githubUrl: this.githubUrl,
             curso: this.curso,
             emailPessoal: this.emailPessoal,
@@ -238,7 +233,6 @@ export default class Usuario {
 
         for (const [campo, valor] of [
             ["do LinkedIn", this.linkedinUrl],
-            ["do calendário", this.calendarioUrl],
             ["do GitHub", this.githubUrl],
         ] as const) {
             if (valor && !URL_VALIDA.test(valor)) {

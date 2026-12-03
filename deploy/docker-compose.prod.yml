@@ -71,6 +71,12 @@ services:
       SMTP_SENHA: ${SMTP_SENHA:-}
       SMTP_NOME: ${SMTP_NOME:-}
       EMAIL_REMETENTE: ${EMAIL_REMETENTE:-}
+      # Google Agenda (sessão 34b). Sem as três variáveis o recurso fica desligado e o cartão do perfil não aparece.
+      # GOOGLE_SIMULADO não é repassado de propósito: o Google simulado é só de desenvolvimento.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_CHAVE_TOKENS: ${GOOGLE_CHAVE_TOKENS:-}
+      GOOGLE_RETORNO_URL: https://${DOMINIO:-erp.konvexjr.com.br}/api/google/retorno
       # Só usados por "npm run seed:admin" (primeiro diretor num banco vazio).
       ADMIN_NAME: ${ADMIN_NAME:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}

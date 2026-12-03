@@ -119,7 +119,6 @@ async function main() {
         telefone: "(11) 98888-0000",
         emailPessoal: "dev.pessoal@exemplo.com",
         ingresso: "2020/1",
-        calendarioUrl: "https://calendar.exemplo.com/dev",
         // Sessão 34a: 1º de julho só vira aniversário de hoje nesse dia; aí o diretor fica com 8 de julho.
         nascimento: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()).endsWith("-07-01")
             ? "1998-07-08"
@@ -143,7 +142,6 @@ async function main() {
                       telefone: par ? `(11) 9${1000 + n}-${2000 + n}` : `(11) 3${100 + n}-${4000 + n}`,
                       emailPessoal: `${email.split("@")[0]}@exemplo.com`,
                       ingresso: `${2021 + (n % 4)}/${(n % 2) + 1}`,
-                      calendarioUrl: `https://calendar.exemplo.com/${email.split("@")[0]}`,
                   }),
             ...extra,
         });

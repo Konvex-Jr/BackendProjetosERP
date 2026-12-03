@@ -8,6 +8,7 @@ import Http, { OpcoesRota } from "./Http";
 import RespostaArquivo from "./RespostaArquivo";
 import RespostaSemConteudo from "./RespostaSemConteudo";
 import RespostaComCookies from "./RespostaComCookies";
+import RespostaRedirecionamento from "./RespostaRedirecionamento";
 import { formatarCookie, lerCookies } from "../../shared/seguranca/cookieLembrete";
 import HttpMethods from "./HttpMethods";
 import { ErroAplicacao } from "../../shared/erros/ErroAplicacao";
@@ -193,6 +194,11 @@ export default class ExpressHttp implements Http {
                     res.status(result.status).json(
                         result.corpo === undefined ? { message: "Operação realizada com sucesso." } : result.corpo,
                     );
+                    return;
+                }
+                if (result instanceof RespostaRedirecionamento) {
+                    res.setHeader("Cache-Control", "no-store");
+                    res.redirect(302, result.destino);
                     return;
                 }
                 if (result instanceof RespostaSemConteudo) {

@@ -1,4 +1,4 @@
-import Usuario, { DetalhesPessoa, URL_VALIDA } from "../../domain/entity/Usuario";
+import Usuario, { DetalhesPessoa } from "../../domain/entity/Usuario";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import StatusPessoa from "../../domain/enum/StatusPessoa";
 import { ehCursoValido, CURSOS } from "../../domain/enum/Curso";
@@ -11,7 +11,6 @@ export interface EntradaPerfilPessoa {
     nomeExibicao?: string | null;
     telefone?: string | null;
     linkedinUrl?: string | null;
-    calendarioUrl?: string | null;
     githubUrl?: string | null;
     curso?: string | null;
     emailPessoal?: string | null;
@@ -32,7 +31,6 @@ export function resolverPerfilPessoa(entrada: EntradaPerfilPessoa): DetalhesPess
         "nomeExibicao",
         "telefone",
         "linkedinUrl",
-        "calendarioUrl",
         "githubUrl",
         "curso",
         "emailPessoal",
@@ -153,7 +151,6 @@ export function pendenciasPerfil(u: Usuario): string[] {
     if (digitos < 10 || digitos > 11) pendentes.push("telefone");
     if (!u.emailPessoal) pendentes.push("emailPessoal");
     if (!u.ingresso || !ingressoValido(u.ingresso)) pendentes.push("ingresso");
-    if (!u.calendarioUrl || !URL_VALIDA.test(u.calendarioUrl)) pendentes.push("calendarioUrl");
     if (!u.nascimento) pendentes.push("nascimento");
     return pendentes;
 }

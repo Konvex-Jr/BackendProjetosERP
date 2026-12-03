@@ -204,6 +204,7 @@ export const MENSAGENS_DE_ERRO = {
         PARTICIPANTE_INVALIDO: "Participante inválido: só pessoas ativas na EJ podem ser convidadas.",
         NAO_ENCONTRADA: "Reunião não encontrada.",
         SEM_PERMISSAO: "Só quem criou a reunião ou a gestão pode alterá-la ou excluí-la.",
+        GOOGLE_ESTADO_INVALIDO: "Situação no Google Agenda (googleEstado) inválida: use nunca, em_dia ou pendente.",
     },
 
     AGENDA: {
@@ -364,6 +365,10 @@ export const MENSAGENS_DE_ERRO = {
         GRANDE_DEMAIS: "A foto pode ter até 300 KB.",
         NOME_INVALIDO: "Nome de foto inválido.",
         NAO_ENCONTRADA: "Foto não encontrada.",
+    },
+
+    GOOGLE: {
+        INDISPONIVEL: "A ligação com o Google Agenda não está ativa neste servidor. Avise a gestão.",
     },
 
     GERAL: {

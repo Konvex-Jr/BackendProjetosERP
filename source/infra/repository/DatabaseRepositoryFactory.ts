@@ -5,9 +5,12 @@ import PausaRepositoryDatabase from "./database/PausaRepositoryDatabase";
 import ConfigAvisosRepositoryDatabase from "./database/ConfigAvisosRepositoryDatabase";
 import EmailPendenteRepositoryDatabase from "./database/EmailPendenteRepositoryDatabase";
 import RotinaExecucaoRepositoryDatabase from "./database/RotinaExecucaoRepositoryDatabase";
+import GoogleContaRepositoryDatabase from "./database/GoogleContaRepositoryDatabase";
 import ReuniaoRepositoryDatabase from "./database/ReuniaoRepositoryDatabase";
 import EnvioEmailInterface from "../../domain/interfaces/EnvioEmailInterface";
 import criarEnvioEmail from "../email/criarEnvioEmail";
+import GoogleAgendaInterface from "../../domain/interfaces/GoogleAgendaInterface";
+import criarGoogleAgenda from "../google/criarGoogleAgenda";
 import RegrasPrecificacaoRepositoryDatabase from "./database/RegrasPrecificacaoRepositoryDatabase";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
@@ -164,6 +167,13 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
         return (DatabaseRepositoryFactory.envioEmail ??= criarEnvioEmail());
     }
 
+    /** Um só para o processo todo, como o e-mail. */
+    private static googleAgenda?: GoogleAgendaInterface;
+
+    criarGoogleAgenda() {
+        return (DatabaseRepositoryFactory.googleAgenda ??= criarGoogleAgenda());
+    }
+
     criarRefreshTokenRepository() {
         return new RefreshTokenRepositoryDatabase(this.conexao);
     }
@@ -194,6 +204,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarRotinaExecucaoRepository() {
         return new RotinaExecucaoRepositoryDatabase(this.conexao);
+    }
+
+    criarGoogleContaRepository() {
+        return new GoogleContaRepositoryDatabase(this.conexao);
     }
 
     criarReuniaoRepository() {

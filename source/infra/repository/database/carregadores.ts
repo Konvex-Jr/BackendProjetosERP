@@ -27,7 +27,7 @@ import PeriodoAreaRepositoryDatabase from "./PeriodoAreaRepositoryDatabase";
  */
 export const SELECT_USUARIO = `
     SELECT u.codigo, u.nome, u.email, u.ativo, u.senha_hash, u.status,
-           u.nome_exibicao, u.foto, u.avisos_email, u.telefone, u.linkedin_url, u.calendario_url, u.github_url, u.curso, u.ingresso,
+           u.nome_exibicao, u.foto, u.avisos_email, u.telefone, u.linkedin_url, u.github_url, u.curso, u.ingresso,
            u.data_entrada, u.data_saida, u.bio, u.email_pessoal, u.motivo_saida, u.fim_trainee,
            u.nascimento, u.parabens_visto_em,
            s.codigo AS senioridade_codigo,
@@ -70,7 +70,6 @@ export function usuarioDeLinha(linha: any): Usuario {
         avisosEmail: linha.avisos_email ?? true,
         telefone: linha.telefone,
         linkedinUrl: linha.linkedin_url,
-        calendarioUrl: linha.calendario_url,
         githubUrl: linha.github_url,
         curso: linha.curso,
         ingresso: linha.ingresso,

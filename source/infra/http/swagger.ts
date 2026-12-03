@@ -435,10 +435,23 @@ const swaggerSpecification = {
                 },
             ),
         },
+        "/agenda/google": {
+            get: operation(
+                ["Agenda"],
+                "Eventos do Google Agenda no período, lidos na hora com a conexão de QUEM PEDE (nada é guardado): { situacao, itens, cortado }. situacao: ok, indisponivel (recurso desligado), desconectado, reconectar (o Google recusou a chave; a conta fica marcada), sem_acesso (a agenda da outra pessoa não é compartilhada) ou falhou (erro ou mais de 8 s); fora de ok, itens é vazio. Agenda própria: título e link; de outra pessoa (só com agenda.gerirTodas): sem link, e sem título quando ela compartilha só ocupado/livre. Eventos criados pelo ERP não vêm. Sempre 200 quando período e permissão valem; 400 AGENDA_PERIODO_INVALIDO (no máximo 62 dias), 403, 404",
+                {
+                    parameters: [
+                        { name: "de", in: "query", required: true, schema: { type: "string", example: "2026-12-01" } },
+                        { name: "ate", in: "query", required: true, schema: { type: "string", example: "2026-12-31" } },
+                        { name: "pessoa", in: "query", required: false, schema: { type: "string" } },
+                    ],
+                },
+            ),
+        },
         "/reunioes": {
             post: operation(
                 ["Agenda"],
-                "Criar reunião (todo logado): { titulo, descricao?, data AAAA-MM-DD, hora HH:MM, duracaoMinutos (5 a 720), local?, participantes: códigos de pessoas ativas na EJ }. Quem cria entra como participante. 400 PARTICIPANTE_INVALIDO",
+                "Criar reunião (todo logado): { titulo, descricao?, data AAAA-MM-DD, hora HH:MM, duracaoMinutos (5 a 720), local?, participantes: códigos de pessoas ativas na EJ }. Quem cria entra como participante; se quem cria conectou o Google, a reunião vira evento na agenda dele com os participantes como convidados. Resposta da reunião leva google (gravada, falhou, sem_conexao, indisponivel ou nao_gravada) e googleEstado (nunca, em_dia ou pendente); o Google usa sempre a conexão de quem criou, só depois de gravar no ERP, e falha ou demora (mais de 5 s) no Google nunca muda o resultado da operação. 400 PARTICIPANTE_INVALIDO",
                 {
                     requestBody: jsonBody({
                         type: "object",
@@ -458,21 +471,34 @@ const swaggerSpecification = {
         "/reunioes/{codigo}": {
             get: operation(
                 ["Agenda"],
-                "Ficha da reunião com participantes (e-mail para o convite do Google Agenda) e podeAlterar. 404 para quem não participa (a gestão vê todas)",
+                "Ficha da reunião com participantes (e-mail para o convite do Google Agenda), podeAlterar, google e googleEstado (calculados sem chamar o Google: em_dia = gravada, pendente = falhou, nunca = nao_gravada, sem_conexao ou indisponivel pela conexão de quem criou). 404 para quem não participa (a gestão vê todas)",
                 {
                     parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
                 },
             ),
             put: operation(
                 ["Agenda"],
-                "Editar a reunião (quem criou ou a gestão; campo ausente mantém o valor; quem criou não sai). 403 sem permissão",
+                "Editar a reunião (quem criou ou a gestão; campo ausente mantém o valor; quem criou não sai). Reunião já gravada no Google (em_dia ou pendente) é atualizada lá com a conexão de quem criou; convite de novo só se mudam data, hora, duração, local ou participantes; falha deixa pendente. Reunião nunca gravada não vai ao Google pela edição. Resposta da reunião leva google (gravada, falhou, sem_conexao, indisponivel ou nao_gravada) e googleEstado (nunca, em_dia ou pendente); o Google usa sempre a conexão de quem criou, só depois de gravar no ERP, e falha ou demora (mais de 5 s) no Google nunca muda o resultado da operação. 403 sem permissão",
                 {
                     parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
                 },
             ),
-            delete: operation(["Agenda"], "Excluir a reunião (quem criou ou a gestão). 204", {
-                parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
-            }),
+            delete: operation(
+                ["Agenda"],
+                "Excluir a reunião (quem criou ou a gestão). Sai do ERP de qualquer jeito; depois, se já estava no Google, o evento é apagado na agenda de quem criou. 200 { google: excluida, falhou (o evento pode ter ficado no Google), sem_conexao, nao_gravada ou indisponivel }. 403, 404",
+                {
+                    parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
+                },
+            ),
+        },
+        "/reunioes/{codigo}/google": {
+            post: operation(
+                ["Agenda"],
+                "Gravar ou regravar a reunião no Google Agenda de quem criou, com a conexão dele (quem criou ou a gestão; serve para tentar de novo e para reunião criada antes de conectar). Convida os participantes. Devolve a reunião com google: gravada (googleEstado em_dia), falhou (pendente se já estava no Google, senão continua nunca), sem_conexao ou indisponivel (nada muda). 403 sem permissão, 404 para quem não vê",
+                {
+                    parameters: [{ name: "codigo", in: "path", required: true, schema: { type: "string" } }],
+                },
+            ),
         },
         "/avisos": {
             get: operation(
@@ -722,7 +748,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/auth/perfil": {
         put: operation(
             ["Autenticação"],
-            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, calendarioUrl, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, nascimento (AAAA-MM-DD; de 14 a 100 anos, 400 NASCIMENTO_INVALIDO; quem já tem não apaga, 400 NASCIMENTO_OBRIGATORIO), avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
+            "Editar os próprios dados (telefone, emailPessoal, LinkedIn, githubUrl, curso, ingresso (AAAA/1 ou AAAA/2), bio, nascimento (AAAA-MM-DD; de 14 a 100 anos, 400 NASCIMENTO_INVALIDO; quem já tem não apaga, 400 NASCIMENTO_OBRIGATORIO), avisosEmail (verdadeiro ou falso; 400 AVISOS_EMAIL_INVALIDO))",
             json,
         ),
     },
@@ -744,6 +770,43 @@ const rotasFase1: Record<string, Record<string, object>> = {
     },
     "/aniversariantes/visto": {
         post: operation(["Usuários"], "Marcar que quem está logado já viu a tela de parabéns hoje. 204"),
+    },
+    "/google/situacao": {
+        get: operation(
+            ["Usuários"],
+            "Conta Google de quem está logado (sessão 34b; todo logado; não chama o Google): { disponivel, conectado, email, precisaReconectar }. disponivel false = recurso desligado no servidor",
+        ),
+    },
+    "/google/conectar": {
+        post: operation(
+            ["Usuários"],
+            "Começar a conexão (corpo {}): devolve { url } do consentimento do Google, com um estado de uso único que vale 10 minutos. 409 GOOGLE_INDISPONIVEL com o recurso desligado",
+            json,
+        ),
+    },
+    "/google/retorno": {
+        get: {
+            ...operation(
+                ["Usuários"],
+                "Volta do consentimento (pública; quem chama é o navegador, vindo do Google). Responde sempre 302 para APP_URL/#/perfil?google=<motivo>: ok, cancelado, outra_conta (conta diferente do e-mail de login), fora_do_dominio, sem_permissao (sem a permissão da agenda), expirado (estado ausente, usado, vencido ou pessoa fora da EJ) ou falhou. Nunca leva detalhe técnico",
+                {
+                    security: [],
+                    parameters: ["code", "state", "error"].map((name) => ({
+                        name,
+                        in: "query",
+                        required: false,
+                        schema: { type: "string" },
+                    })),
+                },
+            ),
+            responses: { "302": { description: "Redireciona para o Meu perfil com o motivo em ?google=." } },
+        },
+    },
+    "/google/conexao": {
+        delete: operation(
+            ["Usuários"],
+            "Desconectar: revoga a chave no Google (se falhar, segue) e apaga a conta. 204, também sem conta conectada. Os eventos já criados continuam no Google",
+        ),
     },
     "/usuarios/{codigo}/periodos": {
         get: operation(["Usuários"], "Períodos da pessoa nas áreas (abertos primeiro; todos os logados)", comCodigo()),

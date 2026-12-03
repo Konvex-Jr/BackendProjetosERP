@@ -66,7 +66,6 @@ function lerPerfil(body: any): EntradaPerfilPessoa {
         nomeExibicao: texto("nomeExibicao"),
         telefone: texto("telefone"),
         linkedinUrl: texto("linkedinUrl"),
-        calendarioUrl: texto("calendarioUrl"),
         githubUrl: texto("githubUrl"),
         curso: texto("curso"),
         emailPessoal: texto("emailPessoal"),
@@ -230,26 +229,14 @@ export default class UsuarioRoutes implements ModelRoutes {
         // o resto (inclusive os períodos de área e cargo) é com a gestão.
         this.http.route("put", "/auth/perfil", true, async (_p: any, body: any) => {
             const eu = exigirAutenticado(body.user);
-            const {
-                nomeExibicao,
-                telefone,
-                linkedinUrl,
-                calendarioUrl,
-                githubUrl,
-                curso,
-                emailPessoal,
-                ingresso,
-                dataEntrada,
-                bio,
-                nascimento,
-            } = lerPerfil(body);
+            const { nomeExibicao, telefone, linkedinUrl, githubUrl, curso, emailPessoal, ingresso, dataEntrada, bio, nascimento } =
+                lerPerfil(body);
             const editado = await new EditarUsuario(f).execute(
                 {
                     codigo: eu.codigo,
                     nomeExibicao,
                     telefone,
                     linkedinUrl,
-                    calendarioUrl,
                     githubUrl,
                     curso,
                     emailPessoal,

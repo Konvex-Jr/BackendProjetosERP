@@ -1,4 +1,4 @@
-import Reuniao from "../../../domain/entity/Reuniao";
+import Reuniao, { GoogleEstadoReuniao } from "../../../domain/entity/Reuniao";
 import ReuniaoRepositoryInterface from "../../../domain/interfaces/ReuniaoRepositoryInterface";
 
 export default class ReuniaoRepositoryMemory implements ReuniaoRepositoryInterface {
@@ -20,8 +20,15 @@ export default class ReuniaoRepositoryMemory implements ReuniaoRepositoryInterfa
     }
 
     async editar(reuniao: Reuniao): Promise<Reuniao> {
-        this.reunioes = this.reunioes.map((r) => (r.codigo === reuniao.codigo ? reuniao : r));
-        return reuniao;
+        const guardada = this.reunioes.find((r) => r.codigo === reuniao.codigo);
+        // Como no banco: a edição não mexe no estado do Google.
+        const nova = guardada ? reuniao.com({ googleEstado: guardada.googleEstado }) : reuniao;
+        this.reunioes = this.reunioes.map((r) => (r.codigo === nova.codigo ? nova : r));
+        return nova;
+    }
+
+    async definirGoogleEstado(codigo: string, estado: GoogleEstadoReuniao): Promise<void> {
+        this.reunioes = this.reunioes.map((r) => (r.codigo === codigo ? r.com({ googleEstado: estado }) : r));
     }
 
     async excluir(codigo: string): Promise<void> {

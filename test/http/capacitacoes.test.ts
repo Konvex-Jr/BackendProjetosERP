@@ -241,14 +241,13 @@ describe("Perfil completo", () => {
     });
     afterEach(async () => servidor.fechar());
 
-    it("a pessoa coloca calendário e GitHub e outro membro vê; tecnologias e avatarUrl no corpo são ignorados", async () => {
+    it("a pessoa coloca o GitHub e outro membro vê; tecnologias e avatarUrl no corpo são ignorados", async () => {
         const ruim = await servidor.chamar("put", "/auth/perfil", { usuario: ctx.membro, corpo: { githubUrl: "github.com/ana" } });
         expect([ruim.status, ruim.corpo.message]).toEqual([400, "O link do GitHub deve começar com http:// ou https://."]);
 
         const r = await servidor.chamar("put", "/auth/perfil", {
             usuario: ctx.membro,
             corpo: {
-                calendarioUrl: "https://calendar.google.com/ana",
                 githubUrl: "https://github.com/ana",
                 telefone: "11999990000",
                 tecnologias: ["React"],
@@ -263,7 +262,6 @@ describe("Perfil completo", () => {
 
         const visto = await servidor.chamar("get", "/usuarios/usr-ana/perfil", { usuario: ctx.gerente });
         expect(visto.corpo.usuario).toMatchObject({
-            calendarioUrl: "https://calendar.google.com/ana",
             githubUrl: "https://github.com/ana",
             foto: null,
         });

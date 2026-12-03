@@ -952,6 +952,81 @@ curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/anivers
 
 **Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
 
+### Publicação da sessão 34b (Google Agenda): migração 038
+
+O que muda no banco: cria `google_contas` e `google_estados`, acrescenta `reunioes.google_estado` e **apaga a coluna `usuarios.calendario_url`**: os links de agenda gravados nos perfis se perdem (o campo "Link da agenda" saiu do sistema; o cartão "Google Agenda" o substitui). Por isso o backup da Parte 1 é obrigatório. Back e front juntos.
+
+**Parte 0, pré-requisito (administrador do Google Workspace, no Google Cloud):** criar o cliente OAuth do tipo **Aplicativo da Web**, com público **Interno**, os escopos `openid`, `email` e `https://www.googleapis.com/auth/calendar.events`, e o URI de redirecionamento `https://erp.konvexjr.com.br/api/google/retorno`. Ele entrega o **ID do cliente** e a **chave secreta**. Sem eles o sistema funciona e o cartão "Google Agenda" do perfil simplesmente não aparece; por isso o deploy pode sair antes de as credenciais existirem (nesse caso, pule a Parte 3 e volte a ela depois).
+
+**Parte 1, backup (obrigatório):** igual ao bloco "Publicação" do início.
+```bash
+cd /docker/erp-konvex
+DATA=$(date +%F_%H%M); ARQ=/root/backup-konvex/konvex_$DATA.dump
+docker exec konvex-db sh -c 'pg_dump -Fc -U "$POSTGRES_USER" "$POSTGRES_DB"' > "$ARQ" && ls -lh "$ARQ"
+tar -czf /root/backup-konvex/anexos_$DATA.tar.gz anexos
+```
+Tem de listar o arquivo `.dump` com tamanho maior que zero.
+
+**Parte 2, compose novo:** este PR mudou `deploy/docker-compose.prod.yml` (variáveis do Google). Depois do pull, copiar de novo:
+```bash
+cd /docker/erp-konvex
+git -C backend pull --ff-only && git -C frontend pull --ff-only
+diff docker-compose.yml backend/deploy/docker-compose.prod.yml
+cp docker-compose.yml docker-compose.yml.bak && cp backend/deploy/docker-compose.prod.yml docker-compose.yml
+docker compose config > /dev/null && echo compose ok
+```
+O `diff` tem de mostrar só as linhas novas do Google (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CHAVE_TOKENS`, `GOOGLE_RETORNO_URL`). Tem de sair `compose ok`.
+
+**Parte 3, variáveis no `.env` (com as credenciais em mãos):** a chave de cifra é gerada direto no arquivo, sem aparecer na tela. O ID e a chave secreta são digitados no terminal sem ficar no histórico do shell. **Cole cada bloco abaixo separadamente e espere terminar antes do próximo**: os blocos 3b e 3c têm um `read`, que espera você digitar, e qualquer linha colada junto seria engolida como resposta.
+
+Parte 3a, cópia de segurança e chave de cifra:
+```bash
+cd /docker/erp-konvex && cp .env .env.bak && chmod 600 .env .env.bak && grep -c '^GOOGLE_' .env ; [ -n "$(tail -c1 .env)" ] && printf '\n' >> .env ; printf 'GOOGLE_CHAVE_TOKENS=%s\n' "$(openssl rand -base64 32)" >> .env
+```
+O `grep -c` imprime `0` (se imprimir outro número, as variáveis já existiam: restaure o `.env.bak` e confira antes de seguir).
+
+Parte 3b, ID do cliente: cole **só esta linha**; quando o terminal pedir, digite ou cole o ID e tecle Enter.
+```bash
+read -rp 'ID do cliente Google: ' GID; printf 'GOOGLE_CLIENT_ID=%s\n' "$GID" >> .env
+```
+
+Parte 3c, chave secreta: cole **só esta linha**; quando o terminal pedir, digite ou cole a chave (não aparece na tela) e tecle Enter.
+```bash
+read -rsp 'Chave secreta do Google: ' GSEC; printf 'GOOGLE_CLIENT_SECRET=%s\n' "$GSEC" >> .env
+```
+
+Parte 3d, limpeza e conferência dos **nomes** (sem mostrar valores):
+```bash
+unset GID GSEC; chmod 600 .env .env.bak; docker compose config | awk '/GOOGLE_/ { n=$1; sub(/:$/, "", n); print n, ($2=="\"\"" ? "VAZIO" : "definido") }'
+```
+Tem de listar `GOOGLE_CHAVE_TOKENS definido`, `GOOGLE_CLIENT_ID definido`, `GOOGLE_CLIENT_SECRET definido` e `GOOGLE_RETORNO_URL definido`. Nada de `GOOGLE_SIMULADO`: o compose de produção não o repassa.
+
+**Parte 4, construir e subir:**
+```bash
+docker compose build backend frontend
+docker compose up -d
+docker logs konvex-backend 2>&1 | tail -20
+```
+No log tem que aparecer `Migração aplicada: 038_google_agenda.sql` e `API disponível na porta 5001`.
+
+**Parte 5, conferir de fora:**
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/google/situacao   # 401
+curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/agenda/google?de=2026-12-01&ate=2026-12-31"   # 401
+curl -s -o /dev/null -w "%{http_code} %{redirect_url}\n" "https://erp.konvexjr.com.br/api/google/retorno"   # 302 https://erp.konvexjr.com.br/#/perfil?google=expirado
+```
+
+**Parte 6, teste real (uma pessoa da diretoria, com a conta `@konvexjr.com.br` igual ao e-mail de login do ERP):**
+1. Em **Meu perfil**, no cartão **Google Agenda**, clicar em **Conectar**, escolher a conta e aceitar a permissão da agenda. De volta ao ERP, o cartão mostra o e-mail conectado.
+2. Na **Agenda**, os eventos do Google aparecem com a legenda "Google".
+3. Criar uma reunião com um colega como participante: o evento aparece na agenda do Google e o colega recebe o convite do Google. A ficha mostra "No Google Agenda".
+4. Como gestão, abrir a agenda de um colega pelo campo **Agenda de**: aparece exatamente o que ele compartilha no Google com você.
+5. **Ponto em aberto do desenho (seção 5.9):** abrir a agenda de um colega que compartilha **só livre/ocupado**. Os horários ocupados têm de aparecer como "Ocupado". Se não aparecer nada, avisar: a correção é acrescentar o escopo `https://www.googleapis.com/auth/calendar.freebusy` no cliente OAuth e na leitura de terceiros (e cada pessoa conectar de novo).
+
+**Aviso:** `GOOGLE_CHAVE_TOKENS` cifra as chaves do Google guardadas no banco. Perder ou trocar essa chave deixa todas as conexões ilegíveis e **todos precisam conectar de novo**. Guarde o `.env` no backup (`cp .env /root/backup-konvex/env_$(date +%F)`, com `chmod 600`).
+
+**Voltar:** restaurar o `pg_dump` (traz de volta os links de agenda dos perfis) e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.
@@ -974,6 +1049,7 @@ Para acessar do seu computador (DBeaver, pgAdmin), use um túnel SSH: `ssh -L 54
 - `NODE_ENV=production` desliga o Swagger (`SWAGGER_ENABLED=true` liga).
 - Conta (sessão 25a): `COOKIE_CAMINHO` (cookie "Manter conectado"; padrão `/auth`, produção `/api/auth`), `EMAIL_DOMINIO` (e-mails de pessoas têm de terminar nele; vazio = não confere), `APP_URL` (base dos links dos e-mails) e `SMTP_HOST`, `SMTP_PORTA`, `SMTP_USUARIO`, `SMTP_SENHA`, `EMAIL_REMETENTE` (sem `SMTP_HOST` o envio falha em produção) e `SMTP_NOME` (nome no EHLO; padrão: domínio do `APP_URL`).
 - Opcionais: `JWT_ACCESS_TTL` (padrão 15m), `REFRESH_TOKEN_DIAS` (padrão 7), `PORT` (padrão 5001), `AGENDADOR=desligado` (desliga a rotina diária da lixeira; sessão 32b).
+- Google Agenda (sessão 34b): `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_CHAVE_TOKENS` (32 bytes em base64) e `GOOGLE_RETORNO_URL` (o compose de produção monta a partir do domínio); faltando alguma, o recurso fica desligado. `GOOGLE_SIMULADO=1` só vale fora de produção.
 - `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` só servem para `npm run seed:admin` (criar o primeiro diretor num banco vazio). Estão no `.env` da VPS, mas o compose não os repassa ao container. Duas formas de rodar:
   - Na hora, sem mexer no compose:
     ```bash

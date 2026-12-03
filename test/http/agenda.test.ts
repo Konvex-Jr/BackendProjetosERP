@@ -81,7 +81,7 @@ describe("Agenda e reuniões (HTTP)", () => {
         expect(editada.corpo.participantes.map((p: any) => p.codigo).sort()).toEqual(["usr-ana", "usr-caio"]);
         expect((await servidor.chamar("get", `/reunioes/${cod}`, { usuario: bia })).status).toBe(404);
 
-        expect((await servidor.chamar("delete", `/reunioes/${cod}`, { usuario: ctx.membro })).status).toBe(204);
+        expect((await servidor.chamar("delete", `/reunioes/${cod}`, { usuario: ctx.membro })).status).toBe(200);
         expect((await servidor.chamar("get", `/reunioes/${cod}`, { usuario: ctx.gerente })).status).toBe(404);
     });
 
