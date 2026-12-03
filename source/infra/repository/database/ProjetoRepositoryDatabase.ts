@@ -6,7 +6,7 @@ import { ErroConflito } from "../../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import { normalizarBusca } from "../../../shared/texto";
 import { carregarProjetos } from "./carregadores";
-import { LiderancaProjeto, mudancaDeLideranca } from "../../../domain/entity/LiderancaProjeto";
+import { diaDaLideranca, LiderancaProjeto, mudancaDeLideranca } from "../../../domain/entity/LiderancaProjeto";
 import { hoje } from "../../../shared/datas";
 import { validarColunas } from "../../../domain/entity/ColunaProjeto";
 
@@ -49,7 +49,7 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
             );
             await this.gravarParticipacoes(conexao, projeto);
             await this.gravarColunas(conexao, projeto);
-            await this.gravarLideranca(conexao, projeto);
+            await this.gravarLideranca(conexao, projeto, true);
         });
         return projeto;
     }
@@ -156,8 +156,8 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
     }
 
     /** Histórico de liderança (sessão 35a), na mesma transação da gravação do projeto: regra em `mudancaDeLideranca`. */
-    private async gravarLideranca(conexao: ConexaoBanco, projeto: Projeto): Promise<void> {
-        const dia = hoje();
+    private async gravarLideranca(conexao: ConexaoBanco, projeto: Projeto, criacao = false): Promise<void> {
+        const dia = diaDaLideranca(hoje(), criacao, projeto.dataInicio);
         const [linha] = await conexao.consultar(
             "SELECT codigo, usuario_codigo, inicio FROM liderancas_projeto WHERE projeto_codigo = $1 AND fim IS NULL FOR UPDATE",
             [projeto.codigo],

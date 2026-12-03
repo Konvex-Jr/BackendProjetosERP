@@ -1,5 +1,5 @@
 import { randomUUID } from "crypto";
-import { LiderancaProjeto, mudancaDeLideranca } from "../../../domain/entity/LiderancaProjeto";
+import { diaDaLideranca, LiderancaProjeto, mudancaDeLideranca } from "../../../domain/entity/LiderancaProjeto";
 import { hoje } from "../../../shared/datas";
 import Projeto from "../../../domain/entity/Projeto";
 import Usuario from "../../../domain/entity/Usuario";
@@ -30,7 +30,7 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
 
     async criar(projeto: Projeto): Promise<Projeto> {
         this.projetos.push(this.paraGuardar(projeto));
-        this.registrarLideranca(projeto);
+        this.registrarLideranca(projeto, true);
         return projeto;
     }
 
@@ -102,8 +102,8 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
     }
 
     /** Mesma regra do banco (`mudancaDeLideranca`). */
-    private registrarLideranca(projeto: Projeto): void {
-        const dia = hoje();
+    private registrarLideranca(projeto: Projeto, criacao = false): void {
+        const dia = diaDaLideranca(hoje(), criacao, projeto.dataInicio);
         const aberta = this.liderancas.find((l) => l.codigoProjeto === projeto.codigo && l.fim === null) ?? null;
         const mudanca = mudancaDeLideranca(aberta, projeto.geralDaArea ? null : (projeto.lider?.codigo ?? null), dia);
         if (mudanca.fechar) aberta!.fim = dia;

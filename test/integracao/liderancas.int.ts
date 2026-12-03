@@ -42,10 +42,9 @@ descrever("histórico de liderança contra PostgreSQL", () => {
         await pool?.end();
     });
 
-    async function criar(lider: Usuario | null) {
-        const projeto = new Projeto("Liderado", "d", dia("2026-10-12"), dia("2026-12-30"), undefined, [a, b], crypto.randomUUID()).copiar({
-            lider,
-        });
+    async function criar(lider: Usuario | null, inicio = dia(hojeIso())) {
+        const fim = new Date(inicio.getTime() + 90 * 86_400_000);
+        const projeto = new Projeto("Liderado", "d", inicio, fim, undefined, [a, b], crypto.randomUUID()).copiar({ lider });
         return factory.criarProjetoRepository().criar(projeto);
     }
     const resumo = async (codigoProjeto: string) =>
@@ -93,5 +92,10 @@ descrever("histórico de liderança contra PostgreSQL", () => {
         const lidas = (await factory.criarProjetoRepository().listarLiderancas()).filter((l) => l.codigoProjeto === p.codigo);
         expect(lidas).toHaveLength(1);
         expect(lidas[0].fim).toBeNull();
+    });
+
+    test("projeto criado com início no passado: a liderança começa no início do projeto", async () => {
+        const p = await criar(a, dia("2026-10-12"));
+        expect(await resumo(p.codigo)).toEqual([`${a.codigo} 2026-10-12 aberta`]);
     });
 });

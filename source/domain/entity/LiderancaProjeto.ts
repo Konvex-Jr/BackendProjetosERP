@@ -30,3 +30,13 @@ export function mudancaDeLideranca(aberta: LiderancaProjeto | null, codigoLider:
     if (codigoLider) mudanca.abrir = codigoLider;
     return mudanca;
 }
+
+/**
+ * Dia em que a liderança aberta agora começa. Na criação, o líder lidera desde o início do projeto quando ele já
+ * começou (projeto cadastrado depois de começar); nunca no futuro.
+ */
+export function diaDaLideranca(hoje: Date, criacao: boolean, dataInicio: Date): Date {
+    if (!criacao) return hoje;
+    const inicio = new Date(Date.UTC(dataInicio.getUTCFullYear(), dataInicio.getUTCMonth(), dataInicio.getUTCDate()));
+    return inicio.getTime() < hoje.getTime() ? inicio : hoje;
+}

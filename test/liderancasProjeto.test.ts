@@ -26,45 +26,59 @@ describe("histórico de liderança dos projetos", () => {
 
     test("criar com líder abre uma liderança desde hoje", async () => {
         const { repo, a } = await cenario();
-        dia("2026-11-10");
+        dia("2026-10-01");
         await repo.criar(novo(a, [a]));
-        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-11-10 aberta`]);
+        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-10-01 aberta`]);
     });
 
     test("trocar o líder num dia posterior fecha a anterior e abre a nova", async () => {
         const { repo, a, b } = await cenario();
-        dia("2026-11-10");
+        dia("2026-10-01");
         const p = await repo.criar(novo(a, [a, b]));
-        dia("2026-11-20");
+        dia("2026-10-05");
         await repo.editar(p.copiar({ lider: b }));
-        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-11-10 2026-11-20`, `${b.codigo} 2026-11-20 aberta`]);
+        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-10-01 2026-10-05`, `${b.codigo} 2026-10-05 aberta`]);
     });
 
     test("trocar e destrocar no mesmo dia não deixa liderança de zero dias", async () => {
         const { repo, a, b } = await cenario();
-        dia("2026-11-10");
+        dia("2026-10-01");
         const p = await repo.criar(novo(a, [a, b]));
-        dia("2026-11-20");
+        dia("2026-10-05");
         await repo.editar(p.copiar({ lider: b }));
         await repo.editar(p.copiar({ lider: a }));
-        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-11-10 2026-11-20`, `${a.codigo} 2026-11-20 aberta`]);
+        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-10-01 2026-10-05`, `${a.codigo} 2026-10-05 aberta`]);
     });
 
     test("tirar o líder fecha a liderança aberta", async () => {
         const { repo, a } = await cenario();
-        dia("2026-11-10");
+        dia("2026-10-01");
         const p = await repo.criar(novo(a, [a]));
-        dia("2026-11-12");
+        dia("2026-10-03");
         await repo.editar(p.copiar({ lider: null }));
-        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-11-10 2026-11-12`]);
+        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-10-01 2026-10-03`]);
     });
 
     test("editar sem mudar o líder não mexe no histórico", async () => {
         const { repo, a } = await cenario();
-        dia("2026-11-10");
+        dia("2026-10-01");
         const p = await repo.criar(novo(a, [a]));
-        dia("2026-11-15");
+        dia("2026-10-04");
         await repo.editar(p.copiar({ nome: "Outro nome" } as any));
-        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-11-10 aberta`]);
+        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-10-01 aberta`]);
+    });
+
+    test("projeto criado com início no passado: a liderança começa no início do projeto", async () => {
+        const { repo, a } = await cenario();
+        dia("2026-11-10");
+        await repo.criar(novo(a, [a])); // dataInicio das fixtures: 2026-10-12
+        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-10-12 aberta`]);
+    });
+
+    test("projeto criado com início no futuro: a liderança começa hoje", async () => {
+        const { repo, a } = await cenario();
+        dia("2026-10-01");
+        await repo.criar(novo(a, [a]));
+        expect(await resumo(repo, "proj-lid")).toEqual([`${a.codigo} 2026-10-01 aberta`]);
     });
 });
