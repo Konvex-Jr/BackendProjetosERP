@@ -27,6 +27,12 @@ export default class TarefaEventoRepositoryMemory implements TarefaEventoReposit
         return this.eventos.filter((e) => e.codigoTarefa === codigoTarefa).sort((a, b) => a.em.getTime() - b.em.getTime());
     }
 
+    async listarNoIntervalo(de: Date, ate: Date, tipos: string[]) {
+        return this.eventos
+            .filter((e) => tipos.includes(e.tipo) && e.em.getTime() >= de.getTime() && e.em.getTime() <= ate.getTime())
+            .map((e) => ({ tipo: e.tipo, codigoProjeto: e.codigoProjeto, em: e.em }));
+    }
+
     desligarTarefa(codigoTarefa: string): void {
         for (const e of this.eventos) if (e.codigoTarefa === codigoTarefa) e.codigoTarefa = null;
     }

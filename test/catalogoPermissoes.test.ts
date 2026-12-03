@@ -53,4 +53,15 @@ describe("catálogo de permissões (sessão 31a)", () => {
         }
         expect([...PADRAO_DIRETOR].sort()).toEqual([...TODAS_AS_PERMISSOES].sort());
     });
+
+    test("relatórios: diretoria vê toda a EJ, gerente só a área, membro nenhum (sessão 35a)", () => {
+        expect(PADRAO_DIRETOR).toContain(Permissao.RELATORIOS_VER_TODOS);
+        expect(PADRAO_DIRETOR).toContain(Permissao.RELATORIOS_VER_DA_AREA);
+        expect(PADRAO_GERENTE).toContain(Permissao.RELATORIOS_VER_DA_AREA);
+        expect(PADRAO_GERENTE).not.toContain(Permissao.RELATORIOS_VER_TODOS);
+        expect(PADRAO_MEMBRO).not.toContain(Permissao.RELATORIOS_VER_TODOS);
+        expect(PADRAO_MEMBRO).not.toContain(Permissao.RELATORIOS_VER_DA_AREA);
+        expect(ehPermissao("relatorios.verTodos")).toBe(true);
+        expect(ehPermissao("relatorios.verDaArea")).toBe(true);
+    });
 });

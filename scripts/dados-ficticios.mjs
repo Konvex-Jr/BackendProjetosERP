@@ -224,6 +224,7 @@ async function main() {
     const { catalogo } = await exigir("GET", "/permissoes", dir);
     const SO_DIRETORIA = [
         "projetos.abrirTodos",
+        "relatorios.verTodos",
         "projetos.excluir",
         "clientes.ver",
         "areas.liderarTodas",

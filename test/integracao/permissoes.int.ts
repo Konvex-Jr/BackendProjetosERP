@@ -88,7 +88,8 @@ descrever("grade de permissões contra PostgreSQL", () => {
         const coluna = grade.corpo.colunas.find((c: any) => c.nome === "Gerente de teste");
         expect(coluna.podeAlterar).toBe(true);
 
-        const sem = PADRAO_GERENTE.filter((p) => p !== Permissao.ESTRATEGIA_VER);
+        // Sessão 35a: Relatórios aparece com qualquer uma das três; tirar só estrategia.ver deixaria o item.
+        const sem = PADRAO_GERENTE.filter((p) => p !== Permissao.ESTRATEGIA_VER && p !== Permissao.RELATORIOS_VER_DA_AREA);
         const salvo = await chamar("PUT", `/permissoes/${coluna.chave}`, tokens.pres, { permissoes: sem });
         expect(salvo.status).toBe(200);
 

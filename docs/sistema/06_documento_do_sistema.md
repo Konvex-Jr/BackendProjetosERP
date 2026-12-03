@@ -199,6 +199,8 @@ Legenda: ✅ pode · ❌ não pode · texto = pode, com a condição. "Código" 
 | Biblioteca | `biblioteca.verTodos` (itens "só gestão") | ✅ | ✅ | ❌ | ❌ |
 | Biblioteca | `biblioteca.gerir` | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `estrategia.ver` (Relatórios) | ✅ | ✅ | ❌ | ❌ |
+| Gestão | `relatorios.verTodos` (Contribuição, Alocação e Resumo de toda a EJ; sessão 35a) | ✅ | ❌ | ❌ | ❌ |
+| Gestão | `relatorios.verDaArea` (os mesmos relatórios só da área do cargo mais alto e das subáreas, contando só projetos dessa área) | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `precificacao.simular` | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `gestao.visoes` (Alocação, Campinho, ocupação de todos, passagens antigas no perfil, "Equipe" no sininho, ler o limite de sobrecarga) | ✅ | ✅ | ❌ | ❌ |
 | Gestão | `areas.liderarTodas` | ✅ | ❌ | ❌ | ❌ |
@@ -316,6 +318,7 @@ Perdas da sessão 17: a área **Inovação** não cria mais nada de forma especi
 | Dashboard pessoal | ✅ | ✅ | ✅ | menu sem permissão (`registro.ts`) |
 | Sete indicadores no Dashboard | ✅ | ✅ | ❌ | `projetos.verTodos` (`Dashboard.jsx`) |
 | Visão Estratégica | ✅ | ✅ | ❌ | `estrategia.ver` (menu) |
+| Relatórios de contribuição, alocação e resumo | ✅ toda a EJ | ✅ só a área | ❌ | `relatorios.verTodos` / `relatorios.verDaArea` (`GET /relatorios/*`) |
 | Simular precificação | ✅ | ✅ | ❌ | `precificacao.simular` (menu e `GET /config/precificacao`) |
 | Alterar as regras da precificação | ✅ | ❌ | ❌ | `configuracoes.editar` (`PUT /config/precificacao`) |
 | Sininho: "Precisa de você" (atrasadas, para aprovar, vence hoje ou amanhã, capacitação hoje ou amanhã, pedido de período para decidir) e "Novidades" (tarefa recebida, para aprovar, aprovada, devolvida, capacitação nova, pedido de período aprovado ou recusado) | ✅ | ✅ | ✅ | `GET /avisos` e `PATCH /avisos/lidos`: só login, sem permissão (`ConsultarAvisos.ts`) |

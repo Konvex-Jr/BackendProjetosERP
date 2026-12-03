@@ -128,6 +128,11 @@ O sistema **não aparece no Google**, e é de propósito: ele é só para membro
 
 **Relatórios** (era Visão Estratégica): os indicadores e a ocupação da equipe, que saíram do Dashboard.
 
+Em **Relatórios** há também três abas (sessão 35a), para quem tem uma das permissões de relatórios. Presidente e diretores veem toda a EJ ("Relatórios de toda a EJ"); os gerentes veem a área do cargo e as subáreas ("Relatórios da própria área"), contando só os projetos dessa área.
+- **Contribuição:** para o período escolhido (inclusive semestres), uma linha por pessoa com tarefas concluídas, % no prazo, horas estimadas das concluídas ("–" quando ninguém estimou), projetos em que esteve, projetos que liderou, capacitações que deu e a que assistiu. Ordene pela coluna que interessa e use **Baixar CSV** para levar à reunião. "Só quem está na EJ hoje" esconde quem já saiu. Não há nota nem pontuação: a diretoria interpreta os números.
+- **Alocação:** pessoas por mês no ano escolhido, em tarefas concluídas ou em projetos ativos; o tom da célula fica mais forte com o número.
+- **Resumo:** criadas, concluídas, atrasadas agora, enviadas à análise, aprovadas e devolvidas no período, e uma tabela por área com concluídas, % no prazo e atrasadas. Antes de 29/11/2026 o sistema não guardava o histórico das tarefas: nesse trecho, "Criadas" conta pela data de início e análise, aprovação e devolução não aparecem.
+
 **Simulador de Precificação**: informe as **horas estimadas por senioridade** e o **valor-hora** de cada uma (o valor-hora vale só para a simulação). Em **Regras desta proposta**, escolha a complexidade técnica, marque os riscos (escopo pouco definido, tecnologia nova, dependência de terceiros) e a urgência, escolha o tipo de cliente, os meses de suporte pós-entrega, a margem e, se houver, o desconto comercial (até o teto, com justificativa obrigatória). A **memória de cálculo** mostra quanto cada regra somou; se o valor líquido ficar abaixo do custo mais a margem mínima, aparece um alerta. **Gerar PDF** abre a impressão do navegador: escolha **Salvar como PDF**. O documento sai marcado como preliminar, com seu nome, a data, a validade, as premissas, as horas e as regras aplicadas. Nada fica gravado no sistema.
 
 ---
