@@ -27,6 +27,8 @@ export const Permissao = {
     BIBLIOTECA_VER_TODOS: "biblioteca.verTodos",
     BIBLIOTECA_GERIR: "biblioteca.gerir",
     ESTRATEGIA_VER: "estrategia.ver",
+    RELATORIOS_VER_TODOS: "relatorios.verTodos",
+    RELATORIOS_VER_DA_AREA: "relatorios.verDaArea",
     PRECIFICACAO_SIMULAR: "precificacao.simular",
     GESTAO_VISOES: "gestao.visoes",
     AREAS_LIDERAR_TODAS: "areas.liderarTodas",
@@ -142,6 +144,18 @@ export const CATALOGO: readonly InfoPermissao[] = [
     },
     { chave: Permissao.ESTRATEGIA_VER, grupo: "Gestão", rotulo: "Ver Relatórios", descricao: "Abre Relatórios e os indicadores." },
     {
+        chave: Permissao.RELATORIOS_VER_TODOS,
+        grupo: "Gestão",
+        rotulo: "Relatórios de toda a EJ",
+        descricao: "Vê contribuição, alocação e resumo de todas as pessoas e projetos.",
+    },
+    {
+        chave: Permissao.RELATORIOS_VER_DA_AREA,
+        grupo: "Gestão",
+        rotulo: "Relatórios da própria área",
+        descricao: "Vê contribuição, alocação e resumo da área do seu cargo e das subáreas.",
+    },
+    {
         chave: Permissao.PRECIFICACAO_SIMULAR,
         grupo: "Gestão",
         rotulo: "Simular precificação",
@@ -193,6 +207,7 @@ export const PADRAO_DIRETOR: readonly Permissao[] = TODAS_AS_PERMISSOES;
 
 const SO_DIRETORIA: readonly Permissao[] = [
     P.PROJETOS_ABRIR_TODOS,
+    P.RELATORIOS_VER_TODOS,
     P.PROJETOS_EXCLUIR,
     P.CLIENTES_VER,
     P.AREAS_LIDERAR_TODAS,

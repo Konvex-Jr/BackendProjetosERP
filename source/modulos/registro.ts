@@ -22,8 +22,8 @@ export interface ItemMenu {
     rotulo: string;
     caminho: string;
     ordem: number;
-    /** Sem permissão: visível para qualquer pessoa logada. */
-    permissao?: Permissao;
+    /** Sem permissão: visível para qualquer pessoa logada. Lista: basta uma (sessão 35a). */
+    permissao?: Permissao | Permissao[];
     /** Grupo do menu lateral (sessão de interface, 25/11). Sem grupo: fora da lista (Configurações vira a engrenagem do topo). */
     grupo?: GrupoMenu;
 }
@@ -55,7 +55,13 @@ export const MODULOS: Modulo[] = [
         chave: "painel",
         nome: "Painel",
         rotas: [AvisoRoutes],
-        permissoes: [Permissao.ESTRATEGIA_VER, Permissao.GESTAO_VISOES, Permissao.AREAS_LIDERAR_TODAS],
+        permissoes: [
+            Permissao.ESTRATEGIA_VER,
+            Permissao.RELATORIOS_VER_TODOS,
+            Permissao.RELATORIOS_VER_DA_AREA,
+            Permissao.GESTAO_VISOES,
+            Permissao.AREAS_LIDERAR_TODAS,
+        ],
         menu: [
             { chave: "dashboard", rotulo: "Dashboard", caminho: "/", ordem: 10, grupo: "Trabalho" },
             {
@@ -63,7 +69,7 @@ export const MODULOS: Modulo[] = [
                 rotulo: "Relatórios",
                 caminho: "/estrategia",
                 ordem: 50,
-                permissao: Permissao.ESTRATEGIA_VER,
+                permissao: [Permissao.ESTRATEGIA_VER, Permissao.RELATORIOS_VER_TODOS, Permissao.RELATORIOS_VER_DA_AREA],
                 grupo: "Gestão",
             },
         ],
@@ -198,7 +204,11 @@ export const MODULOS: Modulo[] = [
 ];
 
 function itensVisiveis(usuario: UsuarioAutenticado, modulo: Modulo): ItemMenu[] {
-    return modulo.menu.filter((item) => !item.permissao || temPermissao(usuario, item.permissao));
+    return modulo.menu.filter((item) => {
+        if (!item.permissao) return true;
+        const lista = Array.isArray(item.permissao) ? item.permissao : [item.permissao];
+        return lista.some((p) => temPermissao(usuario, p));
+    });
 }
 
 // O frontend recebe chave, rótulo, caminho e grupo; `permissao` e `ordem` são detalhes do backend.

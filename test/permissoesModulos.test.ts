@@ -101,6 +101,14 @@ describe("Registro de módulos", () => {
         expect(deMembro.menu.map((i: any) => i.chave)).not.toContain("usuarios");
         await expect(rotas["get /auth/permissoes"]({}, {})).rejects.toThrow(ErroNaoAutorizado);
     });
+
+    test("Relatórios aparece com qualquer uma das três permissões (sessão 35a)", () => {
+        const telas = (permissoes: string[]) => menuOrdenado({ codigo: "x", permissoes } as any).map((i) => i.chave);
+        expect(telas(["relatorios.verDaArea"])).toContain("estrategia");
+        expect(telas(["relatorios.verTodos"])).toContain("estrategia");
+        expect(telas(["estrategia.ver"])).toContain("estrategia");
+        expect(telas([])).not.toContain("estrategia");
+    });
 });
 
 describe("PUT /auth/perfil", () => {
