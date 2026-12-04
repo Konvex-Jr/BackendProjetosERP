@@ -1,5 +1,6 @@
 import Area from "../../source/domain/entity/Area";
 import PeriodoArea from "../../source/domain/entity/PeriodoArea";
+import ClasseProjeto from "../../source/domain/entity/ClasseProjeto";
 import Projeto from "../../source/domain/entity/Projeto";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import Usuario from "../../source/domain/entity/Usuario";
@@ -103,7 +104,39 @@ describe("Relatórios (HTTP)", () => {
         const r = await get(`/relatorios/resumo?${OUTUBRO}`, gerente);
         expect(r.status).toBe(200);
         expect(r.corpo.totais.concluidas).toBe(1);
-        expect(r.corpo.areas.map((a: any) => a.nome)).toEqual(["Projetos"]);
+        expect(r.corpo.linhas.map((a: any) => a.nome)).toEqual(["Projetos"]);
+    });
+
+    it("contribuição traz as concluídas com atraso", async () => {
+        const r = await get(`/relatorios/contribuicao?${OUTUBRO}`, diretor);
+        expect(r.corpo.pessoas.find((p: any) => p.codigo === ana.codigo)).toMatchObject({ concluidas: 2, comAtraso: 1 });
+        expect(r.corpo.pessoas.find((p: any) => p.codigo === rui.codigo)).toMatchObject({ concluidas: 1, comAtraso: 1 });
+    });
+
+    it("resumo por projeto mostra só os projetos da alçada", async () => {
+        const r = await get(`/relatorios/resumo?${OUTUBRO}&agrupar=projeto`, gerente);
+        expect(r.status).toBe(200);
+        expect(r.corpo.agrupar).toBe("projeto");
+        expect(r.corpo.linhas.map((l: any) => l.nome)).toEqual(["Site"]);
+        const todas = await get(`/relatorios/resumo?${OUTUBRO}&agrupar=projeto`, diretor);
+        expect(todas.corpo.linhas.map((l: any) => l.nome)).toEqual(["Campanha", "Site"]);
+    });
+
+    it("filtro de classe recorta a contribuição e o resumo", async () => {
+        await ctx.factory.criarClasseProjetoRepository().criar(new ClasseProjeto("cls-teste-35b", "Classe 35b"));
+        const repo = ctx.factory.criarProjetoRepository();
+        const site = (await repo.buscarPorCodigo("proj-site"))!;
+        await repo.editar(site.copiar({ classe: new ClasseProjeto("cls-teste-35b", "Classe 35b") }));
+        const c = await get(`/relatorios/contribuicao?${OUTUBRO}&classe=cls-teste-35b`, diretor);
+        expect(c.status).toBe(200);
+        expect(c.corpo.pessoas.find((p: any) => p.codigo === ana.codigo).concluidas).toBe(1);
+        const r = await get(`/relatorios/resumo?${OUTUBRO}&agrupar=projeto&classe=cls-teste-35b`, diretor);
+        expect(r.corpo.linhas.map((l: any) => l.nome)).toEqual(["Site"]);
+        expect(r.corpo.totais.concluidas).toBe(1);
+    });
+
+    it("sem permissão a classe inválida continua 403", async () => {
+        expect((await get(`/relatorios/resumo?${OUTUBRO}&classe=nada`, ana)).status).toBe(403);
     });
 
     it("conclusão no último dia do intervalo conta", async () => {
@@ -119,6 +152,9 @@ describe("Relatórios (HTTP)", () => {
         ["ano antes de 2020", "/relatorios/alocacao?ano=2019", "ANO_INVALIDO"],
         ["ano que não é número", "/relatorios/alocacao?ano=abc", "ANO_INVALIDO"],
         ["medida desconhecida", "/relatorios/alocacao?ano=2026&medida=x", "MEDIDA_INVALIDA"],
+        ["agrupamento desconhecido", "/relatorios/resumo?de=2026-10-01&ate=2026-10-31&agrupar=time", "AGRUPAR_INVALIDO"],
+        ["classe que não existe", "/relatorios/contribuicao?de=2026-10-01&ate=2026-10-31&classe=nada", "CLASSE_INVALIDA"],
+        ["classe que não existe no resumo", "/relatorios/resumo?de=2026-10-01&ate=2026-10-31&classe=nada", "CLASSE_INVALIDA"],
     ])("%s responde 400", async (_nome, caminho, codigo) => {
         const r = await get(caminho, diretor);
         expect(r.status).toBe(400);

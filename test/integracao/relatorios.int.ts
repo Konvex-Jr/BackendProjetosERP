@@ -64,7 +64,7 @@ descrever("relatórios contra PostgreSQL", () => {
     test("resumo conta os eventos do intervalo pelo dia de São Paulo", async () => {
         const r = await new ConsultarRelatorios(factory).resumo(diretor, { de: dia("2026-10-01"), ate: dia("2026-10-31") });
         expect(r.totais).toMatchObject({ criadas: 2, aprovadas: 1 });
-        expect(r.areas.map((a) => a.nome)).toEqual(["Marketing"]);
+        expect(r.linhas.map((a) => a.nome)).toEqual(["Marketing"]);
     });
 
     test("contribuição lê períodos, equipe e liderança do banco", async () => {

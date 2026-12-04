@@ -233,6 +233,8 @@ export const MENSAGENS_DE_ERRO = {
             "Período inválido. Envie de e ate como AAAA-MM-DD (datas que existem), com ate igual ou depois de de e no máximo 5 anos.",
         ANO_INVALIDO: (ateAno: number) => `O ano (ano) deve ser um número de 2020 a ${ateAno}.`,
         MEDIDA_INVALIDA: "A medida (medida) deve ser concluidas ou projetos.",
+        AGRUPAR_INVALIDO: (valor: string) => `O agrupamento (agrupar) "${valor}" não existe. Use area ou projeto.`,
+        CLASSE_INVALIDA: (valor: string) => `A classe de projeto (classe) "${valor}" não existe.`,
     },
 
     OCUPACAO: {

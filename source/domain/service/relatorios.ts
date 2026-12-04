@@ -31,7 +31,12 @@ export interface TarefaRel {
 
 export interface ProjetoRel {
     codigo: string;
+    nome: string;
     codigoArea: string | null;
+    /** Código da classe do projeto (sessão 31b); filtro de classe da 35b. */
+    classe: string | null;
+    dataInicio: Date;
+    dataFim: Date;
     geral: boolean;
     participacoes: { codigoUsuario: string; dataEntrada: Date; dataSaida: Date | null }[];
 }
@@ -76,6 +81,8 @@ export interface DadosRelatorio {
 
 export interface LinhaContribuicao extends PessoaRel {
     concluidas: number;
+    /** Concluídas no período depois do dia do prazo (sessão 35b). */
+    comAtraso: number;
     noPrazo: number | null;
     horasEstimadas: number | null;
     projetos: number;
@@ -91,7 +98,10 @@ export interface LinhaAlocacao extends PessoaRel {
     total: number;
 }
 
-export interface LinhaArea {
+export type AgruparResumo = "area" | "projeto";
+
+/** Linha da tabela do Resumo: uma área ou, desde a 35b, um projeto. */
+export interface LinhaResumo {
     codigo: string | null;
     nome: string;
     concluidas: number;
@@ -101,7 +111,7 @@ export interface LinhaArea {
 
 export interface Resumo {
     totais: { criadas: number; concluidas: number; atrasadasAgora: number; enviadasAnalise: number; aprovadas: number; devolvidas: number };
-    areas: LinhaArea[];
+    linhas: LinhaResumo[];
 }
 
 export interface EventoRel {
@@ -138,10 +148,13 @@ export function alcadaDe(usuario: UsuarioAutenticado, areas: AreaRel[]): Alcada 
     return { todas: false, areas: alcada };
 }
 
-/** Projetos que contam para a alçada (com `todas`, todos). */
-function projetosDaAlcada(d: DadosRelatorio, alcada: Alcada): Map<string, ProjetoRel> {
+/** Projetos que contam para a alçada (com `todas`, todos) e, com `classe`, só os dessa classe (sessão 35b). */
+function projetosDaAlcada(d: DadosRelatorio, alcada: Alcada, classe: string | null = null): Map<string, ProjetoRel> {
     return new Map(
-        d.projetos.filter((p) => alcada.todas || (p.codigoArea !== null && alcada.areas.has(p.codigoArea))).map((p) => [p.codigo, p]),
+        d.projetos
+            .filter((p) => alcada.todas || (p.codigoArea !== null && alcada.areas.has(p.codigoArea)))
+            .filter((p) => classe === null || p.classe === classe)
+            .map((p) => [p.codigo, p]),
     );
 }
 
@@ -157,6 +170,7 @@ function contarPessoa(d: DadosRelatorio, projetos: Map<string, ProjetoRel>, codi
     const naoGerais = [...projetos.values()].filter((p) => !p.geral);
     return {
         concluidas: concluidas.length,
+        comAtraso: concluidas.filter((t) => !noPrazo(t)).length,
         noPrazo: porcentagem(concluidas.filter(noPrazo).length, concluidas.length),
         horasEstimadas: comHoras.length ? comHoras.reduce((s, t) => s + (t.horasEstimadas ?? 0), 0) : null,
         projetos: naoGerais.filter((p) => p.participacoes.some((m) => m.codigoUsuario === codigo && cruza(m.dataEntrada, m.dataSaida, i)))
@@ -190,8 +204,8 @@ function pessoasDoRelatorio(d: DadosRelatorio, alcada: Alcada, projetos: Map<str
         .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
 }
 
-export function calcularContribuicao(d: DadosRelatorio, alcada: Alcada, i: Intervalo): LinhaContribuicao[] {
-    const projetos = projetosDaAlcada(d, alcada);
+export function calcularContribuicao(d: DadosRelatorio, alcada: Alcada, i: Intervalo, classe: string | null = null): LinhaContribuicao[] {
+    const projetos = projetosDaAlcada(d, alcada, classe);
     return pessoasDoRelatorio(d, alcada, projetos, i).map((p) => ({ ...p, ...contarPessoa(d, projetos, p.codigo, i) }));
 }
 
@@ -208,13 +222,20 @@ export function calcularAlocacao(d: DadosRelatorio, alcada: Alcada, ano: number,
     });
 }
 
-export function calcularResumo(d: DadosRelatorio, eventos: EventoRel[], alcada: Alcada, i: Intervalo): Resumo {
-    const projetos = projetosDaAlcada(d, alcada);
+export function calcularResumo(
+    d: DadosRelatorio,
+    eventos: EventoRel[],
+    alcada: Alcada,
+    i: Intervalo,
+    agrupar: AgruparResumo = "area",
+    classe: string | null = null,
+): Resumo {
+    const projetos = projetosDaAlcada(d, alcada, classe);
     const tarefas = d.tarefas.filter((t) => projetos.has(t.codigoProjeto));
     const doPeriodo = eventos.filter((e) => projetos.has(e.codigoProjeto) && dentro(diaNoFuso(e.em), i));
     const contar = (tipo: string) => doPeriodo.filter((e) => e.tipo === tipo).length;
 
-    const linhaDe = (codigo: string | null, nome: string, daArea: TarefaRel[]): LinhaArea => {
+    const linhaDe = (codigo: string | null, nome: string, daArea: TarefaRel[]): LinhaResumo => {
         const concluidas = daArea.filter((t) => concluidaEm(t, i));
         return {
             codigo,
@@ -224,24 +245,47 @@ export function calcularResumo(d: DadosRelatorio, eventos: EventoRel[], alcada: 
             atrasadas: daArea.filter((t) => atrasadaHoje(t, d.hoje)).length,
         };
     };
-    const areaDaTarefa = (t: TarefaRel) => projetos.get(t.codigoProjeto)!.codigoArea;
-    const areas = d.areas
-        .filter((a) => a.ativa && (alcada.todas || alcada.areas.has(a.codigo)))
-        .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
-        .map((a) =>
-            linhaDe(
-                a.codigo,
-                a.nome,
-                tarefas.filter((t) => areaDaTarefa(t) === a.codigo),
-            ),
-        );
-    if (alcada.todas) {
-        const semArea = linhaDe(
-            null,
-            "Sem área",
-            tarefas.filter((t) => areaDaTarefa(t) === null),
-        );
-        if (semArea.concluidas + semArea.atrasadas > 0) areas.push(semArea);
+    const temNumero = (l: LinhaResumo) => l.concluidas + l.atrasadas > 0;
+    let linhas: LinhaResumo[];
+    if (agrupar === "projeto") {
+        // Sem histórico de status: entra o projeto com algum número ou cujas datas cruzam o período.
+        // O geral (prazo 2099-12-31) cruzaria todo período: só entra com algum número.
+        linhas = [...projetos.values()]
+            .map((p) => ({
+                p,
+                l: linhaDe(
+                    p.codigo,
+                    p.nome,
+                    tarefas.filter((t) => t.codigoProjeto === p.codigo),
+                ),
+            }))
+            .filter(({ p, l }) => temNumero(l) || (!p.geral && cruza(p.dataInicio, p.dataFim, i)))
+            .map(({ l }) => l)
+            .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+    } else {
+        // Cada área conta só os projetos ligados direto a ela (sem somar as subáreas); inativa só com algum número.
+        const areaDaTarefa = (t: TarefaRel) => projetos.get(t.codigoProjeto)!.codigoArea;
+        linhas = d.areas
+            .filter((a) => alcada.todas || alcada.areas.has(a.codigo))
+            .map((a) => ({
+                a,
+                l: linhaDe(
+                    a.codigo,
+                    a.nome,
+                    tarefas.filter((t) => areaDaTarefa(t) === a.codigo),
+                ),
+            }))
+            .filter(({ a, l }) => a.ativa || temNumero(l))
+            .map(({ l }) => l)
+            .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+        if (alcada.todas) {
+            const semArea = linhaDe(
+                null,
+                "Sem área",
+                tarefas.filter((t) => areaDaTarefa(t) === null),
+            );
+            if (temNumero(semArea)) linhas.push(semArea);
+        }
     }
 
     return {
@@ -253,6 +297,6 @@ export function calcularResumo(d: DadosRelatorio, eventos: EventoRel[], alcada: 
             aprovadas: contar("aprovada"),
             devolvidas: contar("devolvida"),
         },
-        areas,
+        linhas,
     };
 }

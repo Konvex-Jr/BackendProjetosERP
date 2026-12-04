@@ -2,6 +2,7 @@ import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactor
 import { STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
 import StatusPessoa from "../../domain/enum/StatusPessoa";
 import {
+    AgruparResumo,
     Alcada,
     alcadaDe,
     calcularAlocacao,
@@ -50,6 +51,17 @@ export function lerAno(valor: unknown): number {
     return ano;
 }
 
+export function lerAgrupar(valor: unknown): AgruparResumo {
+    if (valor === undefined || valor === "") return "area";
+    if (valor !== "area" && valor !== "projeto") throw new ErroValidacao(MSG.AGRUPAR_INVALIDO(String(valor)), "AGRUPAR_INVALIDO");
+    return valor;
+}
+
+/** Texto da classe pedida (sessão 35b); vazio = sem filtro. A existência é conferida no caso de uso. */
+export function lerClasse(valor: unknown): string | null {
+    return valor === undefined || valor === "" ? null : String(valor);
+}
+
 export function lerMedida(valor: unknown): Medida {
     if (valor === undefined || valor === "") return "concluidas";
     if (valor !== "concluidas" && valor !== "projetos") throw new ErroValidacao(MSG.MEDIDA_INVALIDA, "MEDIDA_INVALIDA");
@@ -63,9 +75,10 @@ export function lerMedida(valor: unknown): Medida {
 export default class ConsultarRelatorios {
     constructor(private readonly factory: RepositoryFactoryInterface) {}
 
-    async contribuicao(usuario: UsuarioAutenticado, intervalo: Intervalo) {
+    async contribuicao(usuario: UsuarioAutenticado, intervalo: Intervalo, classe: string | null = null) {
         const { dados, alcada } = await this.carregar(usuario);
-        return { de: iso(intervalo.de), ate: iso(intervalo.ate), pessoas: calcularContribuicao(dados, alcada, intervalo) };
+        await this.conferirClasse(classe);
+        return { de: iso(intervalo.de), ate: iso(intervalo.ate), classe, pessoas: calcularContribuicao(dados, alcada, intervalo, classe) };
     }
 
     async alocacao(usuario: UsuarioAutenticado, ano: number, medida: Medida) {
@@ -73,13 +86,27 @@ export default class ConsultarRelatorios {
         return { ano, medida, pessoas: calcularAlocacao(dados, alcada, ano, medida) };
     }
 
-    async resumo(usuario: UsuarioAutenticado, intervalo: Intervalo) {
+    async resumo(usuario: UsuarioAutenticado, intervalo: Intervalo, agrupar: AgruparResumo = "area", classe: string | null = null) {
         const { dados, alcada } = await this.carregar(usuario);
+        await this.conferirClasse(classe);
         // Folga de um dia em cada ponta: o dia de São Paulo de cada evento é decidido no cálculo.
         const eventos = await this.factory
             .criarTarefaEventoRepository()
             .listarNoIntervalo(new Date(intervalo.de.getTime() - DIA), new Date(intervalo.ate.getTime() + 2 * DIA), TIPOS_DO_RESUMO);
-        return { de: iso(intervalo.de), ate: iso(intervalo.ate), ...calcularResumo(dados, eventos, alcada, intervalo) };
+        return {
+            de: iso(intervalo.de),
+            ate: iso(intervalo.ate),
+            agrupar,
+            classe,
+            ...calcularResumo(dados, eventos, alcada, intervalo, agrupar, classe),
+        };
+    }
+
+    /** Classe que não existe = 400 (sessão 35b). Conferida depois da permissão: sem permissão continua 403. */
+    private async conferirClasse(classe: string | null) {
+        if (classe === null) return;
+        if (!(await this.factory.criarClasseProjetoRepository().buscarPorCodigo(classe)))
+            throw new ErroValidacao(MSG.CLASSE_INVALIDA(classe), "CLASSE_INVALIDA");
     }
 
     private async carregar(usuario: UsuarioAutenticado): Promise<{ dados: DadosRelatorio; alcada: Alcada }> {
@@ -114,7 +141,11 @@ export default class ConsultarRelatorios {
             })),
             projetos: projetos.map((p) => ({
                 codigo: p.codigo,
+                nome: p.nome,
                 codigoArea: p.area?.codigo ?? null,
+                classe: p.classe?.codigo ?? null,
+                dataInicio: p.dataInicio,
+                dataFim: p.dataFim,
                 geral: p.geralDaArea,
                 participacoes: p.participacoes.map((m) => ({
                     codigoUsuario: m.usuario.codigo,
