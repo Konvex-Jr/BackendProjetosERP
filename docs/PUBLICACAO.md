@@ -1063,6 +1063,25 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/relato
 
 **Voltar:** voltar backend e frontend juntos.
 
+### Publicação da sessão 36 (certificado por projeto): migração 040
+
+O que muda no banco: cria `config_certificado` (uma linha, nomes vazios). Nada é apagado. Sem consulta prévia. Back e front juntos.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 040_config_certificado.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/certificados              # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/config/certificado        # 401
+```
+
+**Parte 4, pela tela:** a diretoria preenche em Configurações → Certificado o nome do presidente e do professor orientador (sem os dois, ninguém gera). Quem participou de um projeto concluído vê o cartão **Certificados** em Meu perfil. Gerar um PDF num iPhone (Safari antigo pode imprimir em retrato).
+
+**Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.
