@@ -1,3 +1,4 @@
+import GerirCertificados from "../certificados/GerirCertificados";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Projeto from "../../domain/entity/Projeto";
 import Participacao, { hoje } from "../../domain/entity/Participacao";
@@ -43,6 +44,9 @@ export default class EditarProjeto {
             ...detalhes,
         });
         exigirClasseEArea(atual, editado);
-        return projetos.editar(editado);
+        const salvo = await projetos.editar(editado);
+        // Sessão 36: concluir abre o lote de certificados; reabrir antes da assinatura do presidente cancela.
+        await new GerirCertificados(this.factory).aoMudarStatus(atual.status, salvo);
+        return salvo;
     }
 }

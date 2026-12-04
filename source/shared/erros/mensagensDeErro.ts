@@ -229,11 +229,20 @@ export const MENSAGENS_DE_ERRO = {
 
     CERTIFICADO: {
         SEM_PERMISSAO_CONFIG: "Você não tem permissão para configurar o certificado.",
-        NOME_INVALIDO: (campo: string) => `O nome (${campo}) deve ser um texto de até 120 caracteres.`,
-        PROJETO_NAO_CONCLUIDO: "O certificado só pode ser gerado quando o projeto está concluído.",
-        SEM_CONFIGURACAO:
-            "Os nomes do presidente e do professor orientador ainda não foram preenchidos em Configurações, aba Certificado. Peça à diretoria.",
-        NAO_ENCONTRADO: "Projeto não encontrado entre os projetos de que você participou.",
+        NOME_INVALIDO: "O nome do professor orientador (orientadorNome) é obrigatório e deve ter até 120 caracteres.",
+        EMAIL_INVALIDO: "O e-mail do professor orientador (orientadorEmail) não é um e-mail válido.",
+        SO_PRESIDENTE: "Só o presidente assina os certificados.",
+        SENHA_INCORRETA: "Senha incorreta. Digite a sua senha de entrada no sistema para assinar.",
+        SEM_ORIENTADOR:
+            "O professor orientador ainda não foi informado em Configurações, aba Certificado. Preencha o nome e o e-mail antes de assinar.",
+        LOTE_NAO_AGUARDA: "Este lote não está mais aguardando esta assinatura. Recarregue a página.",
+        LOTE_NAO_ENCONTRADO: "Lote de certificados não encontrado.",
+        NAO_ENCONTRADO: "Certificado não encontrado.",
+        LINK_INVALIDO: "Este link de assinatura não vale mais. Peça ao presidente da Konvex Jr um link novo.",
+        CODIGO_RECENTE: "Um código acabou de ser enviado. Espere um minuto para pedir outro.",
+        CODIGO_INVALIDO: "Código incorreto.",
+        CODIGO_EXPIRADO: "O código venceu ou teve tentativas demais. Peça um código novo.",
+        EMAIL_FALHOU: "Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.",
     },
 
     RELATORIOS: {

@@ -11,11 +11,11 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
         const gravados: NovoAviso[] = [];
         for (const a of avisos) {
             const linhas = await this.conexao.consultar(
-                `INSERT INTO avisos (usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo, pedido_codigo)
-                 VALUES ($1, $2, $3, $4, $5, $6)
+                `INSERT INTO avisos (usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo, pedido_codigo, lote_codigo)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7)
                  ON CONFLICT (usuario_codigo, tarefa_codigo) WHERE tipo = 'tarefa_recebida' AND lido_em IS NULL DO NOTHING
                  RETURNING codigo`,
-                [a.codigoUsuario, a.tipo, a.codigoTarefa, a.codigoCapacitacao, a.codigoAutor, a.codigoPedido ?? null],
+                [a.codigoUsuario, a.tipo, a.codigoTarefa, a.codigoCapacitacao, a.codigoAutor, a.codigoPedido ?? null, a.codigoLote ?? null],
             );
             if (linhas.length) gravados.push(a);
         }
@@ -24,7 +24,7 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
 
     async listarDoUsuario(codigoUsuario: string): Promise<RegistroAviso[]> {
         const linhas = await this.conexao.consultar(
-            `SELECT codigo, usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo, pedido_codigo, criado_em, lido_em
+            `SELECT codigo, usuario_codigo, tipo, tarefa_codigo, capacitacao_codigo, autor_codigo, pedido_codigo, lote_codigo, criado_em, lido_em
              FROM avisos WHERE usuario_codigo = $1 ORDER BY criado_em DESC, codigo`,
             [codigoUsuario],
         );
@@ -36,6 +36,7 @@ export default class AvisoRepositoryDatabase implements AvisoRepositoryInterface
             codigoCapacitacao: l.capacitacao_codigo,
             codigoAutor: l.autor_codigo,
             codigoPedido: l.pedido_codigo ?? null,
+            codigoLote: l.lote_codigo ?? null,
             criadoEm: l.criado_em,
             lidoEm: l.lido_em,
         }));

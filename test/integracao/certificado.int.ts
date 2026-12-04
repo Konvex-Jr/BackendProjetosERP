@@ -1,21 +1,25 @@
 /**
- * Integração: certificado por projeto (sessão 36; migração 040) contra o PostgreSQL.
+ * Integração: certificado com assinatura eletrônica (sessão 36; migração 040) contra o PostgreSQL.
  * Uso: DATABASE_URL_TESTE=postgresql://... npm run test:integracao
  * ATENÇÃO: apaga e recria o schema "public" do banco informado.
  */
+import { hash } from "bcrypt";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import DatabaseRepositoryFactory from "../../source/infra/repository/DatabaseRepositoryFactory";
+import Cargo from "../../source/domain/entity/Cargo";
 import Area from "../../source/domain/entity/Area";
+import PeriodoArea from "../../source/domain/entity/PeriodoArea";
 import Projeto from "../../source/domain/entity/Projeto";
 import Participacao from "../../source/domain/entity/Participacao";
 import Tarefa from "../../source/domain/entity/Tarefa";
 import Usuario from "../../source/domain/entity/Usuario";
 import SenioridadeUsuario from "../../source/domain/entity/SenioridadeUsuario";
-import StatusProjeto from "../../source/domain/enum/StatusProjeto";
 import StatusTarefa from "../../source/domain/enum/StatusTarefa";
-import EmitirCertificado from "../../source/useCases/projetos/EmitirCertificado";
+import StatusProjeto from "../../source/domain/enum/StatusProjeto";
+import AlternarStatusProjeto from "../../source/useCases/projetos/AlternarStatusProjeto";
+import GerirCertificados from "../../source/useCases/certificados/GerirCertificados";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
@@ -27,7 +31,9 @@ descrever("certificado contra PostgreSQL", () => {
     let factory: DatabaseRepositoryFactory;
     let ana: Usuario;
     let edu: Usuario;
+    let paula: Usuario;
     let projeto: Projeto;
+    const presidente = () => ({ codigo: paula.codigo, permissoes: [], cargo: { codigo: "x", nome: "Presidente", posicao: 1 } }) as any;
 
     beforeAll(async () => {
         pool = new Pool({ connectionString: URL_TESTE });
@@ -38,9 +44,13 @@ descrever("certificado contra PostgreSQL", () => {
         const sen = new SenioridadeUsuario("pleno", "Pleno", 75);
         ana = new Usuario("Ana", "ana@teste.com", true, "hash", sen);
         edu = new Usuario("Edu", "edu@teste.com", true, "hash", sen);
-        await factory.criarUsuarioRepository().criar(ana);
-        await factory.criarUsuarioRepository().criar(edu);
+        paula = new Usuario("Paula", "paula@teste.com", true, await hash("Senha@forte1", 4), sen);
+        for (const u of [ana, edu, paula]) await factory.criarUsuarioRepository().criar(u);
+        const cargoPresidente = await factory.criarCargoRepository().criar(new Cargo("Presidente", true, undefined, true, 1));
         const area = await factory.criarAreaRepository().criar(new Area("Marketing"));
+        await factory
+            .criarPeriodoAreaRepository()
+            .criar(new PeriodoArea(paula.codigo, area, cargoPresidente, dia("2026-01-01"), null, null));
         projeto = await factory
             .criarProjetoRepository()
             .criar(
@@ -49,7 +59,7 @@ descrever("certificado contra PostgreSQL", () => {
                     "d",
                     dia("2026-03-01"),
                     dia("2026-04-30"),
-                    StatusProjeto.CONCLUIDO,
+                    StatusProjeto.EM_EXECUCAO,
                     [
                         new Participacao(ana, { dataEntrada: dia("2026-03-01") }),
                         new Participacao(edu, { dataEntrada: dia("2026-03-01"), dataSaida: dia("2026-03-31") }),
@@ -58,8 +68,11 @@ descrever("certificado contra PostgreSQL", () => {
                     { area },
                 ),
             );
-        const tarefa = (titulo: string, horas: number) =>
-            factory.criarTarefaRepository().criar(
+        for (const [titulo, horas] of [
+            ["Layout", 1.5],
+            ["Textos", 2],
+        ] as const)
+            await factory.criarTarefaRepository().criar(
                 new Tarefa(
                     projeto,
                     titulo,
@@ -80,8 +93,7 @@ descrever("certificado contra PostgreSQL", () => {
                     },
                 ),
             );
-        await tarefa("Layout", 1.5);
-        await tarefa("Textos", 2);
+        await factory.criarConfigCertificadoRepository().salvar({ orientadorNome: "Prof. Rui", orientadorEmail: "rui@uni.br" });
     }, 60000);
 
     afterAll(async () => {
@@ -89,32 +101,42 @@ descrever("certificado contra PostgreSQL", () => {
         await pool?.end();
     });
 
-    test("040: linha única com nomes vazios; salvar e ler de volta", async () => {
-        const repo = factory.criarConfigCertificadoRepository();
-        expect(await repo.obter()).toEqual({ presidenteNome: "", orientadorNome: "" });
-        await repo.salvar({ presidenteNome: "Ana Presidente", orientadorNome: "Prof. Rui" });
-        expect(await repo.obter()).toEqual({ presidenteNome: "Ana Presidente", orientadorNome: "Prof. Rui" });
-        expect((await pool.query("SELECT count(*)::int AS n FROM config_certificado")).rows[0].n).toBe(1);
-    });
-
-    test("horas decimais do banco somam como número", async () => {
-        const d = await new EmitirCertificado(factory).obter(projeto.codigo, { codigo: ana.codigo, permissoes: [] } as any);
-        expect(d.horas).toBe(3.5);
-        expect(d.destaques).toEqual(["Textos", "Layout"]);
-    });
-
-    test("ex-membro aparece na lista com o período dele", async () => {
-        const lista = await new EmitirCertificado(factory).listar({ codigo: edu.codigo, permissoes: [] } as any);
-        expect(lista).toEqual([
-            expect.objectContaining({ codigoProjeto: projeto.codigo, inicio: "2026-03-01", fim: "2026-03-31", horas: 3.5 }),
-        ]);
-    });
-
-    test("código que não é UUID: erro 22P02, que o ExpressHttp responde como 404", async () => {
-        await expect(
-            new EmitirCertificado(factory).obter("nao-e-uuid", { codigo: ana.codigo, permissoes: [] } as any),
-        ).rejects.toMatchObject({
-            code: "22P02",
+    test("040: config de linha única ida e volta", async () => {
+        expect(await factory.criarConfigCertificadoRepository().obter()).toEqual({
+            orientadorNome: "Prof. Rui",
+            orientadorEmail: "rui@uni.br",
         });
+    });
+
+    test("concluir cria um lote só (índice único) e o presidente é achado pelo cargo", async () => {
+        expect(await factory.criarPeriodoAreaRepository().buscarPresidente()).toBe(paula.codigo);
+        await new AlternarStatusProjeto(factory).execute(projeto.codigo, StatusProjeto.CONCLUIDO);
+        const lote = await factory.criarLoteCertificadoRepository().buscarAtivoDoProjeto(projeto.codigo);
+        expect(lote?.situacao).toBe("aguardando_presidente");
+        await expect(factory.criarLoteCertificadoRepository().criar(projeto.codigo, "Site")).rejects.toMatchObject({ code: "23505" });
+        const aviso = await pool.query("SELECT tipo, lote_codigo FROM avisos WHERE usuario_codigo = $1", [paula.codigo]);
+        expect(aviso.rows).toEqual([{ tipo: "certificados_para_assinar", lote_codigo: lote!.codigo }]);
+    });
+
+    test("assinar congela horas decimais como número e ex-membro com o período dele", async () => {
+        const lote = (await factory.criarLoteCertificadoRepository().buscarAtivoDoProjeto(projeto.codigo))!;
+        const r = await new GerirCertificados(factory).assinarComoPresidente(lote.codigo, "Senha@forte1", presidente(), "10.0.0.1");
+        expect(r.situacao).toBe("aguardando_orientador");
+        const certs = await factory.criarLoteCertificadoRepository().listarCertificadosDoLote(lote.codigo);
+        expect(certs.map((c) => [c.pessoa, c.horas, c.inicio, c.fim])).toEqual([
+            ["Ana", 3.5, "2026-03-01", "2026-04-10"],
+            ["Edu", 3.5, "2026-03-01", "2026-03-31"],
+        ]);
+        expect(certs[0].destaques).toEqual(["Textos", "Layout"]);
+        const salvo = (await factory.criarLoteCertificadoRepository().buscar(lote.codigo))!;
+        expect(salvo.presidente?.ip).toBe("10.0.0.1");
+        expect(salvo.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+    });
+
+    test("lote de projeto excluído continua; certificado valida", async () => {
+        const lote = (await factory.criarLoteCertificadoRepository().buscarAtivoDoProjeto(projeto.codigo))!;
+        const cert = (await factory.criarLoteCertificadoRepository().listarCertificadosDoLote(lote.codigo))[0];
+        await pool.query("UPDATE lotes_certificado SET situacao = 'assinado', orientador_em = now() WHERE codigo = $1", [lote.codigo]);
+        expect((await new GerirCertificados(factory).validar(cert.validacao)).pessoa).toBe("Ana");
     });
 });

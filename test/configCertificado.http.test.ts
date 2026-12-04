@@ -16,49 +16,36 @@ describe("Config do certificado (HTTP)", () => {
     });
     afterEach(async () => servidor.fechar());
 
-    it("sem login: 401", async () => {
+    it("sem login: 401; membro: 403", async () => {
         expect((await servidor.chamar("get", "/config/certificado")).status).toBe(401);
-        expect((await servidor.chamar("put", "/config/certificado", { corpo: {} })).status).toBe(401);
-    });
-
-    it("membro: 403 nos dois", async () => {
         expect((await servidor.chamar("get", "/config/certificado", { usuario: ctx.membro })).status).toBe(403);
         const r = await servidor.chamar("put", "/config/certificado", {
             usuario: ctx.membro,
-            corpo: { presidenteNome: "A", orientadorNome: "B" },
+            corpo: { orientadorNome: "A", orientadorEmail: "a@b.com" },
         });
         expect(r.status).toBe(403);
     });
 
-    it("diretor lê vazio e grava aparado", async () => {
-        const lido = await servidor.chamar("get", "/config/certificado", { usuario: diretor });
-        expect(lido.status).toBe(200);
-        expect(lido.corpo).toEqual({ presidenteNome: "", orientadorNome: "" });
+    it("diretor lê vazio e grava aparado, e-mail em minúsculas", async () => {
+        expect((await servidor.chamar("get", "/config/certificado", { usuario: diretor })).corpo).toEqual({
+            orientadorNome: "",
+            orientadorEmail: "",
+        });
         const r = await servidor.chamar("put", "/config/certificado", {
             usuario: diretor,
-            corpo: { presidenteNome: "  Ana Souza ", orientadorNome: "Prof. Rui Lima" },
+            corpo: { orientadorNome: "  Prof. Rui Lima ", orientadorEmail: " Rui@Universidade.br " },
         });
-        expect(r.status).toBe(200);
-        expect(r.corpo).toEqual({ presidenteNome: "Ana Souza", orientadorNome: "Prof. Rui Lima" });
-        expect((await servidor.chamar("get", "/config/certificado", { usuario: diretor })).corpo).toEqual({
-            presidenteNome: "Ana Souza",
-            orientadorNome: "Prof. Rui Lima",
-        });
-        const vazio = await servidor.chamar("put", "/config/certificado", {
-            usuario: diretor,
-            corpo: { presidenteNome: "", orientadorNome: "" },
-        });
-        expect(vazio.status).toBe(200);
+        expect(r.corpo).toEqual({ orientadorNome: "Prof. Rui Lima", orientadorEmail: "rui@universidade.br" });
     });
 
     it.each([
-        [{ presidenteNome: "x".repeat(121), orientadorNome: "B" }],
-        [{ presidenteNome: "A", orientadorNome: 3 }],
-        [{ presidenteNome: null, orientadorNome: "B" }],
-        [{ orientadorNome: "B" }],
-    ])("corpo %p: 400 NOME_CERTIFICADO_INVALIDO", async (corpo) => {
+        [{ orientadorNome: "   ", orientadorEmail: "a@b.com" }, "NOME_CERTIFICADO_INVALIDO"],
+        [{ orientadorNome: "x".repeat(121), orientadorEmail: "a@b.com" }, "NOME_CERTIFICADO_INVALIDO"],
+        [{ orientadorEmail: "a@b.com" }, "NOME_CERTIFICADO_INVALIDO"],
+        [{ orientadorNome: "Rui", orientadorEmail: "sem-arroba" }, "EMAIL_ORIENTADOR_INVALIDO"],
+        [{ orientadorNome: "Rui" }, "EMAIL_ORIENTADOR_INVALIDO"],
+    ])("corpo %p: 400 %s", async (corpo, codigo) => {
         const r = await servidor.chamar("put", "/config/certificado", { usuario: diretor, corpo });
-        expect(r.status).toBe(400);
-        expect(r.corpo.codigo ?? r.corpo.code).toBe("NOME_CERTIFICADO_INVALIDO");
+        expect([r.status, r.corpo.codigo]).toEqual([400, codigo]);
     });
 });

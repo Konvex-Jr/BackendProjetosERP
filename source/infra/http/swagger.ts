@@ -970,21 +970,77 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/certificados": {
         get: operation(
             ["Projetos"],
-            "Projetos concluídos (não gerais) de que a pessoa participou, para o certificado (sessão 36): [{ codigoProjeto, projeto, classe, inicio, fim, horas, tarefasSemHoras }]",
+            "Certificados da pessoa (sessão 36): [{ codigoLote, codigoProjeto, projeto, situacao (aguardando_presidente | aguardando_orientador | disponivel), codigoCertificado }]",
         ),
     },
-    "/certificados/projetos/{codigo}": {
+    "/certificados/lotes": {
+        get: operation(["Projetos"], "Lotes que aguardam a assinatura do presidente (só o presidente; outros 403)"),
+    },
+    "/certificados/lotes/{codigo}": {
         get: operation(
             ["Projetos"],
-            "Dados do certificado da própria pessoa: { pessoa, projeto, classe, inicio, fim, horas, tarefasConcluidas, tarefasSemHoras, destaques, presidenteNome, orientadorNome }. 404 sem participação ou geral; 400 PROJETO_NAO_CONCLUIDO; 400 CERTIFICADO_SEM_CONFIGURACAO",
+            "Lote para o presidente: projeto, situação, assinaturas, orientador e itens (calculados antes da assinatura, congelados depois)",
             comCodigo(),
         ),
     },
+    "/certificados/lotes/{codigo}/assinar": {
+        post: operation(
+            ["Projetos"],
+            "Presidente assina com { senha }: congela os certificados e manda o link ao professor. 400 SENHA_INCORRETA, 400 CERTIFICADO_SEM_ORIENTADOR, 409 LOTE_NAO_AGUARDA",
+            comCodigo(json),
+        ),
+    },
+    "/certificados/lotes/{codigo}/reenviar": {
+        post: operation(["Projetos"], "Presidente gera link novo ao professor (o anterior deixa de valer); 503 EMAIL_FALHOU", comCodigo()),
+    },
+    "/certificados/lotes/{codigo}/cancelar": {
+        post: operation(["Projetos"], "Presidente descarta o lote que aguarda a assinatura dele", comCodigo()),
+    },
+    "/certificados/{codigo}": {
+        get: operation(["Projetos"], "Certificado assinado (da própria pessoa; o presidente vê qualquer um)", comCodigo()),
+    },
+    "/assinatura/{token}": {
+        get: operation(
+            ["Certificados (público)"],
+            "Professor orientador: projeto, certificados e e-mail mascarado do link (404 LINK_INVALIDO)",
+            {
+                security: [],
+                parameters: [{ name: "token", in: "path", required: true, schema: { type: "string" } }],
+            },
+        ),
+    },
+    "/assinatura/{token}/codigo": {
+        post: operation(
+            ["Certificados (público)"],
+            "Manda código de 6 dígitos ao e-mail do professor (10 min; novo só depois de 60 s, 400 CODIGO_RECENTE)",
+            {
+                security: [],
+                parameters: [{ name: "token", in: "path", required: true, schema: { type: "string" } }],
+            },
+        ),
+    },
+    "/assinatura/{token}/assinar": {
+        post: operation(
+            ["Certificados (público)"],
+            "Professor assina com { codigo } (5 erros invalidam; 400 CODIGO_INVALIDO, 400 CODIGO_EXPIRADO)",
+            {
+                security: [],
+                parameters: [{ name: "token", in: "path", required: true, schema: { type: "string" } }],
+                ...json,
+            },
+        ),
+    },
+    "/validacao/{codigo}": {
+        get: operation(["Certificados (público)"], "Validação pública do certificado assinado (404 se não existe ou não assinado)", {
+            security: [],
+            ...comCodigo(),
+        }),
+    },
     "/config/certificado": {
-        get: operation(["Configurações"], "Nomes que assinam o certificado ({ presidenteNome, orientadorNome }; config.estrutura)"),
+        get: operation(["Configurações"], "Professor orientador do certificado ({ orientadorNome, orientadorEmail }; config.estrutura)"),
         put: operation(
             ["Configurações"],
-            "Gravar os nomes do certificado (textos de até 120 caracteres, vazio = não informado; config.estrutura; 400 NOME_CERTIFICADO_INVALIDO)",
+            "Gravar o professor orientador (nome até 120 caracteres; e-mail válido; config.estrutura; 400 NOME_CERTIFICADO_INVALIDO, 400 EMAIL_ORIENTADOR_INVALIDO)",
             json,
         ),
     },

@@ -1,8 +1,8 @@
+/** Professor orientador que assina os certificados depois do presidente (sessão 36). Vazio = não informado. */
 export interface ConfigCertificado {
-    /** Nome impresso na linha de assinatura do presidente. Vazio = não informado. */
-    presidenteNome: string;
-    /** Nome impresso na linha de assinatura do professor orientador. Vazio = não informado. */
     orientadorNome: string;
+    /** Qualquer e-mail (não precisa ser da Konvex): recebe o link e o código de assinatura. */
+    orientadorEmail: string;
 }
 
 export default interface ConfigCertificadoRepositoryInterface {

@@ -1,7 +1,15 @@
 export type TipoAvisoDePeriodo = "periodo_para_aprovar" | "periodo_aprovado" | "periodo_recusado";
 
+export type TipoAvisoDeCertificado = "certificados_para_assinar" | "certificado_disponivel";
+
 export type TipoAviso =
-    "tarefa_recebida" | "capacitacao_nova" | "tarefa_para_aprovar" | "tarefa_aprovada" | "tarefa_devolvida" | TipoAvisoDePeriodo;
+    | "tarefa_recebida"
+    | "capacitacao_nova"
+    | "tarefa_para_aprovar"
+    | "tarefa_aprovada"
+    | "tarefa_devolvida"
+    | TipoAvisoDePeriodo
+    | TipoAvisoDeCertificado;
 
 export interface NovoAviso {
     codigoUsuario: string;
@@ -11,11 +19,14 @@ export interface NovoAviso {
     codigoAutor: string | null;
     /** Só nos avisos de pedido de período (sessão 34a); ausente = nulo. */
     codigoPedido?: string | null;
+    /** Só nos avisos de certificado (sessão 36); ausente = nulo. */
+    codigoLote?: string | null;
 }
 
 export interface RegistroAviso extends NovoAviso {
     codigo: string;
     codigoPedido: string | null;
+    codigoLote: string | null;
     criadoEm: Date;
     lidoEm: Date | null;
 }

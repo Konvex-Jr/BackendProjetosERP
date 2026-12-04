@@ -27,6 +27,10 @@ export default class PeriodoAreaRepositoryMemory implements PeriodoAreaRepositor
         return this.periodos.filter((p) => codigosArea.includes(p.area.codigo)).sort((a, b) => a.inicio.getTime() - b.inicio.getTime());
     }
 
+    async buscarPresidente(): Promise<string | null> {
+        return this.periodos.find((p) => p.aberto && p.cargo?.posicao === 1)?.codigoUsuario ?? null;
+    }
+
     async listarAbertosQueLideram(): Promise<PeriodoArea[]> {
         return this.periodos
             .filter((p) => p.aberto && p.cargo?.lideraArea === true)

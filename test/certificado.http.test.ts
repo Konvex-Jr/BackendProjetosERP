@@ -1,6 +1,7 @@
+import { hash } from "bcrypt";
 import { criarContexto } from "./fixtures";
 import { subirServidor } from "./http/servidorTeste";
-import { comPapel } from "./papel";
+import { comPapel, darCargo } from "./papel";
 import Usuario from "../source/domain/entity/Usuario";
 import Projeto from "../source/domain/entity/Projeto";
 import Participacao from "../source/domain/entity/Participacao";
@@ -8,141 +9,231 @@ import Tarefa from "../source/domain/entity/Tarefa";
 import Area from "../source/domain/entity/Area";
 import StatusProjeto from "../source/domain/enum/StatusProjeto";
 import StatusTarefa from "../source/domain/enum/StatusTarefa";
-import StatusPessoa from "../source/domain/enum/StatusPessoa";
 import TipoProjeto from "../source/domain/enum/TipoProjeto";
+import EnvioEmailMemoria from "../source/infra/email/EnvioEmailMemoria";
 
 const dia = (s: string) => new Date(`${s}T00:00:00.000Z`);
+const SENHA = "Senha@forte1";
 
-describe("Certificado por projeto (HTTP)", () => {
+describe("Certificado com assinatura eletrônica (HTTP)", () => {
     let ctx: Awaited<ReturnType<typeof criarContexto>>;
     let servidor: Awaited<ReturnType<typeof subirServidor>>;
+    let presidente: Usuario;
     let exMembro: Usuario;
-    let trainee: Usuario;
     let fora: Usuario;
+    let emails: EnvioEmailMemoria;
 
-    const criarProjeto = (codigo: string, status: StatusProjeto, participacoes: Participacao[], extra = {}) =>
+    const chamar = (...a: Parameters<typeof servidor.chamar>) => servidor.chamar(...a);
+    const projetoNovo = (codigo: string, participacoes: Participacao[], extra = {}) =>
         ctx.factory
             .criarProjetoRepository()
-            .criar(new Projeto(`Projeto ${codigo}`, "d", dia("2026-03-01"), dia("2026-04-30"), status, participacoes, codigo, extra));
-    const tarefa = (p: Projeto, codigo: string, quem: Usuario[], horas: number | null, status = StatusTarefa.CONCLUIDA) =>
-        ctx.factory
-            .criarTarefaRepository()
             .criar(
-                new Tarefa(
-                    p,
-                    `Tarefa ${codigo}`,
-                    dia("2026-03-05"),
-                    dia("2026-04-20"),
-                    status,
-                    null,
-                    status === StatusTarefa.CONCLUIDA ? dia("2026-04-10") : null,
-                    [],
-                    quem,
-                    [],
+                new Projeto(
+                    `Projeto ${codigo}`,
+                    "d",
+                    dia("2026-03-01"),
+                    dia("2026-04-30"),
+                    StatusProjeto.EM_EXECUCAO,
+                    participacoes,
                     codigo,
-                    null,
-                    null,
-                    null,
-                    { horasEstimadas: horas },
+                    extra,
                 ),
             );
-    const configurar = (presidenteNome: string, orientadorNome: string) =>
-        ctx.factory.criarConfigCertificadoRepository().salvar({ presidenteNome, orientadorNome });
+    const tarefa = (p: Projeto, codigo: string, quem: Usuario[], horas: number | null, status = StatusTarefa.CONCLUIDA) =>
+        ctx.factory.criarTarefaRepository().criar(
+            new Tarefa(
+                p,
+                `Tarefa ${codigo}`,
+                dia("2026-03-05"),
+                dia("2026-04-20"),
+                status,
+                null,
+                status === StatusTarefa.CONCLUIDA ? dia("2026-04-10") : null,
+                [],
+                quem,
+                [],
+                codigo,
+                null,
+                null,
+                null,
+                {
+                    horasEstimadas: horas,
+                },
+            ),
+        );
+    const concluir = (codigo: string, status = "concluido") =>
+        chamar("patch", `/projetos/${codigo}/status`, { usuario: presidente, corpo: { status } });
+    const lotes = () => chamar("get", "/certificados/lotes", { usuario: presidente });
+    const configurar = () =>
+        ctx.factory.criarConfigCertificadoRepository().salvar({ orientadorNome: "Prof. Rui Lima", orientadorEmail: "rui@universidade.br" });
+    const ultimoPara = (para: string) => [...emails.enviados].reverse().find((e) => e.para === para);
+    const tokenDoLink = (texto: string) => /#\/assinar\/([A-Za-z0-9_-]+)/.exec(texto)![1];
+    const codigoDoEmail = (texto: string) => /é (\d{6})/.exec(texto)![1];
+
+    async function assinarPresidente() {
+        const lote = (await lotes()).corpo[0];
+        const r = await chamar("post", `/certificados/lotes/${lote.codigo}/assinar`, { usuario: presidente, corpo: { senha: SENHA } });
+        expect(r.status).toBe(200);
+        return { lote: lote.codigo, token: tokenDoLink(ultimoPara("rui@universidade.br")!.texto) };
+    }
 
     beforeEach(async () => {
         ctx = await criarContexto();
-        exMembro = comPapel(new Usuario("Edu Ex", "edu@konvex.com.br", true, "x", ctx.senioridade, "usr-edu"), "membro");
-        trainee = comPapel(
-            new Usuario("Teo Trainee", "teo@konvex.com.br", true, "x", ctx.senioridade, "usr-teo", { status: StatusPessoa.TRAINEE }),
-            "membro",
+        emails = ctx.factory.envioEmail;
+        presidente = comPapel(
+            new Usuario("Paula Presidente", "paula@konvex.com.br", true, await hash(SENHA, 4), ctx.senioridade, "usr-paula"),
+            "presidente",
         );
+        exMembro = comPapel(new Usuario("Edu Ex", "edu@konvex.com.br", true, "x", ctx.senioridade, "usr-edu"), "membro");
         fora = comPapel(new Usuario("Fábio Fora", "fabio@konvex.com.br", true, "x", ctx.senioridade, "usr-fabio"), "membro");
-        for (const u of [exMembro, trainee, fora]) await ctx.factory.criarUsuarioRepository().criar(u);
-        const concluido = await criarProjeto("p-ok", StatusProjeto.CONCLUIDO, [
+        for (const u of [presidente, exMembro, fora]) await ctx.factory.criarUsuarioRepository().criar(u);
+        await darCargo(ctx.factory, presidente, "presidente");
+        const p = await projetoNovo("p-ok", [
             new Participacao(ctx.membro, { dataEntrada: dia("2026-03-01") }),
             new Participacao(exMembro, { dataEntrada: dia("2026-03-01"), dataSaida: dia("2026-03-31") }),
-            new Participacao(trainee, { dataEntrada: dia("2026-03-01") }),
         ]);
-        await tarefa(concluido, "t1", [ctx.membro], 1.5);
-        await tarefa(concluido, "t2", [ctx.membro, exMembro], 2);
-        await tarefa(concluido, "t3", [ctx.membro], null);
-        await tarefa(concluido, "t4", [ctx.membro], 5, StatusTarefa.PENDENTE);
-        await tarefa(concluido, "t5", [ctx.membro], 4);
-        await ctx.factory.criarTarefaRepository().moverParaLixeira("t5", ctx.membro.codigo, new Date());
-        await criarProjeto("p-andamento", StatusProjeto.EM_EXECUCAO, [new Participacao(ctx.membro, { dataEntrada: dia("2026-03-01") })]);
-        const area = await ctx.factory.criarAreaRepository().criar(new Area("Marketing"));
-        await criarProjeto("p-geral", StatusProjeto.CONCLUIDO, [new Participacao(ctx.membro, { dataEntrada: dia("2026-03-01") })], {
-            area,
-            tipo: TipoProjeto.INTERNO,
-            geralDaArea: true,
-        });
-        await configurar("Ana Presidente", "Prof. Rui Lima");
+        await tarefa(p, "t1", [ctx.membro], 1.5);
+        await tarefa(p, "t2", [ctx.membro, exMembro], 2);
+        await tarefa(p, "t3", [ctx.membro], 5, StatusTarefa.PENDENTE);
         servidor = await subirServidor(ctx.factory);
     });
     afterEach(async () => servidor.fechar());
 
-    it("sem login: 401", async () => {
-        expect((await servidor.chamar("get", "/certificados")).status).toBe(401);
-        expect((await servidor.chamar("get", "/certificados/projetos/p-ok")).status).toBe(401);
+    it("concluir cria o lote, avisa e manda e-mail ao presidente; reabrir cancela; concluir de novo cria outro", async () => {
+        expect((await concluir("p-ok")).status).toBe(200);
+        expect((await lotes()).corpo).toEqual([expect.objectContaining({ projeto: "Projeto p-ok", situacao: "aguardando_presidente" })]);
+        expect(ultimoPara("paula@konvex.com.br")?.assunto).toContain("Certificados para assinar");
+        const avisos = (await chamar("get", "/avisos", { usuario: presidente })).corpo;
+        expect(avisos.novidades.some((n: any) => n.tipo === "certificados_para_assinar" && n.lote.projeto === "Projeto p-ok")).toBe(true);
+
+        await concluir("p-ok", "em_execucao");
+        expect((await lotes()).corpo).toEqual([]);
+        await concluir("p-ok");
+        await concluir("p-ok"); // mesmo status: não duplica
+        expect((await lotes()).corpo).toHaveLength(1);
     });
 
-    it("lista só os concluídos não gerais de que a pessoa participou", async () => {
-        const r = await servidor.chamar("get", "/certificados", { usuario: ctx.membro });
-        expect(r.status).toBe(200);
-        expect(r.corpo).toEqual([
-            {
-                codigoProjeto: "p-ok",
-                projeto: "Projeto p-ok",
-                classe: null,
-                inicio: "2026-03-01",
-                fim: "2026-04-10", // última conclusão de tarefa do projeto
+    it("projeto geral não gera lote", async () => {
+        const area = await ctx.factory.criarAreaRepository().criar(new Area("Marketing"));
+        await projetoNovo("p-geral", [new Participacao(ctx.membro, { dataEntrada: dia("2026-03-01") })], {
+            area,
+            tipo: TipoProjeto.INTERNO,
+            geralDaArea: true,
+        });
+        await new (await import("../source/useCases/certificados/GerirCertificados")).default(ctx.factory).aoMudarStatus(
+            StatusProjeto.EM_EXECUCAO,
+            (await ctx.factory.criarProjetoRepository().buscarPorCodigo("p-geral"))!.copiar({ status: StatusProjeto.CONCLUIDO }),
+        );
+        expect((await lotes()).corpo).toEqual([]);
+    });
 
-                horas: 3.5,
-                tarefasSemHoras: 1,
-            },
+    it("presidente: só ele vê e assina; senha errada; sem orientador; lista ao vivo com horas", async () => {
+        await concluir("p-ok");
+        expect((await chamar("get", "/certificados/lotes", { usuario: ctx.gerente })).status).toBe(403);
+        const codigo = (await lotes()).corpo[0].codigo;
+        const lote = await chamar("get", `/certificados/lotes/${codigo}`, { usuario: presidente });
+        expect(lote.corpo.itens.map((i: any) => [i.pessoa, i.horas])).toEqual([
+            ["Ana Silva", 3.5],
+            ["Edu Ex", 2],
         ]);
-        expect((await servidor.chamar("get", "/certificados", { usuario: fora })).corpo).toEqual([]);
+        const assinar = (senha: string, usuario = presidente) =>
+            chamar("post", `/certificados/lotes/${codigo}/assinar`, { usuario, corpo: { senha } });
+        expect((await assinar(SENHA, ctx.gerente)).status).toBe(403);
+        expect((await assinar(SENHA)).corpo.codigo ?? (await assinar(SENHA)).corpo.code).toBe("CERTIFICADO_SEM_ORIENTADOR");
+        await configurar();
+        const errada = await assinar("errada");
+        expect([errada.status, errada.corpo.codigo]).toEqual([400, "SENHA_INCORRETA"]);
+        const ok = await assinar(SENHA);
+        expect(ok.status).toBe(200);
+        expect(ok.corpo.situacao).toBe("aguardando_orientador");
+        expect(ok.corpo.assinaturas.presidente.nome).toBe("Paula Presidente");
+        expect(ok.corpo.itens.every((i: any) => i.codigoCertificado)).toBe(true);
+        expect(ultimoPara("rui@universidade.br")?.texto).toMatch(/#\/assinar\//);
+        const deNovo = await assinar(SENHA);
+        expect([deNovo.status, deNovo.corpo.codigo]).toEqual([409, "LOTE_NAO_AGUARDA"]);
     });
 
-    it("certificado: horas sem a aberta nem a da lixeira, com os nomes da configuração", async () => {
-        const r = await servidor.chamar("get", "/certificados/projetos/p-ok", { usuario: ctx.membro });
-        expect(r.status).toBe(200);
-        expect(r.corpo).toMatchObject({
+    it("pessoa vê a situação; PDF só depois das duas assinaturas", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const minhas = async () => (await chamar("get", "/certificados", { usuario: ctx.membro })).corpo;
+        expect(await minhas()).toEqual([
+            expect.objectContaining({ situacao: "aguardando_presidente", horas: 3.5, codigoCertificado: null }),
+        ]);
+        const { token } = await assinarPresidente();
+        expect((await minhas())[0]).toMatchObject({ situacao: "aguardando_orientador", codigoCertificado: null });
+
+        await chamar("post", `/assinatura/${token}/codigo`, {});
+        const codigo = codigoDoEmail(ultimoPara("rui@universidade.br")!.texto);
+        expect((await chamar("post", `/assinatura/${token}/assinar`, { corpo: { codigo } })).status).toBe(200);
+        const disponivel = (await minhas())[0];
+        expect(disponivel.situacao).toBe("disponivel");
+        const cert = await chamar("get", `/certificados/${disponivel.codigoCertificado}`, { usuario: ctx.membro });
+        expect(cert.corpo).toMatchObject({
             pessoa: "Ana Silva",
             horas: 3.5,
-            tarefasConcluidas: 3,
-            tarefasSemHoras: 1,
-            destaques: ["Tarefa t2", "Tarefa t1", "Tarefa t3"],
-            presidenteNome: "Ana Presidente",
-            orientadorNome: "Prof. Rui Lima",
+            assinaturas: { presidente: { nome: "Paula Presidente" }, orientador: { nome: "Prof. Rui Lima" } },
         });
+        expect(cert.corpo.validacao).toMatch(/^[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+        expect(ultimoPara("ana@konvex.com.br")?.assunto).toContain("Seu certificado está disponível");
+        // Outra pessoa não baixa; o presidente baixa (pessoa sem login).
+        expect((await chamar("get", `/certificados/${disponivel.codigoCertificado}`, { usuario: fora })).status).toBe(404);
+        expect((await chamar("get", `/certificados/${disponivel.codigoCertificado}`, { usuario: presidente })).status).toBe(200);
+        // Validação pública.
+        const v = await chamar("get", `/validacao/${cert.corpo.validacao.toLowerCase()}`, {});
+        expect(v.corpo).toMatchObject({ pessoa: "Ana Silva", hash: cert.corpo.hash });
+        expect((await chamar("get", "/validacao/AAAA-BBBB-CCCC", {})).status).toBe(404);
+        // Link já usado.
+        expect((await chamar("get", `/assinatura/${token}`, {})).status).toBe(404);
     });
 
-    it("ex-membro e trainee geram o próprio", async () => {
-        const ex = await servidor.chamar("get", "/certificados/projetos/p-ok", { usuario: exMembro });
-        expect(ex.status).toBe(200);
-        expect(ex.corpo).toMatchObject({ inicio: "2026-03-01", fim: "2026-03-31", horas: 2 });
-        expect((await servidor.chamar("get", "/certificados", { usuario: exMembro })).corpo).toHaveLength(1);
-        expect((await servidor.chamar("get", "/certificados/projetos/p-ok", { usuario: trainee })).status).toBe(200);
+    it("professor: link mostra os certificados; código espera 1 min; 5 erros invalidam; validação antes da assinatura é 404", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const { token } = await assinarPresidente();
+        const link = await chamar("get", `/assinatura/${token}`, {});
+        expect(link.corpo).toMatchObject({ projeto: "Projeto p-ok", orientador: "Prof. Rui Lima", emailMascarado: "ru**@universidade.br" });
+        expect(link.corpo.certificados).toHaveLength(2);
+        expect((await chamar("get", "/assinatura/token-que-nao-existe-1234567890", {})).status).toBe(404);
+
+        expect((await chamar("post", `/assinatura/${token}/assinar`, { corpo: { codigo: "123456" } })).corpo.codigo).toBe(
+            "CODIGO_EXPIRADO",
+        );
+        expect((await chamar("post", `/assinatura/${token}/codigo`, {})).status).toBe(200);
+        const recente = await chamar("post", `/assinatura/${token}/codigo`, {});
+        expect([recente.status, recente.corpo.codigo]).toEqual([400, "CODIGO_RECENTE"]);
+        const certo = codigoDoEmail(ultimoPara("rui@universidade.br")!.texto);
+        const errado = certo === "000000" ? "111111" : "000000";
+        for (let i = 0; i < 4; i++)
+            expect((await chamar("post", `/assinatura/${token}/assinar`, { corpo: { codigo: errado } })).corpo.codigo).toBe(
+                "CODIGO_INVALIDO",
+            );
+        expect((await chamar("post", `/assinatura/${token}/assinar`, { corpo: { codigo: errado } })).corpo.codigo).toBe("CODIGO_EXPIRADO");
+        expect((await chamar("post", `/assinatura/${token}/assinar`, { corpo: { codigo: certo } })).corpo.codigo).toBe("CODIGO_EXPIRADO");
+
+        const minhas = (await chamar("get", "/certificados", { usuario: ctx.membro })).corpo;
+        expect(minhas[0].codigoCertificado).toBeNull();
     });
 
-    it("quem não participou, projeto inexistente e geral: 404", async () => {
-        expect((await servidor.chamar("get", "/certificados/projetos/p-ok", { usuario: fora })).status).toBe(404);
-        expect((await servidor.chamar("get", "/certificados/projetos/nao-existe", { usuario: ctx.membro })).status).toBe(404);
-        expect((await servidor.chamar("get", "/certificados/projetos/p-geral", { usuario: ctx.membro })).status).toBe(404);
+    it("reenviar troca o link; o antigo deixa de valer; falha do e-mail aparece ao presidente", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const { lote, token } = await assinarPresidente();
+        expect((await chamar("post", `/certificados/lotes/${lote}/reenviar`, { usuario: presidente })).status).toBe(200);
+        const novo = tokenDoLink(ultimoPara("rui@universidade.br")!.texto);
+        expect(novo).not.toBe(token);
+        expect((await chamar("get", `/assinatura/${token}`, {})).status).toBe(404);
+        expect((await chamar("get", `/assinatura/${novo}`, {})).status).toBe(200);
+        emails.falhar = true;
+        const falhou = await chamar("post", `/certificados/lotes/${lote}/reenviar`, { usuario: presidente });
+        expect([falhou.status, falhou.corpo.codigo]).toEqual([503, "EMAIL_FALHOU"]);
     });
 
-    it("projeto não concluído: 400 PROJETO_NAO_CONCLUIDO", async () => {
-        const r = await servidor.chamar("get", "/certificados/projetos/p-andamento", { usuario: ctx.membro });
-        expect(r.status).toBe(400);
-        expect(r.corpo.codigo ?? r.corpo.code).toBe("PROJETO_NAO_CONCLUIDO");
-    });
-
-    it("configuração incompleta: 400 CERTIFICADO_SEM_CONFIGURACAO; a lista segue", async () => {
-        await configurar("Ana Presidente", "");
-        const r = await servidor.chamar("get", "/certificados/projetos/p-ok", { usuario: ctx.membro });
-        expect(r.status).toBe(400);
-        expect(r.corpo.codigo ?? r.corpo.code).toBe("CERTIFICADO_SEM_CONFIGURACAO");
-        expect((await servidor.chamar("get", "/certificados", { usuario: ctx.membro })).status).toBe(200);
+    it("presidente descarta lote que ainda o espera", async () => {
+        await concluir("p-ok");
+        const codigo = (await lotes()).corpo[0].codigo;
+        expect((await chamar("post", `/certificados/lotes/${codigo}/cancelar`, { usuario: presidente })).status).toBe(200);
+        expect((await lotes()).corpo).toEqual([]);
+        expect((await chamar("get", "/certificados", { usuario: ctx.membro })).corpo).toEqual([]);
     });
 });

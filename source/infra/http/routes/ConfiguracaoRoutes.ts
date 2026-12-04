@@ -88,12 +88,12 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
             new SalvarConfigAvisos(f).execute({ limiteSobrecarga: body.limiteSobrecarga, quem: body.user }),
         );
 
-        // Nomes que assinam o certificado (sessão 36): ler e gravar com `config.estrutura`.
+        // Professor orientador que assina o certificado (sessão 36): ler e gravar com `config.estrutura`.
         this.http.route("get", "/config/certificado", true, async (_p: any, body: any) => new SalvarConfigCertificado(f).obter(body.user));
         this.http.route("put", "/config/certificado", true, async (_p: any, body: any) =>
             new SalvarConfigCertificado(f).execute({
-                presidenteNome: body.presidenteNome,
                 orientadorNome: body.orientadorNome,
+                orientadorEmail: body.orientadorEmail,
                 quem: body.user,
             }),
         );

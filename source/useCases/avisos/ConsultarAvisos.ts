@@ -1,3 +1,4 @@
+import { ehPresidente } from "../../shared/seguranca/hierarquia";
 import PedidoPeriodo from "../../domain/entity/PedidoPeriodo";
 import Tarefa from "../../domain/entity/Tarefa";
 import { STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
@@ -44,6 +45,8 @@ export type AvisoGravado = {
     | { capacitacao: CapacitacaoDoAviso }
     /** Sessão 34a: `periodo_aprovado` e `periodo_recusado`; `motivo` (da recusa) só no recusado. */
     | { pedido: PedidoDoAviso; motivo?: string }
+    /** Sessão 36: `certificados_para_assinar` (presidente) e `certificado_disponivel` (pessoa). */
+    | { lote: { codigo: string; projeto: string } }
 );
 
 const dia = (d: Date) => d.toISOString().slice(0, 10);
@@ -177,8 +180,19 @@ export default class ConsultarAvisos {
         const novidades: AvisoGravado[] = [];
         for (const r of registros) {
             if (novidades.length >= MAXIMO_NOVIDADES) break;
-            let alvo: { tarefa: TarefaDoAviso } | { capacitacao: CapacitacaoDoAviso } | { pedido: PedidoDoAviso; motivo?: string };
-            if (r.tipo === "periodo_para_aprovar") {
+            let alvo:
+                | { tarefa: TarefaDoAviso }
+                | { capacitacao: CapacitacaoDoAviso }
+                | { pedido: PedidoDoAviso; motivo?: string }
+                | { lote: { codigo: string; projeto: string } };
+            if (r.tipo === "certificados_para_assinar" || r.tipo === "certificado_disponivel") {
+                // O aviso só vale enquanto o lote está na situação dele (assinado pelo presidente some da lista dele).
+                const lote = r.codigoLote ? await f.criarLoteCertificadoRepository().buscar(r.codigoLote) : null;
+                const esperado = r.tipo === "certificados_para_assinar" ? "aguardando_presidente" : "assinado";
+                if (!lote || lote.situacao !== esperado) continue;
+                if (r.tipo === "certificados_para_assinar" && !ehPresidente(usuario)) continue;
+                alvo = { lote: { codigo: lote.codigo, projeto: lote.projetoNome } };
+            } else if (r.tipo === "periodo_para_aprovar") {
                 // É item de "Precisa de você", não novidade.
                 continue;
             } else if (r.tipo === "periodo_aprovado" || r.tipo === "periodo_recusado") {
