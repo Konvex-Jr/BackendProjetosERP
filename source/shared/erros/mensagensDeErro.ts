@@ -227,6 +227,15 @@ export const MENSAGENS_DE_ERRO = {
         CODIGOS_INVALIDOS: "Os códigos (codigos) devem ser uma lista de textos.",
     },
 
+    CERTIFICADO: {
+        SEM_PERMISSAO_CONFIG: "Você não tem permissão para configurar o certificado.",
+        NOME_INVALIDO: (campo: string) => `O nome (${campo}) deve ser um texto de até 120 caracteres.`,
+        PROJETO_NAO_CONCLUIDO: "O certificado só pode ser gerado quando o projeto está concluído.",
+        SEM_CONFIGURACAO:
+            "Os nomes do presidente e do professor orientador ainda não foram preenchidos em Configurações, aba Certificado. Peça à diretoria.",
+        NAO_ENCONTRADO: "Projeto não encontrado entre os projetos de que você participou.",
+    },
+
     RELATORIOS: {
         SEM_PERMISSAO: "Você não tem permissão para ver os relatórios de contribuição, alocação e resumo.",
         PERIODO_INVALIDO:

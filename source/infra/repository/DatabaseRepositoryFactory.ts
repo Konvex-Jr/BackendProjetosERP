@@ -3,6 +3,7 @@ import PermissoesRepositoryDatabase from "./database/PermissoesRepositoryDatabas
 import AvisoRepositoryDatabase from "./database/AvisoRepositoryDatabase";
 import PausaRepositoryDatabase from "./database/PausaRepositoryDatabase";
 import ConfigAvisosRepositoryDatabase from "./database/ConfigAvisosRepositoryDatabase";
+import ConfigCertificadoRepositoryDatabase from "./database/ConfigCertificadoRepositoryDatabase";
 import EmailPendenteRepositoryDatabase from "./database/EmailPendenteRepositoryDatabase";
 import RotinaExecucaoRepositoryDatabase from "./database/RotinaExecucaoRepositoryDatabase";
 import GoogleContaRepositoryDatabase from "./database/GoogleContaRepositoryDatabase";
@@ -200,6 +201,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarConfigAvisosRepository() {
         return new ConfigAvisosRepositoryDatabase(this.conexao);
+    }
+
+    criarConfigCertificadoRepository() {
+        return new ConfigCertificadoRepositoryDatabase(this.conexao);
     }
 
     criarRotinaExecucaoRepository() {

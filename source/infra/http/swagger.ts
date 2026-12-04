@@ -967,6 +967,14 @@ const rotasFase1: Record<string, Record<string, object>> = {
             json,
         ),
     },
+    "/config/certificado": {
+        get: operation(["Configurações"], "Nomes que assinam o certificado ({ presidenteNome, orientadorNome }; config.estrutura)"),
+        put: operation(
+            ["Configurações"],
+            "Gravar os nomes do certificado (textos de até 120 caracteres, vazio = não informado; config.estrutura; 400 NOME_CERTIFICADO_INVALIDO)",
+            json,
+        ),
+    },
     "/pausas": {
         get: operation(
             ["Configurações"],
