@@ -967,6 +967,19 @@ const rotasFase1: Record<string, Record<string, object>> = {
             json,
         ),
     },
+    "/certificados": {
+        get: operation(
+            ["Projetos"],
+            "Projetos concluídos (não gerais) de que a pessoa participou, para o certificado (sessão 36): [{ codigoProjeto, projeto, classe, inicio, fim, horas, tarefasSemHoras }]",
+        ),
+    },
+    "/certificados/projetos/{codigo}": {
+        get: operation(
+            ["Projetos"],
+            "Dados do certificado da própria pessoa: { pessoa, projeto, classe, inicio, fim, horas, tarefasConcluidas, tarefasSemHoras, destaques, presidenteNome, orientadorNome }. 404 sem participação ou geral; 400 PROJETO_NAO_CONCLUIDO; 400 CERTIFICADO_SEM_CONFIGURACAO",
+            comCodigo(),
+        ),
+    },
     "/config/certificado": {
         get: operation(["Configurações"], "Nomes que assinam o certificado ({ presidenteNome, orientadorNome }; config.estrutura)"),
         put: operation(

@@ -14,6 +14,7 @@ import ConfiguracaoRoutes from "../infra/http/routes/ConfiguracaoRoutes";
 import AnexoRoutes from "../infra/http/routes/AnexoRoutes";
 import BibliotecaRoutes from "../infra/http/routes/BibliotecaRoutes";
 import RelatoriosRoutes from "../infra/http/routes/RelatoriosRoutes";
+import CertificadoRoutes from "../infra/http/routes/CertificadoRoutes";
 import { Permissao } from "../shared/seguranca/catalogoPermissoes";
 import { temPermissao, UsuarioAutenticado } from "../shared/seguranca/permissoes";
 
@@ -105,7 +106,7 @@ export const MODULOS: Modulo[] = [
     {
         chave: "projetos",
         nome: "Projetos",
-        rotas: [ProjetoRoutes],
+        rotas: [ProjetoRoutes, CertificadoRoutes],
         permissoes: [
             Permissao.PROJETOS_VER,
             Permissao.PROJETOS_ABRIR_DA_AREA,
