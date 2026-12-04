@@ -1,5 +1,7 @@
 import { hash } from "bcrypt";
-import { criarContexto } from "./fixtures";
+import { criarContexto, obrigatoriosDoProjeto } from "./fixtures";
+import GerirCertificados from "../source/useCases/certificados/GerirCertificados";
+import CriarProjeto from "../source/useCases/projetos/CriarProjeto";
 import { subirServidor } from "./http/servidorTeste";
 import { comPapel, darCargo } from "./papel";
 import Usuario from "../source/domain/entity/Usuario";
@@ -289,5 +291,64 @@ describe("Certificado com assinatura eletrônica (HTTP)", () => {
     it("criar lote duplicado devolve null em vez de erro", async () => {
         await concluir("p-ok");
         expect(await ctx.factory.criarLoteCertificadoRepository().criar("p-ok", "Projeto p-ok")).toBeNull();
+    });
+
+    // Pendentes da revisão (04/12, "corrija")
+    it("no máximo 10 códigos por link; reenviar libera de novo", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const { lote, token } = await assinarPresidente();
+        let t = Date.now();
+        const g = new GerirCertificados(ctx.factory, () => new Date(t));
+        for (let i = 0; i < 10; i++) {
+            await g.pedirCodigo(token);
+            t += 61_000;
+        }
+        await expect(g.pedirCodigo(token)).rejects.toMatchObject({ codigo: "CODIGO_LIMITE" });
+        await g.reenviar(lote, presidente);
+        const novo = tokenDoLink(ultimoPara("rui@universidade.br")!.texto);
+        await expect(g.pedirCodigo(novo)).resolves.toBeDefined();
+    });
+
+    it("rotas públicas de assinatura: 20 pedidos por IP em 15 minutos, depois 429", async () => {
+        for (let i = 0; i < 20; i++)
+            expect((await chamar("post", "/assinatura/token-que-nao-existe-1234567890/codigo", {})).status).toBe(404);
+        const r = await chamar("post", "/assinatura/token-que-nao-existe-1234567890/assinar", { corpo: { codigo: "123456" } });
+        expect([r.status, r.corpo.codigo]).toEqual([429, "MUITAS_TENTATIVAS"]);
+    });
+
+    it("excluir o projeto descarta o lote que espera o presidente; o certificado assinado segue no perfil", async () => {
+        await concluir("p-ok");
+        expect((await chamar("delete", "/projetos/p-ok", { usuario: presidente })).status).toBeLessThan(300);
+        expect((await lotes()).corpo).toEqual([]);
+
+        const p2 = await projetoNovo("p-2", [new Participacao(ctx.membro, { dataEntrada: dia("2026-03-01") })]);
+        await tarefa(p2, "t9", [ctx.membro], 4);
+        await concluir("p-2");
+        await configurar();
+        const { token } = await assinarPresidente();
+        await chamar("post", `/assinatura/${token}/codigo`, {});
+        await chamar("post", `/assinatura/${token}/assinar`, {
+            corpo: { codigo: codigoDoEmail(ultimoPara("rui@universidade.br")!.texto) },
+        });
+        await chamar("delete", "/projetos/p-2", { usuario: presidente });
+        const minhas = (await chamar("get", "/certificados", { usuario: ctx.membro })).corpo;
+        expect(minhas).toEqual([expect.objectContaining({ projeto: "Projeto p-2", situacao: "disponivel" })]);
+        expect((await chamar("get", `/certificados/${minhas[0].codigoCertificado}`, { usuario: ctx.membro })).status).toBe(200);
+    });
+
+    it("projeto criado já como Concluído gera o lote", async () => {
+        const criado = await new CriarProjeto(ctx.factory).execute({
+            nome: "Já pronto",
+            descricao: "d",
+            dataInicio: dia("2026-03-01"),
+            dataFim: dia("2026-04-30"),
+            status: StatusProjeto.CONCLUIDO,
+            codigosMembros: [ctx.membro.codigo],
+            ...(await obrigatoriosDoProjeto(ctx.factory)),
+        } as any);
+        expect((await ctx.factory.criarLoteCertificadoRepository().buscarAtivoDoProjeto(criado.codigo))?.situacao).toBe(
+            "aguardando_presidente",
+        );
     });
 });

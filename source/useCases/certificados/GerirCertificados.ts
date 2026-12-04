@@ -23,6 +23,7 @@ const VALIDADE_LINK = 30 * 24 * 60 * MINUTO;
 const VALIDADE_CODIGO = 10 * MINUTO;
 const ESPERA_CODIGO = MINUTO;
 const MAX_ERROS = 5;
+const MAX_PEDIDOS = 10;
 /** Sem letras e números que se confundem (0/O, 1/I/L). */
 const ALFABETO = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
 
@@ -77,7 +78,7 @@ export default class GerirCertificados {
     // ---------- abertura e cancelamento (chamado ao mudar o status do projeto) ----------
 
     /** Concluir cria o lote (e avisa o presidente); sair de Concluído antes da assinatura do presidente cancela. */
-    async aoMudarStatus(antes: StatusProjeto, depois: Projeto): Promise<void> {
+    async aoMudarStatus(antes: StatusProjeto | null, depois: Projeto): Promise<void> {
         if (depois.geralDaArea || antes === depois.status) return;
         const lotes = this.factory.criarLoteCertificadoRepository();
         const ativo = await lotes.buscarAtivoDoProjeto(depois.codigo);
@@ -193,6 +194,7 @@ export default class GerirCertificados {
                 codigoExpira: null,
                 codigoPedidoEm: null,
                 codigoErros: 0,
+                codigoPedidos: 0,
             };
             await lotes.salvar(assinado);
             return assinado;
@@ -228,6 +230,7 @@ export default class GerirCertificados {
                 codigoExpira: null,
                 codigoPedidoEm: null,
                 codigoErros: 0,
+                codigoPedidos: 0,
             };
             await lotes.salvar(novo);
             return novo;
@@ -285,12 +288,14 @@ export default class GerirCertificados {
             exigirSituacao(atual, "aguardando_orientador", "link");
             if (atual.codigoPedidoEm && agora.getTime() - atual.codigoPedidoEm.getTime() < ESPERA_CODIGO)
                 throw new ErroValidacao(MSG.CODIGO_RECENTE, "CODIGO_RECENTE");
+            if (atual.codigoPedidos >= MAX_PEDIDOS) throw new ErroValidacao(MSG.CODIGO_LIMITE, "CODIGO_LIMITE");
             const novo = {
                 ...atual,
                 codigoHash: sha256(`${atual.codigo}:${codigo}`),
                 codigoExpira: new Date(agora.getTime() + VALIDADE_CODIGO),
                 codigoPedidoEm: agora,
                 codigoErros: 0,
+                codigoPedidos: atual.codigoPedidos + 1,
             };
             await lotes.salvar(novo);
             return novo;
@@ -363,33 +368,24 @@ export default class GerirCertificados {
 
     // ---------- pessoa e validação ----------
 
-    /** Certificados da pessoa: projetos concluídos com lote, com a situação; PDF só quando assinado. */
+    /**
+     * Certificados da pessoa com a situação; PDF só quando assinado. Antes do presidente, calculados ao vivo pelos
+     * projetos dela; depois, pelos certificados congelados (seguem aparecendo mesmo com o projeto excluído).
+     */
     async listarMeus(quem: UsuarioAutenticado | undefined | null) {
         const eu = exigirAutenticado(quem);
-        const projetos = (await this.factory.criarProjetoRepository().listarPorMembro(eu.codigo)).filter((p) => !p.geralDaArea);
         const lotes = this.factory.criarLoteCertificadoRepository();
         const itens = [];
+        const projetos = (await this.factory.criarProjetoRepository().listarPorMembro(eu.codigo)).filter((p) => !p.geralDaArea);
         for (const projeto of projetos) {
             const lote = await lotes.buscarAtivoDoProjeto(projeto.codigo);
-            if (!lote) continue;
-            let item: ItemDoLote | undefined;
-            if (lote.situacao === "aguardando_presidente") {
-                item = (await this.itensDoLote(lote)).find((i) => i.codigoUsuario === eu.codigo);
-            } else {
-                const c = (await lotes.listarCertificadosDoLote(lote.codigo)).find((x) => x.codigoUsuario === eu.codigo);
-                if (c) item = itemDe(c);
-            }
-            if (!item) continue;
-            itens.push({
-                codigoProjeto: projeto.codigo,
-                projeto: lote.projetoNome,
-                situacao: lote.situacao === "assinado" ? "disponivel" : lote.situacao,
-                inicio: item.inicio,
-                fim: item.fim,
-                horas: item.horas,
-                tarefasSemHoras: item.tarefasSemHoras,
-                codigoCertificado: lote.situacao === "assinado" ? item.codigoCertificado : null,
-            });
+            if (lote?.situacao !== "aguardando_presidente") continue;
+            const item = (await this.itensDoLote(lote)).find((i) => i.codigoUsuario === eu.codigo);
+            if (item) itens.push(meuItem(lote, item));
+        }
+        for (const c of await lotes.listarCertificadosDoUsuario(eu.codigo)) {
+            const lote = await lotes.buscar(c.codigoLote);
+            if (lote && (lote.situacao === "aguardando_orientador" || lote.situacao === "assinado")) itens.push(meuItem(lote, itemDe(c)));
         }
         return itens.sort((a, b) => b.fim.localeCompare(a.fim) || a.projeto.localeCompare(b.projeto, "pt-BR"));
     }
@@ -493,6 +489,21 @@ function assinaturas(lote: LoteCertificado): Assinaturas {
     return {
         presidente: lote.presidente ? { nome: lote.presidente.nome, em: lote.presidente.em.toISOString() } : null,
         orientador: lote.orientadorEm && lote.orientadorNome ? { nome: lote.orientadorNome, em: lote.orientadorEm.toISOString() } : null,
+    };
+}
+
+function meuItem(lote: LoteCertificado, item: ItemDoLote) {
+    const assinado = lote.situacao === "assinado";
+    return {
+        codigoLote: lote.codigo,
+        codigoProjeto: lote.codigoProjeto,
+        projeto: lote.projetoNome,
+        situacao: assinado ? "disponivel" : lote.situacao,
+        inicio: item.inicio,
+        fim: item.fim,
+        horas: item.horas,
+        tarefasSemHoras: item.tarefasSemHoras,
+        codigoCertificado: assinado ? item.codigoCertificado : null,
     };
 }
 

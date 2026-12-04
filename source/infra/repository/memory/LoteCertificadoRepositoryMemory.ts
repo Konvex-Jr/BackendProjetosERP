@@ -39,6 +39,7 @@ export default class LoteCertificadoRepositoryMemory implements LoteCertificadoR
             codigoExpira: null,
             codigoPedidoEm: null,
             codigoErros: 0,
+            codigoPedidos: 0,
         };
         this.lotes.push(lote);
         return copia(lote);
@@ -78,6 +79,10 @@ export default class LoteCertificadoRepositoryMemory implements LoteCertificadoR
 
     async listarCertificadosDoLote(codigoLote: string) {
         return this.certificados.filter((c) => c.codigoLote === codigoLote).map(copia);
+    }
+
+    async listarCertificadosDoUsuario(codigoUsuario: string) {
+        return this.certificados.filter((c) => c.codigoUsuario === codigoUsuario).map(copia);
     }
 
     async buscarCertificado(codigo: string) {

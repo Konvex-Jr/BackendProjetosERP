@@ -141,5 +141,13 @@ descrever("certificado contra PostgreSQL", () => {
         const cert = (await factory.criarLoteCertificadoRepository().listarCertificadosDoLote(lote.codigo))[0];
         await pool.query("UPDATE lotes_certificado SET situacao = 'assinado', orientador_em = now() WHERE codigo = $1", [lote.codigo]);
         expect((await new GerirCertificados(factory).validar(cert.validacao)).pessoa).toBe("Ana");
+        await pool.query("DELETE FROM projetos WHERE codigo = $1", [projeto.codigo]);
+        expect((await factory.criarLoteCertificadoRepository().listarCertificadosDoUsuario(ana.codigo)).map((c) => c.projeto)).toEqual([
+            "Site",
+        ]);
+        expect((await new GerirCertificados(factory).listarMeus({ codigo: ana.codigo } as any))[0]).toMatchObject({
+            situacao: "disponivel",
+            codigoProjeto: null,
+        });
     });
 });

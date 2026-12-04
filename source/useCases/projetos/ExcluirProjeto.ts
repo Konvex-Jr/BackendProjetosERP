@@ -13,6 +13,9 @@ export default class ExcluirProjeto {
             if (!projeto) throw new ErroNaoEncontrado("Projeto não encontrado.");
             exigirNaoGeral(projeto);
             await projetos.travar(codigo);
+            // Certificados (36): o lote que ainda espera o presidente some com o projeto; os assinados ficam.
+            const lote = await tx.criarLoteCertificadoRepository().buscarAtivoDoProjeto(codigo);
+            if (lote) await tx.criarLoteCertificadoRepository().cancelarSeAguardaPresidente(lote.codigo);
             await excluirDadosDoProjeto(tx, codigo);
         });
     }

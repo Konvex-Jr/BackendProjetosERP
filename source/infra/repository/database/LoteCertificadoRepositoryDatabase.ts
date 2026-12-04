@@ -7,7 +7,7 @@ import ConexaoBanco from "../../database/ConexaoBanco";
 
 const SELECT_LOTE = `SELECT codigo, projeto_codigo, projeto_nome, situacao, criado_em, presidente_codigo, presidente_nome,
     presidente_em, presidente_ip, orientador_nome, orientador_email, orientador_em, orientador_ip, token_hash, token_expira,
-    codigo_hash, codigo_expira, codigo_pedido_em, codigo_erros FROM lotes_certificado`;
+    codigo_hash, codigo_expira, codigo_pedido_em, codigo_erros, codigo_pedidos FROM lotes_certificado`;
 
 const SELECT_CERT = `SELECT codigo, lote_codigo, usuario_codigo, pessoa_nome, projeto_nome, classe, inicio::text AS inicio,
     fim::text AS fim, horas, tarefas_concluidas, tarefas_sem_horas, destaques, validacao, hash FROM certificados`;
@@ -31,6 +31,7 @@ function lote(l: any): LoteCertificado {
         codigoExpira: l.codigo_expira,
         codigoPedidoEm: l.codigo_pedido_em,
         codigoErros: Number(l.codigo_erros),
+        codigoPedidos: Number(l.codigo_pedidos),
     };
 }
 
@@ -102,7 +103,7 @@ export default class LoteCertificadoRepositoryDatabase implements LoteCertificad
             `UPDATE lotes_certificado SET situacao = $2, presidente_codigo = $3, presidente_nome = $4, presidente_em = $5,
                 presidente_ip = $6, orientador_nome = $7, orientador_email = $8, orientador_em = $9, orientador_ip = $10,
                 token_hash = $11, token_expira = $12, codigo_hash = $13, codigo_expira = $14, codigo_pedido_em = $15,
-                codigo_erros = $16
+                codigo_erros = $16, codigo_pedidos = $17
              WHERE codigo = $1`,
             [
                 l.codigo,
@@ -121,6 +122,7 @@ export default class LoteCertificadoRepositoryDatabase implements LoteCertificad
                 l.codigoExpira,
                 l.codigoPedidoEm,
                 l.codigoErros,
+                l.codigoPedidos,
             ],
         );
     }
@@ -158,6 +160,11 @@ export default class LoteCertificadoRepositoryDatabase implements LoteCertificad
 
     async listarCertificadosDoLote(codigoLote: string) {
         const linhas = await this.conexao.consultar(`${SELECT_CERT} WHERE lote_codigo = $1 ORDER BY pessoa_nome, codigo`, [codigoLote]);
+        return linhas.map(certificado);
+    }
+
+    async listarCertificadosDoUsuario(codigoUsuario: string) {
+        const linhas = await this.conexao.consultar(`${SELECT_CERT} WHERE usuario_codigo = $1 ORDER BY fim DESC, codigo`, [codigoUsuario]);
         return linhas.map(certificado);
     }
 

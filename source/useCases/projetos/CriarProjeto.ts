@@ -1,3 +1,4 @@
+import GerirCertificados from "../certificados/GerirCertificados";
 import { exigirPodeLiderar } from "../../shared/seguranca/permissoesEfetivas";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Projeto from "../../domain/entity/Projeto";
@@ -38,6 +39,9 @@ export default class CriarProjeto {
             detalhes,
         );
         exigirClasseEArea(null, projeto);
-        return this.factory.criarProjetoRepository().criar(projeto);
+        const criado = await this.factory.criarProjetoRepository().criar(projeto);
+        // Projeto que já nasce concluído também gera o lote de certificados (36).
+        await new GerirCertificados(this.factory).aoMudarStatus(null, criado);
+        return criado;
     }
 }

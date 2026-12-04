@@ -33,7 +33,9 @@ CREATE TABLE lotes_certificado (
     codigo_hash text NULL,
     codigo_expira timestamptz NULL,
     codigo_pedido_em timestamptz NULL,
-    codigo_erros int NOT NULL DEFAULT 0
+    codigo_erros int NOT NULL DEFAULT 0,
+    -- Códigos pedidos neste link (até 10; reenviar zera): limita quem tenta adivinhar com o link vazado.
+    codigo_pedidos int NOT NULL DEFAULT 0
 );
 -- Um lote em andamento ou assinado por projeto.
 CREATE UNIQUE INDEX lotes_certificado_um_por_projeto ON lotes_certificado (projeto_codigo) WHERE situacao <> 'cancelado';

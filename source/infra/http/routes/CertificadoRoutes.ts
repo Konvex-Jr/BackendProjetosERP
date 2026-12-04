@@ -1,3 +1,5 @@
+import { LimiteTentativas } from "../../../shared/seguranca/limiteTentativas";
+import { ErroMuitasTentativas } from "../../../shared/erros/ErroMuitasTentativas";
 import RepositoryFactoryInterface from "../../../domain/interfaces/RepositoryFactoryInterface";
 import Http, { ContextoRequisicao } from "../Http";
 import ModelRoutes from "./ModelRoutes";
@@ -7,7 +9,20 @@ import GerirCertificados from "../../../useCases/certificados/GerirCertificados"
  * Certificado por projeto com assinatura eletrônica (sessão 36). Presidente: lotes e assinatura com senha.
  * Professor orientador: rotas públicas pelo token do link. Pessoa: os próprios certificados. Validação: pública.
  */
+/** Pedidos (POST) às rotas públicas do professor por IP: 20 em 15 minutos, como o "Esqueci a senha". */
+const QUINZE_MINUTOS = 15 * 60 * 1000;
+
 export default class CertificadoRoutes implements ModelRoutes {
+    private readonly limite = new LimiteTentativas(20, QUINZE_MINUTOS);
+
+    /** Todo pedido conta (não só os errados): o limite é contra quem tenta adivinhar o código ou disparar e-mails. */
+    private limitar(c?: ContextoRequisicao) {
+        const chave = c?.ip ?? "desconhecido";
+        const espera = this.limite.segundosBloqueado(chave);
+        if (espera) throw new ErroMuitasTentativas(`Muitas tentativas. Tente de novo em ${Math.ceil(espera / 60)} minuto(s).`);
+        this.limite.registrarFalha(chave);
+    }
+
     constructor(
         private readonly http: Http,
         private readonly factory: RepositoryFactoryInterface,
@@ -37,10 +52,14 @@ export default class CertificadoRoutes implements ModelRoutes {
 
         // Públicas: o token do link (professor) e o código de validação (qualquer pessoa).
         this.http.route("get", "/assinatura/:token", false, async (p: any) => g().verLink(p.token));
-        this.http.route("post", "/assinatura/:token/codigo", false, async (p: any) => g().pedirCodigo(p.token));
-        this.http.route("post", "/assinatura/:token/assinar", false, async (p: any, body: any, _q: any, c: ContextoRequisicao) =>
-            g().assinarComoOrientador(p.token, body?.codigo, ip(c)),
-        );
+        this.http.route("post", "/assinatura/:token/codigo", false, async (p: any, _b: any, _q: any, c: ContextoRequisicao) => {
+            this.limitar(c);
+            return g().pedirCodigo(p.token);
+        });
+        this.http.route("post", "/assinatura/:token/assinar", false, async (p: any, body: any, _q: any, c: ContextoRequisicao) => {
+            this.limitar(c);
+            return g().assinarComoOrientador(p.token, body?.codigo, ip(c));
+        });
         this.http.route("get", "/validacao/:codigo", false, async (p: any) => g().validar(p.codigo));
     }
 }

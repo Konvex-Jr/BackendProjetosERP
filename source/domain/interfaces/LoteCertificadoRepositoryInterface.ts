@@ -28,6 +28,8 @@ export interface LoteCertificado {
     codigoExpira: Date | null;
     codigoPedidoEm: Date | null;
     codigoErros: number;
+    /** Códigos pedidos neste link (até 10; reenviar zera). */
+    codigoPedidos: number;
 }
 
 /** Certificado congelado na assinatura do presidente. Datas em AAAA-MM-DD. */
@@ -60,6 +62,8 @@ export default interface LoteCertificadoRepositoryInterface {
     /** Lê travando a linha até o fim da transação (`FOR UPDATE`). Na memória só devolve. */
     travar(codigo: string): Promise<LoteCertificado | null>;
     salvar(lote: LoteCertificado): Promise<void>;
+    /** Certificados congelados da pessoa (todos os lotes, inclusive de projeto excluído). */
+    listarCertificadosDoUsuario(codigoUsuario: string): Promise<CertificadoCongelado[]>;
     buscarPorTokenHash(tokenHash: string): Promise<LoteCertificado | null>;
     inserirCertificados(certificados: CertificadoCongelado[]): Promise<void>;
     listarCertificadosDoLote(codigoLote: string): Promise<CertificadoCongelado[]>;
