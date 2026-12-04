@@ -974,7 +974,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
         ),
     },
     "/certificados/lotes": {
-        get: operation(["Projetos"], "Lotes que aguardam a assinatura do presidente (só o presidente; outros 403)"),
+        get: operation(["Projetos"], "Lotes aguardando o presidente ou o professor e os assinados (só o presidente; outros 403)"),
     },
     "/certificados/lotes/{codigo}": {
         get: operation(

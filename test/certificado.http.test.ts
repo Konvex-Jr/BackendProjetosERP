@@ -236,4 +236,58 @@ describe("Certificado com assinatura eletrônica (HTTP)", () => {
         expect((await lotes()).corpo).toEqual([]);
         expect((await chamar("get", "/certificados", { usuario: ctx.membro })).corpo).toEqual([]);
     });
+
+    // Revisão final (04/12)
+    it("arquivar o projeto concluído não descarta o lote; só voltar a ativo descarta", async () => {
+        await concluir("p-ok");
+        await concluir("p-ok", "arquivado");
+        expect((await lotes()).corpo).toEqual([expect.objectContaining({ situacao: "aguardando_presidente" })]);
+    });
+
+    it("reenviar usa o professor da configuração atual (e-mail corrigido depois da assinatura)", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const { lote } = await assinarPresidente();
+        await ctx.factory
+            .criarConfigCertificadoRepository()
+            .salvar({ orientadorNome: "Profa. Lia", orientadorEmail: "lia@universidade.br" });
+        const r = await chamar("post", `/certificados/lotes/${lote}/reenviar`, { usuario: presidente });
+        expect(r.corpo.orientador).toEqual({ nome: "Profa. Lia", email: "lia@universidade.br" });
+        expect(ultimoPara("lia@universidade.br")?.texto).toMatch(/#\/assinar\//);
+    });
+
+    it("o presidente acha pela lista os lotes já assinados (para baixar o PDF de quem saiu)", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const { token } = await assinarPresidente();
+        await chamar("post", `/assinatura/${token}/codigo`, {});
+        const codigo = codigoDoEmail(ultimoPara("rui@universidade.br")!.texto);
+        await chamar("post", `/assinatura/${token}/assinar`, { corpo: { codigo } });
+        expect((await lotes()).corpo).toEqual([expect.objectContaining({ situacao: "assinado" })]);
+    });
+
+    it("lote sem ninguém (projeto excluído) não se assina", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const codigo = (await lotes()).corpo[0].codigo;
+        const repo = ctx.factory.criarLoteCertificadoRepository();
+        await repo.salvar({ ...(await repo.buscar(codigo))!, codigoProjeto: null });
+        const r = await chamar("post", `/certificados/lotes/${codigo}/assinar`, { usuario: presidente, corpo: { senha: SENHA } });
+        expect([r.status, r.corpo.codigo]).toEqual([400, "LOTE_VAZIO"]);
+    });
+
+    it("descartar pela troca de status não apaga a assinatura feita no meio (lote lido antes)", async () => {
+        await concluir("p-ok");
+        await configurar();
+        const repo = ctx.factory.criarLoteCertificadoRepository();
+        const lido = (await repo.buscarAtivoDoProjeto("p-ok"))!;
+        await assinarPresidente();
+        expect(await repo.cancelarSeAguardaPresidente(lido.codigo)).toBe(false);
+        expect((await repo.buscar(lido.codigo))!.situacao).toBe("aguardando_orientador");
+    });
+
+    it("criar lote duplicado devolve null em vez de erro", async () => {
+        await concluir("p-ok");
+        expect(await ctx.factory.criarLoteCertificadoRepository().criar("p-ok", "Projeto p-ok")).toBeNull();
+    });
 });

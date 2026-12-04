@@ -49,7 +49,10 @@ export interface CertificadoCongelado {
 }
 
 export default interface LoteCertificadoRepositoryInterface {
-    criar(codigoProjeto: string, projetoNome: string): Promise<LoteCertificado>;
+    /** Cria o lote; devolve null se o projeto já tem um ativo (índice único parcial, concluir em paralelo). */
+    criar(codigoProjeto: string, projetoNome: string): Promise<LoteCertificado | null>;
+    /** Descarta só se ainda espera o presidente (UPDATE condicional: não apaga uma assinatura feita no meio). */
+    cancelarSeAguardaPresidente(codigo: string): Promise<boolean>;
     buscar(codigo: string): Promise<LoteCertificado | null>;
     /** Lote não cancelado do projeto (no máximo um: índice único parcial). */
     buscarAtivoDoProjeto(codigoProjeto: string): Promise<LoteCertificado | null>;

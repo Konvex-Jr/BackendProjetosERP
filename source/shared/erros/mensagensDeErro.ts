@@ -235,6 +235,7 @@ export const MENSAGENS_DE_ERRO = {
         SENHA_INCORRETA: "Senha incorreta. Digite a sua senha de entrada no sistema para assinar.",
         SEM_ORIENTADOR:
             "O professor orientador ainda não foi informado em Configurações, aba Certificado. Preencha o nome e o e-mail antes de assinar.",
+        LOTE_VAZIO: "Este lote não tem ninguém para receber certificado (o projeto foi excluído?). Descarte o lote.",
         LOTE_NAO_AGUARDA: "Este lote não está mais aguardando esta assinatura. Recarregue a página.",
         LOTE_NAO_ENCONTRADO: "Lote de certificados não encontrado.",
         NAO_ENCONTRADO: "Certificado não encontrado.",

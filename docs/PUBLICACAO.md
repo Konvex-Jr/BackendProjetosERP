@@ -1065,12 +1065,12 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/relato
 
 ### Publicação da sessão 36 (certificado por projeto): migração 040
 
-O que muda no banco: cria `config_certificado` (uma linha, professor vazio), `lotes_certificado`, `certificados` e a coluna `avisos.lote_codigo`. **Cria um lote "aguardando presidente" para cada projeto já concluído** (não geral, com alguém na equipe), sem e-mail: o presidente vê esses lotes em Meu perfil → Certificados → Para assinar. Nada é apagado. Back e front juntos. Precisa do SMTP funcionando (e-mails ao presidente, ao professor e às pessoas).
+O que muda no banco: cria `config_certificado` (uma linha, professor vazio), `lotes_certificado`, `certificados` e a coluna `avisos.lote_codigo`. **Cria um lote "aguardando presidente" para cada projeto já concluído** (não geral, com alguém na equipe e com pelo menos uma tarefa concluída com horas estimadas; os mais antigos dariam 0 horas), sem e-mail: o presidente vê esses lotes em Meu perfil → Certificados → Lotes de certificados. Nada é apagado. Back e front juntos. Precisa do SMTP funcionando (e-mails ao presidente, ao professor e às pessoas).
 
 **Parte 0, consulta prévia** (quantos lotes a 040 vai criar e quem é o presidente hoje):
 
 ```bash
-docker exec konvex-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT nome FROM projetos p WHERE status = '"'"'concluido'"'"' AND NOT geral_da_area AND EXISTS (SELECT 1 FROM projeto_membros m WHERE m.projeto_codigo = p.codigo) ORDER BY nome" -c "SELECT u.nome FROM periodos_area pa JOIN cargos c ON c.codigo = pa.cargo_codigo JOIN usuarios u ON u.codigo = pa.usuario_codigo WHERE pa.fim IS NULL AND c.posicao = 1 AND u.ativo"'
+docker exec konvex-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT nome FROM projetos p WHERE status = '"'"'concluido'"'"' AND NOT geral_da_area AND EXISTS (SELECT 1 FROM projeto_membros m WHERE m.projeto_codigo = p.codigo) AND EXISTS (SELECT 1 FROM tarefas t WHERE t.projeto_codigo = p.codigo AND t.status = '"'"'concluida'"'"' AND t.excluida_em IS NULL AND t.horas_estimadas > 0) ORDER BY nome" -c "SELECT u.nome FROM periodos_area pa JOIN cargos c ON c.codigo = pa.cargo_codigo JOIN usuarios u ON u.codigo = pa.usuario_codigo WHERE pa.fim IS NULL AND c.posicao = 1 AND u.ativo"'
 ```
 
 Se a segunda consulta vier vazia, ninguém assina até a diretoria dar o cargo de posição 1 a alguém.

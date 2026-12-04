@@ -4,7 +4,6 @@ import LoteCertificadoRepositoryInterface, {
     LoteCertificado,
     SituacaoLote,
 } from "../../../domain/interfaces/LoteCertificadoRepositoryInterface";
-import { ErroConflito } from "../../../shared/erros/ErroConflito";
 
 const copia = <T>(x: T): T => structuredClone(x);
 
@@ -12,10 +11,16 @@ export default class LoteCertificadoRepositoryMemory implements LoteCertificadoR
     private lotes: LoteCertificado[] = [];
     private certificados: CertificadoCongelado[] = [];
 
-    async criar(codigoProjeto: string, projetoNome: string): Promise<LoteCertificado> {
-        // Mesmo efeito do índice único parcial do banco.
-        if (this.lotes.some((l) => l.codigoProjeto === codigoProjeto && l.situacao !== "cancelado"))
-            throw new ErroConflito("Este projeto já tem um lote de certificados.", "LOTE_DUPLICADO");
+    async cancelarSeAguardaPresidente(codigo: string): Promise<boolean> {
+        const l = this.lotes.find((x) => x.codigo === codigo && x.situacao === "aguardando_presidente");
+        if (!l) return false;
+        l.situacao = "cancelado";
+        return true;
+    }
+
+    async criar(codigoProjeto: string, projetoNome: string): Promise<LoteCertificado | null> {
+        // Mesmo efeito do índice único parcial do banco (ON CONFLICT DO NOTHING).
+        if (this.lotes.some((l) => l.codigoProjeto === codigoProjeto && l.situacao !== "cancelado")) return null;
         const lote: LoteCertificado = {
             codigo: randomUUID(),
             codigoProjeto,

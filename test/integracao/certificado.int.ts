@@ -113,7 +113,7 @@ descrever("certificado contra PostgreSQL", () => {
         await new AlternarStatusProjeto(factory).execute(projeto.codigo, StatusProjeto.CONCLUIDO);
         const lote = await factory.criarLoteCertificadoRepository().buscarAtivoDoProjeto(projeto.codigo);
         expect(lote?.situacao).toBe("aguardando_presidente");
-        await expect(factory.criarLoteCertificadoRepository().criar(projeto.codigo, "Site")).rejects.toMatchObject({ code: "23505" });
+        expect(await factory.criarLoteCertificadoRepository().criar(projeto.codigo, "Site")).toBeNull();
         const aviso = await pool.query("SELECT tipo, lote_codigo FROM avisos WHERE usuario_codigo = $1", [paula.codigo]);
         expect(aviso.rows).toEqual([{ tipo: "certificados_para_assinar", lote_codigo: lote!.codigo }]);
     });
@@ -131,6 +131,9 @@ descrever("certificado contra PostgreSQL", () => {
         const salvo = (await factory.criarLoteCertificadoRepository().buscar(lote.codigo))!;
         expect(salvo.presidente?.ip).toBe("10.0.0.1");
         expect(salvo.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+        // Reabrir com o lote lido antes da assinatura não apaga a assinatura.
+        expect(await factory.criarLoteCertificadoRepository().cancelarSeAguardaPresidente(lote.codigo)).toBe(false);
+        expect((await factory.criarLoteCertificadoRepository().buscar(lote.codigo))!.situacao).toBe("aguardando_orientador");
     });
 
     test("lote de projeto excluído continua; certificado valida", async () => {

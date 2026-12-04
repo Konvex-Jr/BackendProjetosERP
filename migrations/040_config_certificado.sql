@@ -61,7 +61,11 @@ CREATE INDEX certificados_usuario ON certificados (usuario_codigo);
 INSERT INTO lotes_certificado (projeto_codigo, projeto_nome, situacao)
 SELECT p.codigo, p.nome, 'aguardando_presidente' FROM projetos p
 WHERE p.status = 'concluido' AND NOT p.geral_da_area
-  AND EXISTS (SELECT 1 FROM projeto_membros m WHERE m.projeto_codigo = p.codigo);
+  AND EXISTS (SELECT 1 FROM projeto_membros m WHERE m.projeto_codigo = p.codigo)
+  -- Só projetos com horas estimadas (existem desde a 035): os mais antigos dariam certificados com 0 horas.
+  -- Para esses, o líder preenche as horas, reabre e conclui de novo.
+  AND EXISTS (SELECT 1 FROM tarefas t WHERE t.projeto_codigo = p.codigo AND t.status = 'concluida'
+              AND t.excluida_em IS NULL AND t.horas_estimadas > 0);
 
 -- Avisos do certificado: somem com o lote.
 ALTER TABLE avisos ADD COLUMN IF NOT EXISTS lote_codigo uuid REFERENCES lotes_certificado(codigo) ON DELETE CASCADE;

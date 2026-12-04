@@ -57,13 +57,22 @@ function certificado(c: any): CertificadoCongelado {
 export default class LoteCertificadoRepositoryDatabase implements LoteCertificadoRepositoryInterface {
     constructor(private readonly conexao: ConexaoBanco) {}
 
-    async criar(codigoProjeto: string, projetoNome: string): Promise<LoteCertificado> {
+    async criar(codigoProjeto: string, projetoNome: string): Promise<LoteCertificado | null> {
         const linhas = await this.conexao.consultar(
             `INSERT INTO lotes_certificado (projeto_codigo, projeto_nome, situacao) VALUES ($1, $2, 'aguardando_presidente')
+             ON CONFLICT (projeto_codigo) WHERE situacao <> 'cancelado' DO NOTHING
              RETURNING codigo`,
             [codigoProjeto, projetoNome],
         );
-        return (await this.buscar(linhas[0].codigo))!;
+        return linhas.length ? this.buscar(linhas[0].codigo) : null;
+    }
+
+    async cancelarSeAguardaPresidente(codigo: string): Promise<boolean> {
+        const linhas = await this.conexao.consultar(
+            `UPDATE lotes_certificado SET situacao = 'cancelado' WHERE codigo = $1 AND situacao = 'aguardando_presidente' RETURNING codigo`,
+            [codigo],
+        );
+        return linhas.length > 0;
     }
 
     async buscar(codigo: string) {

@@ -4,7 +4,7 @@ import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactor
 import { CertificadoCongelado, LoteCertificado, SituacaoLote } from "../../domain/interfaces/LoteCertificadoRepositoryInterface";
 import { EmailSaida } from "../../domain/interfaces/EnvioEmailInterface";
 import Projeto from "../../domain/entity/Projeto";
-import StatusProjeto from "../../domain/enum/StatusProjeto";
+import StatusProjeto, { STATUS_PROJETO_ATIVO } from "../../domain/enum/StatusProjeto";
 import { DadosCertificado, montarCertificado } from "../../domain/service/certificado";
 import { hoje } from "../../shared/datas";
 import { ErroAplicacao } from "../../shared/erros/ErroAplicacao";
@@ -82,11 +82,13 @@ export default class GerirCertificados {
         const lotes = this.factory.criarLoteCertificadoRepository();
         const ativo = await lotes.buscarAtivoDoProjeto(depois.codigo);
         if (depois.status !== StatusProjeto.CONCLUIDO) {
-            if (ativo?.situacao === "aguardando_presidente") await lotes.salvar({ ...ativo, situacao: "cancelado" });
+            // Arquivar o projeto concluído não mexe no lote; só voltar a ativo (reabrir) descarta.
+            if (ativo && STATUS_PROJETO_ATIVO.includes(depois.status)) await lotes.cancelarSeAguardaPresidente(ativo.codigo);
             return;
         }
         if (ativo || !depois.participacoes.length) return;
         const lote = await lotes.criar(depois.codigo, depois.nome);
+        if (!lote) return; // outro pedido concluiu ao mesmo tempo e já criou
         const presidente = await this.factory.criarPeriodoAreaRepository().buscarPresidente();
         if (!presidente) return;
         await this.factory.criarAvisoRepository().criarVarios([
@@ -105,13 +107,14 @@ export default class GerirCertificados {
 
     // ---------- presidente ----------
 
-    /** Lotes que esperam o presidente ou o professor (o presidente reenvia o link). */
+    /** Lotes que esperam o presidente ou o professor (o presidente reenvia o link) e os assinados (PDF de quem saiu). */
     async listarParaAssinar(quem: UsuarioAutenticado | undefined | null) {
         this.exigirPresidente(quem);
         const lotes = this.factory.criarLoteCertificadoRepository();
         const todos = [
             ...(await lotes.listarPorSituacao("aguardando_presidente")),
             ...(await lotes.listarPorSituacao("aguardando_orientador")),
+            ...(await lotes.listarPorSituacao("assinado")),
         ];
         return todos.map((l) => ({ codigo: l.codigo, projeto: l.projetoNome, situacao: l.situacao, criadoEm: iso(l.criadoEm) }));
     }
@@ -153,6 +156,7 @@ export default class GerirCertificados {
             if (!atual) throw new ErroNaoEncontrado(MSG.LOTE_NAO_ENCONTRADO);
             exigirSituacao(atual, "aguardando_presidente");
             const dados = await this.calcular(f, atual);
+            if (!dados.length) throw new ErroValidacao(MSG.LOTE_VAZIO, "LOTE_VAZIO");
             await lotes.inserirCertificados(
                 dados.map((d) => {
                     const base = {
@@ -200,9 +204,14 @@ export default class GerirCertificados {
         return this.obterLote(codigo, quem);
     }
 
-    /** Link novo ao professor (o anterior deixa de valer). Falha do e-mail aparece para o presidente. */
+    /**
+     * Link novo ao professor (o anterior deixa de valer), para o professor da configuração atual: corrigir o e-mail
+     * em Configurações e reenviar conserta um link mandado ao endereço errado. Falha do e-mail aparece para o presidente.
+     */
     async reenviar(codigo: string, quem: UsuarioAutenticado | undefined | null) {
         this.exigirPresidente(quem);
+        const config = await this.factory.criarConfigCertificadoRepository().obter();
+        if (!config.orientadorNome || !config.orientadorEmail) throw new ErroValidacao(MSG.SEM_ORIENTADOR, "CERTIFICADO_SEM_ORIENTADOR");
         const token = randomBytes(32).toString("base64url");
         const lote = await this.factory.emTransacao(async (f) => {
             const lotes = f.criarLoteCertificadoRepository();
@@ -211,6 +220,8 @@ export default class GerirCertificados {
             exigirSituacao(atual, "aguardando_orientador");
             const novo = {
                 ...atual,
+                orientadorNome: config.orientadorNome,
+                orientadorEmail: config.orientadorEmail,
                 tokenHash: sha256(token),
                 tokenExpira: new Date(this.agora().getTime() + VALIDADE_LINK),
                 codigoHash: null,
