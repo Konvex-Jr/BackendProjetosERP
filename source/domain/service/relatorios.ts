@@ -249,6 +249,7 @@ export function calcularResumo(
     let linhas: LinhaResumo[];
     if (agrupar === "projeto") {
         // Sem histórico de status: entra o projeto com algum número ou cujas datas cruzam o período.
+        // O geral (prazo 2099-12-31) cruzaria todo período: só entra com algum número.
         linhas = [...projetos.values()]
             .map((p) => ({
                 p,
@@ -258,7 +259,7 @@ export function calcularResumo(
                     tarefas.filter((t) => t.codigoProjeto === p.codigo),
                 ),
             }))
-            .filter(({ p, l }) => temNumero(l) || cruza(p.dataInicio, p.dataFim, i))
+            .filter(({ p, l }) => temNumero(l) || (!p.geral && cruza(p.dataInicio, p.dataFim, i)))
             .map(({ l }) => l)
             .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
     } else {

@@ -373,7 +373,14 @@ describe("sessão 35b", () => {
             tarefas: [tarefa("p1", ["ana"], { dataConclusao: d("2026-10-25") }), tarefa("m1", ["rui"])],
         });
         const r = calcularResumo(base, [], SO_PROJETOS, i, "projeto");
-        expect(r.linhas.map((l) => l.codigo).sort()).toEqual(["g1", "p1"]);
+        // O geral sem número fica fora (o prazo 2099 cruzaria todo período); com número, entra.
+        expect(r.linhas.map((l) => l.codigo).sort()).toEqual(["p1"]);
+        const comGeral = { ...base, tarefas: [...base.tarefas, tarefa("g1", ["ana"])] };
+        expect(
+            calcularResumo(comGeral, [], SO_PROJETOS, i, "projeto")
+                .linhas.map((l) => l.codigo)
+                .sort(),
+        ).toEqual(["g1", "p1"]);
         expect(linha(r.linhas, "p1")).toMatchObject({ nome: "P1", concluidas: 1, noPrazo: 0, atrasadas: 0 });
     });
 

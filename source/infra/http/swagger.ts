@@ -29,6 +29,14 @@ const PERIODO_OCUPACAO = [
     { name: "ate", in: "query", schema: { type: "string", format: "date" }, description: "AAAA-MM-DD, fim (inclusive)." },
 ];
 
+const CLASSE_RELATORIO = {
+    name: "classe",
+    in: "query",
+    schema: { type: "string" },
+    description:
+        "Código da classe de projeto (sessão 35b); conta só os projetos dessa classe. Classe que não existe = 400 CLASSE_INVALIDA.",
+};
+
 const operation = (tags: string[], summary: string, options: Record<string, any> = {}) => ({
     tags,
     summary,
@@ -537,8 +545,8 @@ const swaggerSpecification = {
         "/relatorios/contribuicao": {
             get: operation(
                 ["Relatórios"],
-                "Contribuição por pessoa no período (sessão 35a): { de, ate, pessoas: [{ codigo, nome, foto, naEj, concluidas, noPrazo, horasEstimadas, projetos, liderou, deuCapacitacao, assistiu }] }. noPrazo e horasEstimadas podem ser nulos. Alçada: relatorios.verTodos (toda a EJ) ou relatorios.verDaArea (área do cargo e subáreas); sem as duas, 403 RELATORIOS_SEM_PERMISSAO; 400 PERIODO_INVALIDO (de e ate obrigatórios, até 5 anos)",
-                { parameters: PERIODO_OCUPACAO },
+                "Contribuição por pessoa no período (sessão 35a): { de, ate, classe, pessoas: [{ codigo, nome, foto, naEj, concluidas, comAtraso, noPrazo, horasEstimadas, projetos, liderou, deuCapacitacao, assistiu }] }. noPrazo e horasEstimadas podem ser nulos. Alçada: relatorios.verTodos (toda a EJ) ou relatorios.verDaArea (área do cargo e subáreas); sem as duas, 403 RELATORIOS_SEM_PERMISSAO; 400 PERIODO_INVALIDO (de e ate obrigatórios, até 5 anos)",
+                { parameters: [...PERIODO_OCUPACAO, CLASSE_RELATORIO] },
             ),
         },
         "/relatorios/alocacao": {
@@ -561,8 +569,19 @@ const swaggerSpecification = {
         "/relatorios/resumo": {
             get: operation(
                 ["Relatórios"],
-                'Resumo do período: { de, ate, totais: { criadas, concluidas, atrasadasAgora, enviadasAnalise, aprovadas, devolvidas }, areas: [{ codigo, nome, concluidas, noPrazo, atrasadas }] }. Linha "Sem área" (codigo null) só com relatorios.verTodos',
-                { parameters: PERIODO_OCUPACAO },
+                'Resumo do período: { de, ate, agrupar, classe, totais: { criadas, concluidas, atrasadasAgora, enviadasAnalise, aprovadas, devolvidas }, linhas: [{ codigo, nome, concluidas, noPrazo, atrasadas }] }. Por área (padrão), cada linha conta só os projetos da própria área; área inativa só com algum número; linha "Sem área" (codigo null) só com relatorios.verTodos. Por projeto (sessão 35b), projetos da alçada com algum número ou com datas que cruzam o período (o geral só com algum número). 400 AGRUPAR_INVALIDO',
+                {
+                    parameters: [
+                        ...PERIODO_OCUPACAO,
+                        {
+                            name: "agrupar",
+                            in: "query",
+                            schema: { type: "string", enum: ["area", "projeto"] },
+                            description: "Padrão: area.",
+                        },
+                        CLASSE_RELATORIO,
+                    ],
+                },
             ),
         },
         "/capacitacoes/opcoes": {
