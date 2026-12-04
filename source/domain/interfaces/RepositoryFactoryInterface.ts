@@ -3,6 +3,8 @@ import TarefaEventoRepositoryInterface from "./TarefaEventoRepositoryInterface";
 import AvisoRepositoryInterface from "./AvisoRepositoryInterface";
 import PausaRepositoryInterface from "./PausaRepositoryInterface";
 import ConfigAvisosRepositoryInterface from "./ConfigAvisosRepositoryInterface";
+import ConfigCertificadoRepositoryInterface from "./ConfigCertificadoRepositoryInterface";
+import LoteCertificadoRepositoryInterface from "./LoteCertificadoRepositoryInterface";
 import EmailPendenteRepositoryInterface from "./EmailPendenteRepositoryInterface";
 import RotinaExecucaoRepositoryInterface from "./RotinaExecucaoRepositoryInterface";
 import GoogleContaRepositoryInterface from "./GoogleContaRepositoryInterface";
@@ -66,6 +68,8 @@ export default interface RepositoryFactoryInterface {
     criarAvisoRepository(): AvisoRepositoryInterface;
     criarEmailPendenteRepository(): EmailPendenteRepositoryInterface;
     criarConfigAvisosRepository(): ConfigAvisosRepositoryInterface;
+    criarConfigCertificadoRepository(): ConfigCertificadoRepositoryInterface;
+    criarLoteCertificadoRepository(): LoteCertificadoRepositoryInterface;
     criarPausaRepository(): PausaRepositoryInterface;
     criarRotinaExecucaoRepository(): RotinaExecucaoRepositoryInterface;
     criarTarefaEventoRepository(): TarefaEventoRepositoryInterface;

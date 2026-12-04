@@ -4,6 +4,7 @@ import StatusProjeto from "../../domain/enum/StatusProjeto";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { exigirNaoGeral } from "./sincronizarGeral";
+import GerirCertificados from "../certificados/GerirCertificados";
 
 /**
  * RF-021: muda o status do projeto. Sem status informado, alterna entre
@@ -21,6 +22,9 @@ export default class AlternarStatusProjeto {
             throw new ErroValidacao("Status de projeto inválido.", "STATUS_PROJETO_INVALIDO");
         }
         const novo = status ?? (p.status === StatusProjeto.CONCLUIDO ? StatusProjeto.EM_EXECUCAO : StatusProjeto.CONCLUIDO);
-        return projetos.editar(p.copiar({ status: novo }));
+        const editado = await projetos.editar(p.copiar({ status: novo }));
+        // Sessão 36: concluir abre o lote de certificados; reabrir antes da assinatura do presidente cancela.
+        await new GerirCertificados(this.factory).aoMudarStatus(p.status, editado);
+        return editado;
     }
 }

@@ -14,6 +14,8 @@ export default interface PeriodoAreaRepositoryInterface {
     listarDasAreas(codigosArea: string[]): Promise<PeriodoArea[]>;
     /** Períodos abertos com cargo que lidera, de todas as áreas. Monta a liderança do projeto geral. */
     listarAbertosQueLideram(): Promise<PeriodoArea[]>;
+    /** Código de quem tem período aberto com cargo de posição 1 (presidente, sessão 36); nulo se vago. */
+    buscarPresidente(): Promise<string | null>;
     buscarPorCodigo(codigo: string): Promise<PeriodoArea | null>;
     criar(periodo: PeriodoArea): Promise<PeriodoArea>;
     editar(periodo: PeriodoArea): Promise<PeriodoArea>;

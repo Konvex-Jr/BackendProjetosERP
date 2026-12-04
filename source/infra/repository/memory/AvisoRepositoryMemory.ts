@@ -17,7 +17,14 @@ export default class AvisoRepositoryMemory implements AvisoRepositoryInterface {
                         !r.lidoEm,
                 );
             if (repetido) continue;
-            this.registros.push({ ...a, codigoPedido: a.codigoPedido ?? null, codigo: randomUUID(), criadoEm: new Date(), lidoEm: null });
+            this.registros.push({
+                ...a,
+                codigoPedido: a.codigoPedido ?? null,
+                codigoLote: a.codigoLote ?? null,
+                codigo: randomUUID(),
+                criadoEm: new Date(),
+                lidoEm: null,
+            });
             gravados.push(a);
         }
         return gravados;

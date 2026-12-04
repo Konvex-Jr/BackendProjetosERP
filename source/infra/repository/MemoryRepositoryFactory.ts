@@ -3,6 +3,8 @@ import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
 import PausaRepositoryMemory from "./memory/PausaRepositoryMemory";
 import ConfigAvisosRepositoryMemory from "./memory/ConfigAvisosRepositoryMemory";
+import ConfigCertificadoRepositoryMemory from "./memory/ConfigCertificadoRepositoryMemory";
+import LoteCertificadoRepositoryMemory from "./memory/LoteCertificadoRepositoryMemory";
 import EmailPendenteRepositoryMemory from "./memory/EmailPendenteRepositoryMemory";
 import RotinaExecucaoRepositoryMemory from "./memory/RotinaExecucaoRepositoryMemory";
 import GoogleContaRepositoryMemory from "./memory/GoogleContaRepositoryMemory";
@@ -120,6 +122,8 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly avisoRepository = new AvisoRepositoryMemory();
     private readonly emailPendenteRepository = new EmailPendenteRepositoryMemory();
     private readonly configAvisosRepository = new ConfigAvisosRepositoryMemory();
+    private readonly configCertificadoRepository = new ConfigCertificadoRepositoryMemory();
+    private readonly loteCertificadoRepository = new LoteCertificadoRepositoryMemory();
     private readonly pausaRepository = new PausaRepositoryMemory();
     private readonly rotinaExecucaoRepository = new RotinaExecucaoRepositoryMemory();
     private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
@@ -227,6 +231,14 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarConfigAvisosRepository() {
         return this.configAvisosRepository;
+    }
+
+    criarConfigCertificadoRepository() {
+        return this.configCertificadoRepository;
+    }
+
+    criarLoteCertificadoRepository() {
+        return this.loteCertificadoRepository;
     }
 
     criarRotinaExecucaoRepository() {

@@ -5,6 +5,7 @@ import SalvarArea from "../../../useCases/config/SalvarArea";
 import GerirPermissoes from "../../../useCases/config/GerirPermissoes";
 import SalvarCargo from "../../../useCases/config/SalvarCargo";
 import SalvarRegrasPrecificacao from "../../../useCases/config/SalvarRegrasPrecificacao";
+import SalvarConfigCertificado from "../../../useCases/config/SalvarConfigCertificado";
 import SalvarConfigAvisos from "../../../useCases/config/SalvarConfigAvisos";
 import SalvarPausas from "../../../useCases/config/SalvarPausas";
 import SalvarSenioridade from "../../../useCases/config/SalvarSenioridade";
@@ -85,6 +86,16 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
         this.http.route("get", "/config/avisos", true, async (_p: any, body: any) => new SalvarConfigAvisos(f).obter(body.user));
         this.http.route("put", "/config/avisos", true, async (_p: any, body: any) =>
             new SalvarConfigAvisos(f).execute({ limiteSobrecarga: body.limiteSobrecarga, quem: body.user }),
+        );
+
+        // Professor orientador que assina o certificado (sessão 36): ler e gravar com `config.estrutura`.
+        this.http.route("get", "/config/certificado", true, async (_p: any, body: any) => new SalvarConfigCertificado(f).obter(body.user));
+        this.http.route("put", "/config/certificado", true, async (_p: any, body: any) =>
+            new SalvarConfigCertificado(f).execute({
+                orientadorNome: body.orientadorNome,
+                orientadorEmail: body.orientadorEmail,
+                quem: body.user,
+            }),
         );
 
         // Feriados e pausas da Konvex (sessão 33a): todos leem; grava quem configura a estrutura.

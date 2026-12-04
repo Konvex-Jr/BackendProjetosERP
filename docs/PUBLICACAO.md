@@ -1063,6 +1063,34 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/relato
 
 **Voltar:** voltar backend e frontend juntos.
 
+### Publicação da sessão 36 (certificado por projeto): migração 040
+
+O que muda no banco: cria `config_certificado` (uma linha, professor vazio), `lotes_certificado`, `certificados` e a coluna `avisos.lote_codigo`. **Cria um lote "aguardando presidente" para cada projeto já concluído** (não geral, com alguém na equipe e com pelo menos uma tarefa concluída com horas estimadas; os mais antigos dariam 0 horas), sem e-mail: o presidente vê esses lotes em Meu perfil → Certificados → Lotes de certificados. Nada é apagado. Back e front juntos. Precisa do SMTP funcionando (e-mails ao presidente, ao professor e às pessoas).
+
+**Parte 0, consulta prévia** (quantos lotes a 040 vai criar e quem é o presidente hoje):
+
+```bash
+docker exec konvex-db sh -c 'psql -U "$POSTGRES_USER" "$POSTGRES_DB" -c "SELECT nome FROM projetos p WHERE status = '"'"'concluido'"'"' AND NOT geral_da_area AND EXISTS (SELECT 1 FROM projeto_membros m WHERE m.projeto_codigo = p.codigo) AND EXISTS (SELECT 1 FROM tarefas t WHERE t.projeto_codigo = p.codigo AND t.status = '"'"'concluida'"'"' AND t.excluida_em IS NULL AND t.horas_estimadas > 0) ORDER BY nome" -c "SELECT u.nome FROM periodos_area pa JOIN cargos c ON c.codigo = pa.cargo_codigo JOIN usuarios u ON u.codigo = pa.usuario_codigo WHERE pa.fim IS NULL AND c.posicao = 1 AND u.ativo"'
+```
+
+Se a segunda consulta vier vazia, ninguém assina até a diretoria dar o cargo de posição 1 a alguém.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 040_config_certificado.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/certificados              # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/config/certificado        # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/validacao/XXXX-XXXX-XXXX  # 404
+```
+
+**Parte 4, pela tela:** a diretoria preenche em Configurações → Certificado o **nome e o e-mail do professor orientador** (sem isso o presidente não consegue assinar). O presidente abre um lote, assina com a senha e confere que o professor recebeu o e-mail com o link. Baixar um PDF num iPhone.
+
+**Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.

@@ -64,6 +64,15 @@ export default class PeriodoAreaRepositoryDatabase implements PeriodoAreaReposit
         return linhas.map(paraEntidade);
     }
 
+    async buscarPresidente(): Promise<string | null> {
+        const linhas = await this.conexao.consultar(
+            `SELECT p.usuario_codigo FROM periodos_area p JOIN cargos c ON c.codigo = p.cargo_codigo
+             JOIN usuarios u ON u.codigo = p.usuario_codigo
+             WHERE p.fim IS NULL AND c.posicao = 1 AND u.ativo ORDER BY p.inicio LIMIT 1`,
+        );
+        return linhas[0]?.usuario_codigo ?? null;
+    }
+
     async listarAbertosQueLideram(): Promise<PeriodoArea[]> {
         const linhas = await this.conexao.consultar(`${SELECT} WHERE p.fim IS NULL AND c.lidera_area ORDER BY p.inicio, p.codigo`);
         return linhas.map(paraEntidade);
