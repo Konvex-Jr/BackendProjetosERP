@@ -1045,6 +1045,24 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/relato
 
 **Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
 
+### Publicação da sessão 35b (relatórios: com atraso, por projeto, classe): sem migração
+
+Sem mudança no banco. Back e front juntos (o Resumo passou a responder `linhas` no lugar de `areas`). Backup recomendado.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início.
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: "Banco já está atualizado".
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/relatorios/resumo?de=2026-12-01&ate=2026-12-31&agrupar=projeto"   # 401
+```
+
+**Parte 4, pela tela:** em Relatórios → Resumo aparece a escolha "Por área / Por projeto"; em Contribuição, a coluna "Com atraso"; em Projetos, o filtro Classe.
+
+**Voltar:** voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.

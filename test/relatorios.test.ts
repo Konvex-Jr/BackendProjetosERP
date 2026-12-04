@@ -22,7 +22,17 @@ const AREAS = [
 ];
 
 function projeto(codigo: string, codigoArea: string | null, extra: Partial<ProjetoRel> = {}): ProjetoRel {
-    return { codigo, codigoArea, geral: false, participacoes: [], ...extra };
+    return {
+        codigo,
+        nome: codigo.toUpperCase(),
+        codigoArea,
+        classe: null,
+        dataInicio: d("2026-01-01"),
+        dataFim: d("2026-12-31"),
+        geral: false,
+        participacoes: [],
+        ...extra,
+    };
 }
 function tarefa(codigoProjeto: string, responsaveis: string[], extra: Partial<TarefaRel> = {}): TarefaRel {
     return {
@@ -272,7 +282,7 @@ describe("resumo", () => {
             tarefas: [tarefa("p1", ["ana"]), tarefa("s1", ["ana"])],
         });
         const i = intervalo("2026-10-01", "2026-10-31");
-        const area = calcularResumo(base, [], SO_PROJETOS, i).areas;
+        const area = calcularResumo(base, [], SO_PROJETOS, i).linhas;
         expect(area.map((a) => a.nome)).toEqual(["Inovação", "Projetos"]);
         expect(area.find((a) => a.codigo === "inovacao")).toEqual({
             codigo: "inovacao",
@@ -282,7 +292,98 @@ describe("resumo", () => {
             atrasadas: 0,
         });
         expect(calcularResumo(base, [], SO_PROJETOS, i).totais.concluidas).toBe(1);
-        const todas = calcularResumo(base, [], TODAS, i).areas;
+        const todas = calcularResumo(base, [], TODAS, i).linhas;
         expect(todas.find((a) => a.codigo === null)).toMatchObject({ nome: "Sem área", concluidas: 1 });
+    });
+});
+
+describe("sessão 35b", () => {
+    const i = intervalo("2026-10-01", "2026-10-31");
+
+    test("contribuição conta as concluídas depois do prazo em comAtraso", () => {
+        const base = dados({
+            tarefas: [
+                tarefa("p1", ["ana"]),
+                tarefa("p1", ["ana"], { dataConclusao: d("2026-10-25") }),
+                tarefa("p1", ["ana", "rui"], { dataConclusao: d("2026-10-21") }),
+                tarefa("p1", ["ana"], { dataConclusao: d("2026-09-25") }),
+            ],
+        });
+        const linhas = calcularContribuicao(base, TODAS, i);
+        expect(linha(linhas, "ana")).toMatchObject({ concluidas: 3, comAtraso: 2, noPrazo: 33 });
+        expect(linha(linhas, "rui").comAtraso).toBe(1);
+    });
+
+    test("concluída no próprio dia do prazo, com horário, não conta como atraso", () => {
+        const base = dados({ tarefas: [tarefa("p1", ["ana"], { dataConclusao: new Date("2026-10-20T15:00:00Z") })] });
+        expect(linha(calcularContribuicao(base, TODAS, i), "ana").comAtraso).toBe(0);
+    });
+
+    test("filtro de classe recorta tarefas, projetos e liderou, mas não capacitações", () => {
+        const base = dados({
+            projetos: [
+                projeto("p1", "projetos", {
+                    classe: "a",
+                    participacoes: [{ codigoUsuario: "ana", dataEntrada: d("2026-01-01"), dataSaida: null }],
+                }),
+                projeto("p2", "projetos", {
+                    classe: "b",
+                    participacoes: [{ codigoUsuario: "ana", dataEntrada: d("2026-01-01"), dataSaida: null }],
+                }),
+            ],
+            tarefas: [tarefa("p1", ["ana"]), tarefa("p2", ["ana"])],
+            liderancas: [{ codigo: "l1", codigoProjeto: "p2", codigoUsuario: "ana", inicio: d("2026-01-01"), fim: null }],
+            capacitacoes: [{ data: d("2026-10-10"), instrutor: "ana", presencas: [] }],
+        });
+        expect(linha(calcularContribuicao(base, TODAS, i, "a"), "ana")).toMatchObject({
+            concluidas: 1,
+            projetos: 1,
+            liderou: 0,
+            deuCapacitacao: 1,
+        });
+        expect(linha(calcularContribuicao(base, TODAS, i), "ana")).toMatchObject({ concluidas: 2, projetos: 2, liderou: 1 });
+    });
+
+    test("resumo por área: área inativa só aparece com algum número", () => {
+        const areas = [...AREAS, { codigo: "velha", nome: "Velha", codigoAreaPai: null, ativa: false }];
+        const sem = dados({ areas, projetos: [projeto("v1", "velha")] });
+        expect(calcularResumo(sem, [], TODAS, i).linhas.map((l) => l.nome)).not.toContain("Velha");
+        const com = dados({ areas, projetos: [projeto("v1", "velha")], tarefas: [tarefa("v1", ["ana"])] });
+        expect(linha(calcularResumo(com, [], TODAS, i).linhas, "velha")).toMatchObject({ nome: "Velha", concluidas: 1 });
+    });
+
+    test("resumo por área não soma as subáreas na área-mãe", () => {
+        const base = dados({
+            projetos: [projeto("p1", "projetos"), projeto("i1", "inovacao")],
+            tarefas: [tarefa("p1", ["ana"]), tarefa("i1", ["ana", "rui"])],
+        });
+        const linhas = calcularResumo(base, [], SO_PROJETOS, i).linhas;
+        expect(linha(linhas, "projetos").concluidas).toBe(1);
+        expect(linha(linhas, "inovacao").concluidas).toBe(1);
+    });
+
+    test("resumo por projeto: projetos da alçada com número ou datas que cruzam o período", () => {
+        const base = dados({
+            projetos: [
+                projeto("p1", "projetos"),
+                projeto("antigo", "projetos", { dataInicio: d("2026-01-01"), dataFim: d("2026-03-01") }),
+                projeto("m1", "marketing"),
+                projeto("g1", "projetos", { geral: true }),
+            ],
+            tarefas: [tarefa("p1", ["ana"], { dataConclusao: d("2026-10-25") }), tarefa("m1", ["rui"])],
+        });
+        const r = calcularResumo(base, [], SO_PROJETOS, i, "projeto");
+        expect(r.linhas.map((l) => l.codigo).sort()).toEqual(["g1", "p1"]);
+        expect(linha(r.linhas, "p1")).toMatchObject({ nome: "P1", concluidas: 1, noPrazo: 0, atrasadas: 0 });
+    });
+
+    test("resumo com classe recorta totais e linhas", () => {
+        const base = dados({
+            projetos: [projeto("p1", "projetos", { classe: "a" }), projeto("p2", "projetos", { classe: "b" })],
+            tarefas: [tarefa("p1", ["ana"]), tarefa("p2", ["ana"])],
+        });
+        const r = calcularResumo(base, [{ tipo: "criada", codigoProjeto: "p2", em: d("2026-10-05") }], TODAS, i, "projeto", "a");
+        expect(r.totais).toMatchObject({ concluidas: 1, criadas: 0 });
+        expect(r.linhas.map((l) => l.codigo)).toEqual(["p1"]);
     });
 });

@@ -1,5 +1,13 @@
 # Sessão 35b: relatórios montáveis, salvos e fixados
 
+> **Decisão do usuário (04/12/2026): a 35b virou "mini".** O montador, os relatórios salvos e os fixados ficam **adiados** (Opcionais), porque as abas da 35a já respondem quase tudo para uma EJ de cerca de 30 pessoas. Este documento e o plano `docs/superpowers/plans/2026-12-04-relatorios-35b.md` ficam guardados para quando a gestão pedir.
+>
+> **O que a 35b mini entrega** (sem migração):
+> 1. Contribuição: coluna **Com atraso** (concluídas no período depois do prazo, seção 5.2).
+> 2. Resumo: tabela **por área ou por projeto** (`?agrupar=area|projeto`; por área, só os projetos da própria área, sem somar subáreas; por projeto, projetos da alçada com algum número ou datas que cruzam o período). Mesmas colunas: Concluídas, No prazo, Atrasadas hoje.
+> 3. Filtro **classe** de projeto: na tela Projetos e em Contribuição e Resumo (`?classe=`; recorta tarefas, Projetos e Liderou; capacitações não mudam). Classe inexistente = 400 `CLASSE_INVALIDA`.
+> 4. As quatro miudezas da seção 7.
+
 Data: 04/12/2026. Continuação da 35a (`2026-12-02-relatorios-35a-design.md`), que já está publicada.
 
 ## 1. Por que

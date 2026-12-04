@@ -318,7 +318,7 @@ Perdas da sessão 17: a área **Inovação** não cria mais nada de forma especi
 | Dashboard pessoal | ✅ | ✅ | ✅ | menu sem permissão (`registro.ts`) |
 | Sete indicadores no Dashboard | ✅ | ✅ | ❌ | `projetos.verTodos` (`Dashboard.jsx`) |
 | Visão Estratégica | ✅ | ✅ | ❌ | `estrategia.ver` (menu) |
-| Relatórios de contribuição, alocação e resumo | ✅ toda a EJ | ✅ só a área | ❌ | `relatorios.verTodos` / `relatorios.verDaArea` (`GET /relatorios/*`) |
+| Relatórios de contribuição, alocação e resumo (desde a 35b: coluna Com atraso, Resumo por área ou por projeto, filtro de classe) | ✅ toda a EJ | ✅ só a área | ❌ | `relatorios.verTodos` / `relatorios.verDaArea` (`GET /relatorios/*`) |
 | Simular precificação | ✅ | ✅ | ❌ | `precificacao.simular` (menu e `GET /config/precificacao`) |
 | Alterar as regras da precificação | ✅ | ❌ | ❌ | `configuracoes.editar` (`PUT /config/precificacao`) |
 | Sininho: "Precisa de você" (atrasadas, para aprovar, vence hoje ou amanhã, capacitação hoje ou amanhã, pedido de período para decidir) e "Novidades" (tarefa recebida, para aprovar, aprovada, devolvida, capacitação nova, pedido de período aprovado ou recusado) | ✅ | ✅ | ✅ | `GET /avisos` e `PATCH /avisos/lidos`: só login, sem permissão (`ConsultarAvisos.ts`) |
