@@ -95,7 +95,8 @@ describe("Certificado por projeto (HTTP)", () => {
                 projeto: "Projeto p-ok",
                 classe: null,
                 inicio: "2026-03-01",
-                fim: "2026-04-30",
+                fim: "2026-04-10", // última conclusão de tarefa do projeto
+
                 horas: 3.5,
                 tarefasSemHoras: 1,
             },

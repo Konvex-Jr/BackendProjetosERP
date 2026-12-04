@@ -56,6 +56,15 @@ describe("montarCertificado", () => {
         expect([d.inicio, d.fim]).toEqual(["2026-03-01", "2026-04-10"]);
     });
 
+    test("concluído antes do prazo: fim = última conclusão de tarefa do projeto, igual em qualquer dia", () => {
+        const p = normal();
+        const tarefas = [tarefa(p, "Layout", [bia], 2)];
+        const cedo = montarCertificado(p, tarefas, "usr-ana", dia("2026-04-20"))!;
+        const tarde = montarCertificado(p, tarefas, "usr-ana", dia("2026-12-01"))!;
+        expect(cedo.fim).toBe("2026-04-10");
+        expect(tarde.fim).toBe("2026-04-10");
+    });
+
     test("ex-membro: maior saída", () => {
         const p = projeto([
             new Participacao(ana, { dataEntrada: dia("2026-03-05"), dataSaida: dia("2026-03-10") }),
