@@ -24,9 +24,10 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
  * Monta o certificado a partir do projeto e das tarefas fora da lixeira. `null` = a pessoa nunca esteve na equipe.
- * Período: menor entrada e maior saída da pessoa (saída em aberto = fim do projeto), limitados ao início e ao fim do projeto.
+ * Período: menor entrada e maior saída da pessoa (saída em aberto = fim do projeto), limitados ao início e ao fim do
+ * projeto; o fim também não passa de `hoje` (projeto concluído antes do prazo previsto).
  */
-export function montarCertificado(projeto: Projeto, tarefas: Tarefa[], codigoUsuario: string): DadosCertificado | null {
+export function montarCertificado(projeto: Projeto, tarefas: Tarefa[], codigoUsuario: string, hoje?: Date): DadosCertificado | null {
     const minhas = projeto.participacoes.filter((p) => p.usuario.codigo === codigoUsuario);
     if (!minhas.length) return null;
 
@@ -34,7 +35,8 @@ export function montarCertificado(projeto: Projeto, tarefas: Tarefa[], codigoUsu
     const entrada = Math.min(...minhas.map((p) => ms(p.dataEntrada)));
     const saida = minhas.some((p) => p.dataSaida === null) ? ms(projeto.dataFim) : Math.max(...minhas.map((p) => ms(p.dataSaida!)));
     const inicio = new Date(Math.min(Math.max(entrada, ms(projeto.dataInicio)), ms(projeto.dataFim)));
-    const fim = new Date(Math.max(Math.min(saida, ms(projeto.dataFim)), ms(inicio)));
+    const teto = hoje ? Math.min(ms(projeto.dataFim), ms(hoje)) : ms(projeto.dataFim);
+    const fim = new Date(Math.max(Math.min(saida, teto), ms(inicio)));
 
     const concluidas = tarefas.filter((t) => t.status === StatusTarefa.CONCLUIDA && t.responsaveis.some((r) => r.codigo === codigoUsuario));
     const horasDe = (t: Tarefa) => (t.horasEstimadas == null ? 0 : Number(t.horasEstimadas));

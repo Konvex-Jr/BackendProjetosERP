@@ -1,6 +1,7 @@
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import { ConfigCertificado } from "../../domain/interfaces/ConfigCertificadoRepositoryInterface";
 import { DadosCertificado, montarCertificado } from "../../domain/service/certificado";
+import { hoje } from "../../shared/datas";
 import StatusProjeto from "../../domain/enum/StatusProjeto";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
@@ -29,7 +30,7 @@ export default class EmitirCertificado {
         const tarefas = this.factory.criarTarefaRepository();
         const itens: ItemCertificado[] = [];
         for (const projeto of projetos) {
-            const d = montarCertificado(projeto, await tarefas.listarPorProjeto(projeto.codigo), eu.codigo);
+            const d = montarCertificado(projeto, await tarefas.listarPorProjeto(projeto.codigo), eu.codigo, hoje());
             if (!d) continue;
             const { codigoProjeto, projeto: nome, classe, inicio, fim, horas, tarefasSemHoras } = d;
             itens.push({ codigoProjeto, projeto: nome, classe, inicio, fim, horas, tarefasSemHoras });
@@ -48,6 +49,6 @@ export default class EmitirCertificado {
             throw new ErroValidacao(MSG.SEM_CONFIGURACAO, "CERTIFICADO_SEM_CONFIGURACAO");
         }
         const tarefas = await this.factory.criarTarefaRepository().listarPorProjeto(projeto.codigo);
-        return { ...montarCertificado(projeto, tarefas, eu.codigo)!, ...config };
+        return { ...montarCertificado(projeto, tarefas, eu.codigo, hoje())!, ...config };
     }
 }
