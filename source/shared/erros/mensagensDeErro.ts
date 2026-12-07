@@ -213,6 +213,9 @@ export const MENSAGENS_DE_ERRO = {
         PESSOA_NAO_ENCONTRADA: "Pessoa não encontrada.",
     },
 
+    AJUDA: {
+        CHAVE_INVALIDA: "A chave da ajuda (chave) é inválida: use de 1 a 60 letras minúsculas, números, ':' ou '-'.",
+    },
     PAUSA: {
         NOME_INVALIDO: "O nome (nome) da pausa ou feriado deve ter de 1 a 80 caracteres.",
         TIPO_INVALIDO: "O tipo (tipo) deve ser feriado ou pausa.",

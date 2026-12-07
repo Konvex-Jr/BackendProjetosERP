@@ -2,6 +2,7 @@ import TarefaEventoRepositoryDatabase from "./database/TarefaEventoRepositoryDat
 import PermissoesRepositoryDatabase from "./database/PermissoesRepositoryDatabase";
 import AvisoRepositoryDatabase from "./database/AvisoRepositoryDatabase";
 import PausaRepositoryDatabase from "./database/PausaRepositoryDatabase";
+import AjudaRepositoryDatabase from "./database/AjudaRepositoryDatabase";
 import ConfigAvisosRepositoryDatabase from "./database/ConfigAvisosRepositoryDatabase";
 import EmailPendenteRepositoryDatabase from "./database/EmailPendenteRepositoryDatabase";
 import RotinaExecucaoRepositoryDatabase from "./database/RotinaExecucaoRepositoryDatabase";
@@ -196,6 +197,10 @@ export default class DatabaseRepositoryFactory implements RepositoryFactoryInter
 
     criarPausaRepository() {
         return new PausaRepositoryDatabase(this.conexao);
+    }
+
+    criarAjudaRepository() {
+        return new AjudaRepositoryDatabase(this.conexao);
     }
 
     criarConfigAvisosRepository() {

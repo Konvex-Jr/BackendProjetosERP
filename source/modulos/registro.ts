@@ -5,6 +5,7 @@ import UsuarioRoutes from "../infra/http/routes/UsuarioRoutes";
 import ProjetoRoutes from "../infra/http/routes/ProjetoRoutes";
 import TarefaRoutes from "../infra/http/routes/TarefaRoutes";
 import AniversarioRoutes from "../infra/http/routes/AniversarioRoutes";
+import AjudaRoutes from "../infra/http/routes/AjudaRoutes";
 import GoogleRoutes from "../infra/http/routes/GoogleRoutes";
 import AvisoRoutes from "../infra/http/routes/AvisoRoutes";
 import AgendaRoutes from "../infra/http/routes/AgendaRoutes";
@@ -178,6 +179,14 @@ export const MODULOS: Modulo[] = [
                 grupo: "Equipe",
             },
         ],
+    },
+    {
+        // Sessão 29b: ajuda do Dash (o que cada pessoa já viu) e caixa de sugestões; sem item de menu.
+        chave: "ajuda",
+        nome: "Ajuda",
+        rotas: [AjudaRoutes],
+        permissoes: [],
+        menu: [],
     },
     {
         // Sessão 12c: arquivos anexados (hoje, a itens da Biblioteca e a capacitações; sem item de menu).
