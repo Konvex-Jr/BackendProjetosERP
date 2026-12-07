@@ -24,7 +24,7 @@ const ordenar = (l: readonly string[]) => [...l].sort();
 
 // "tarefas.aprovar" entrou no catálogo na 032 (este teste para na 031).
 /** Permissões de migrações posteriores: `tarefas.aprovar` (032) e as de relatórios (039). */
-const DEPOIS = ["tarefas.aprovar", "relatorios.verTodos", "relatorios.verDaArea"];
+const DEPOIS = ["tarefas.aprovar", "relatorios.verTodos", "relatorios.verDaArea", "sugestoes.ver"];
 const semDa032 = (lista: readonly string[]) => lista.filter((p) => !DEPOIS.includes(p));
 /** Na 031 a diretoria ainda tinha `config.dificuldade` (saiu do catálogo na 033). */
 const comDificuldade = (lista: readonly string[]) => [...lista, "config.dificuldade"];
