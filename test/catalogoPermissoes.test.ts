@@ -39,6 +39,12 @@ describe("catálogo de permissões (sessão 31a)", () => {
         expect(PADRAO_GERENTE).toContain(Permissao.PRECIFICACAO_SIMULAR);
     });
 
+    test("sugestões só para a diretoria (29b)", () => {
+        expect(ehPermissao("sugestoes.ver")).toBe(true);
+        expect(PADRAO_GERENTE).not.toContain("sugestoes.ver");
+        expect(PADRAO_DIRETOR).toContain("sugestoes.ver");
+    });
+
     test("trainee sem Biblioteca e sem liderar projeto; membro com os dois", () => {
         expect(PADRAO_TRAINEE).not.toContain(Permissao.BIBLIOTECA_USAR);
         expect(PADRAO_TRAINEE).not.toContain(Permissao.PROJETOS_LIDERAR);

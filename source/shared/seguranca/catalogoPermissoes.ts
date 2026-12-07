@@ -36,6 +36,7 @@ export const Permissao = {
     CONFIG_ESTRUTURA: "config.estrutura",
     CONFIG_PRECIFICACAO: "config.precificacao",
     PERMISSOES_GERIR: "permissoes.gerir",
+    SUGESTOES_VER: "sugestoes.ver",
 } as const;
 
 export type Permissao = (typeof Permissao)[keyof typeof Permissao];
@@ -192,6 +193,12 @@ export const CATALOGO: readonly InfoPermissao[] = [
         rotulo: "Permissões",
         descricao: "Muda esta grade nos cargos abaixo do seu.",
     },
+    {
+        chave: Permissao.SUGESTOES_VER,
+        grupo: "Configurações",
+        rotulo: "Ler sugestões",
+        descricao: "Lê a lista de problemas e sugestões enviados pelo Dash. Precisa também de Ver Configurações.",
+    },
 ];
 
 export const TODAS_AS_PERMISSOES: Permissao[] = CATALOGO.map((i) => i.chave);
@@ -215,6 +222,7 @@ const SO_DIRETORIA: readonly Permissao[] = [
     P.CONFIG_ESTRUTURA,
     P.CONFIG_PRECIFICACAO,
     P.PERMISSOES_GERIR,
+    P.SUGESTOES_VER,
 ];
 
 export const PADRAO_GERENTE: readonly Permissao[] = TODAS_AS_PERMISSOES.filter((p) => !SO_DIRETORIA.includes(p));
