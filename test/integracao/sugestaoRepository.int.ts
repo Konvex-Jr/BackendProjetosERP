@@ -8,6 +8,7 @@ import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import DatabaseRepositoryFactory from "../../source/infra/repository/DatabaseRepositoryFactory";
 import Sugestao from "../../source/domain/entity/Sugestao";
+import GerirAjuda from "../../source/useCases/ajuda/GerirAjuda";
 
 const URL_TESTE = process.env.DATABASE_URL_TESTE;
 const descrever = URL_TESTE ? describe : describe.skip;
@@ -47,5 +48,28 @@ descrever("sugestões contra PostgreSQL", () => {
         expect(lista[0].criadaEm).toEqual(new Date("2026-12-10T12:00:00Z"));
         expect(await repo.contarDesde(ana, new Date("2026-12-10T03:00:00Z"))).toBe(1);
         expect(await repo.contarDesde(ana, new Date("2026-12-01T00:00:00Z"))).toBe(2);
+    });
+
+    test("com 19 no dia, dez envios ao mesmo tempo: só um passa do limite de 20", async () => {
+        const bia = (
+            await pool.query(
+                "INSERT INTO usuarios (nome, email, ativo, senha_hash, status) VALUES ('Bia', 'bia@x.com', true, 'h', 'ativo') RETURNING codigo",
+            )
+        ).rows[0].codigo;
+        const agora = new Date("2026-12-10T15:00:00Z");
+        const repo = factory.criarSugestaoRepository();
+        for (let i = 0; i < 19; i++) await repo.criar(new Sugestao(bia, "Bia", "melhoria", `s${i}`, "", agora));
+        // Abre as 10 conexões antes: senão cada transação espera conectar e elas não se cruzam.
+        await Promise.all(Array.from({ length: 10 }, () => conexao.consultar("SELECT pg_sleep(0.05)")));
+        const caso = new GerirAjuda(factory, () => agora);
+        const enviar = () =>
+            caso.enviarSugestao(bia, { tipo: "problema", texto: "junto" }).then(
+                () => "ok",
+                (e) => e.codigo,
+            );
+        const respostas = await Promise.all(Array.from({ length: 10 }, enviar));
+        expect(respostas.filter((r) => r === "ok")).toHaveLength(1);
+        expect(respostas.filter((r) => r === "SUGESTAO_LIMITE_DIARIO")).toHaveLength(9);
+        expect(await repo.contarDesde(bia, new Date("2026-12-10T03:00:00Z"))).toBe(20);
     });
 });

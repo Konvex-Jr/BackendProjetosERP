@@ -194,7 +194,7 @@ describe("Avisos (HTTP)", () => {
         expect(r.corpo.novidades[0].tarefa.codigo).toBe("t-34");
     });
 
-    it("lido há 31 dias some; lido há 29 fica", async () => {
+    it("lido sai das novidades; lido há 31 dias é apagado, há 29 fica gravado", async () => {
         const repo = ctx.factory.criarTarefaRepository();
         await repo.criar(tarefa(normal, "Velha", "t-velha", [ctx.membro]));
         await repo.criar(tarefa(normal, "Recente", "t-recente", [ctx.membro]));
@@ -202,9 +202,9 @@ describe("Avisos (HTTP)", () => {
         await avisar(ctx.membro.codigo, "t-recente");
         for (const reg of registros()) reg.lidoEm = new Date(Date.now() - (reg.codigoTarefa === "t-velha" ? 31 : 29) * UM_DIA);
         const r = await servidor.chamar("get", "/avisos", { usuario: ctx.membro });
-        expect(r.corpo.novidades.map((g: any) => g.tarefa.codigo)).toEqual(["t-recente"]);
+        expect(r.corpo.novidades).toEqual([]);
         expect(r.corpo.numero).toBe(0);
-        expect(registros()).toHaveLength(1);
+        expect(registros().map((g) => g.codigoTarefa)).toEqual(["t-recente"]);
     });
 
     it("35 atrasadas: ação corta em 30 e o número conta as 35", async () => {
@@ -354,7 +354,7 @@ describe("Avisos (HTTP)", () => {
         };
         const doTipo = (corpo: any) => corpo.acao.filter((i: any) => i.motivo === "para_aprovar");
 
-        it("aprovador vê o item (mesmo lido); depois de aprovar, some da ação e fica nas novidades", async () => {
+        it("aprovador vê o item (mesmo lido); depois de aprovar, some da ação e, lido, não volta às novidades", async () => {
             await pedir(normal, "t-ap", ctx.gerente);
             await servidor.chamar("patch", "/avisos/lidos", { usuario: ctx.gerente });
             const r = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
@@ -377,7 +377,7 @@ describe("Avisos (HTTP)", () => {
             expect(a.corpo.status).toBe("concluida");
             const depois = await servidor.chamar("get", "/avisos", { usuario: ctx.gerente });
             expect(doTipo(depois.corpo)).toEqual([]);
-            expect(depois.corpo.novidades.map((n: any) => n.tipo)).toContain("tarefa_para_aprovar");
+            expect(depois.corpo.novidades.map((n: any) => n.tipo)).not.toContain("tarefa_para_aprovar");
         });
 
         it("aprovar com statusEsperado: tarefa que saiu de análise dá 409 TAREFA_MUDOU e não conclui", async () => {
@@ -484,7 +484,7 @@ describe("Avisos (HTTP)", () => {
             const r = await servidor.chamar("patch", "/avisos/lidos", { usuario: ctx.membro });
             expect(r.status).toBe(200);
             expect(r.corpo).toEqual({ numero: 0 });
-            expect((await servidor.chamar("get", "/avisos", { usuario: ctx.membro })).corpo.novidades[0].lido).toBe(true);
+            expect((await servidor.chamar("get", "/avisos", { usuario: ctx.membro })).corpo.novidades).toEqual([]);
             expect((await servidor.chamar("get", "/avisos", { usuario: trainee })).corpo.numero).toBe(1);
         });
     });

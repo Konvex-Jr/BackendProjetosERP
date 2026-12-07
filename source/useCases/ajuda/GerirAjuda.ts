@@ -52,18 +52,23 @@ export default class GerirAjuda {
         if (texto.length > TEXTO_SUGESTAO_MAXIMO) throw invalida(M.TEXTO_LONGO, "SUGESTAO_TEXTO_LONGO");
         if (typeof tela !== "string" || tela.length > TELA_SUGESTAO_MAXIMO) throw invalida(M.TELA_INVALIDA, "SUGESTAO_TELA_INVALIDA");
 
-        const autor = await this.factory.criarUsuarioRepository().buscarPorCodigo(usuario);
-        if (!autor) throw new ErroNaoEncontrado(MENSAGENS_DE_ERRO.USUARIO.NAO_ENCONTRADO);
-        const agora = this.agora();
-        // São Paulo não tem horário de verão desde 2019: o dia começa às 03h00 UTC.
-        const inicioDoDia = new Date(`${diaDeSaoPaulo(agora)}T00:00:00-03:00`);
-        const repo = this.factory.criarSugestaoRepository();
-        if ((await repo.contarDesde(usuario, inicioDoDia)) >= SUGESTOES_POR_DIA) {
-            throw invalida(M.LIMITE_DIARIO, "SUGESTAO_LIMITE_DIARIO");
-        }
-        const sugestao = new Sugestao(usuario, autor.nome, tipo as TipoSugestao, texto, tela, agora);
-        await repo.criar(sugestao);
-        return { codigo: sugestao.codigo };
+        // A pessoa fica travada (FOR UPDATE) até gravar: dois envios simultâneos não passam juntos do limite.
+        return this.factory.emTransacao(async (tx) => {
+            const usuarios = tx.criarUsuarioRepository();
+            await usuarios.travar(usuario);
+            const autor = await usuarios.buscarPorCodigo(usuario);
+            if (!autor) throw new ErroNaoEncontrado(MENSAGENS_DE_ERRO.USUARIO.NAO_ENCONTRADO);
+            const agora = this.agora();
+            // São Paulo não tem horário de verão desde 2019: o dia começa às 03h00 UTC.
+            const inicioDoDia = new Date(`${diaDeSaoPaulo(agora)}T00:00:00-03:00`);
+            const repo = tx.criarSugestaoRepository();
+            if ((await repo.contarDesde(usuario, inicioDoDia)) >= SUGESTOES_POR_DIA) {
+                throw invalida(M.LIMITE_DIARIO, "SUGESTAO_LIMITE_DIARIO");
+            }
+            const sugestao = new Sugestao(usuario, autor.nome, tipo as TipoSugestao, texto, tela, agora);
+            await repo.criar(sugestao);
+            return { codigo: sugestao.codigo };
+        });
     }
 
     async listarSugestoes(): Promise<{ sugestoes: Sugestao[] }> {

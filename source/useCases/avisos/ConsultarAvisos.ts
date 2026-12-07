@@ -177,6 +177,8 @@ export default class ConsultarAvisos {
         const novidades: AvisoGravado[] = [];
         for (const r of registros) {
             if (novidades.length >= MAXIMO_NOVIDADES) break;
+            // Novidade lida sai do painel (usuário, 02/12); o registro fica até `apagarLidosAntes`.
+            if (r.lidoEm) continue;
             let alvo: { tarefa: TarefaDoAviso } | { capacitacao: CapacitacaoDoAviso } | { pedido: PedidoDoAviso; motivo?: string };
             if (r.tipo === "periodo_para_aprovar") {
                 // É item de "Precisa de você", não novidade.
