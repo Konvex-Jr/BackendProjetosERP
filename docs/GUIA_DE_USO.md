@@ -183,6 +183,14 @@ Para projetos que só algumas pessoas devem ver (por exemplo, uma proposta confi
 
 ---
 
+## Ajuda do Dash e sugestões
+- Na primeira entrada, o **Dash** (o mascote da Konvex) dá as boas-vindas. "Começar o passeio" mostra as partes principais de cada tela na primeira vez que você a abre; "Agora não" desliga os passeios automáticos.
+- O botão redondo do Dash, no canto de baixo, abre os tutoriais da tela ("como funciona"), refaz o passeio e leva a "Enviar sugestão ou problema".
+- Para ver tudo de novo: **Meu perfil → Rever as boas-vindas e os passeios**.
+- **Sugestões:** qualquer pessoa manda um problema ou uma melhoria (até 20 por dia). A diretoria lê em **Configurações → Sugestões** (permissão "Ler sugestões").
+
+---
+
 ## Dúvidas comuns
 - **Projeto sigiloso aparece só como cartão**: você não está na equipe atual. Peça a um diretor ou à gestão para incluir você na equipe.
 - **Sou trainee e não vejo a Biblioteca**: é assim mesmo; ela aparece quando a gestão mudar seu status para Ativo (recarregue a página ou entre de novo).

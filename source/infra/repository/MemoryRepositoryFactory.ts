@@ -2,6 +2,8 @@ import TarefaEventoRepositoryMemory from "./memory/TarefaEventoRepositoryMemory"
 import PermissoesRepositoryMemory from "./memory/PermissoesRepositoryMemory";
 import AvisoRepositoryMemory from "./memory/AvisoRepositoryMemory";
 import PausaRepositoryMemory from "./memory/PausaRepositoryMemory";
+import AjudaRepositoryMemory from "./memory/AjudaRepositoryMemory";
+import SugestaoRepositoryMemory from "./memory/SugestaoRepositoryMemory";
 import ConfigAvisosRepositoryMemory from "./memory/ConfigAvisosRepositoryMemory";
 import EmailPendenteRepositoryMemory from "./memory/EmailPendenteRepositoryMemory";
 import RotinaExecucaoRepositoryMemory from "./memory/RotinaExecucaoRepositoryMemory";
@@ -121,6 +123,8 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly emailPendenteRepository = new EmailPendenteRepositoryMemory();
     private readonly configAvisosRepository = new ConfigAvisosRepositoryMemory();
     private readonly pausaRepository = new PausaRepositoryMemory();
+    private readonly ajudaRepository = new AjudaRepositoryMemory();
+    private readonly sugestaoRepository = new SugestaoRepositoryMemory();
     private readonly rotinaExecucaoRepository = new RotinaExecucaoRepositoryMemory();
     private readonly tarefaEventoRepository = new TarefaEventoRepositoryMemory();
     private readonly reuniaoRepository = new ReuniaoRepositoryMemory();
@@ -223,6 +227,14 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarPausaRepository() {
         return this.pausaRepository;
+    }
+
+    criarAjudaRepository() {
+        return this.ajudaRepository;
+    }
+
+    criarSugestaoRepository() {
+        return this.sugestaoRepository;
     }
 
     criarConfigAvisosRepository() {

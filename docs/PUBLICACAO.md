@@ -1063,6 +1063,25 @@ curl -s -o /dev/null -w "%{http_code}\n" "https://erp.konvexjr.com.br/api/relato
 
 **Voltar:** voltar backend e frontend juntos.
 
+### Publicação da sessão 29b (ajuda do Dash e sugestões): migração 041
+
+O que muda no banco: cria `ajuda_vistas` (o que cada pessoa já viu da ajuda) e `sugestoes`, e dá a permissão nova `sugestoes.ver` aos cargos e conjuntos que já têm `configuracoes.ver`. Nada é apagado. Sem consulta prévia. Back e front juntos. A 040 (certificado, sessão 36) está em espera: o executor aplica a 041 agora e a 040 quando ela chegar.
+
+**Parte 1, backup:** igual ao bloco "Publicação" do início (banco e anexos).
+
+**Parte 2, construir e subir:** `git -C backend pull --ff-only && git -C frontend pull --ff-only`, `docker compose build backend frontend && docker compose up -d`. No log: `Migração aplicada: 041_ajuda_sugestoes.sql`.
+
+**Parte 3, conferir de fora:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/ajuda/vistas   # 401
+curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/sugestoes      # 401
+```
+
+**Parte 4, pela tela:** na primeira entrada depois da publicação, todos veem as boas-vindas do Dash (inclusive quem já usa o sistema). O presidente confere em Configurações → Permissões a linha "Ler sugestões" (presidente e diretores) e a aba Sugestões em Configurações.
+
+**Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.

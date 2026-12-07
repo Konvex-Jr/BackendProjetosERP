@@ -821,6 +821,27 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/aniversariantes/visto": {
         post: operation(["Usuários"], "Marcar que quem está logado já viu a tela de parabéns hoje. 204"),
     },
+    "/ajuda/vistas": {
+        get: operation(
+            ["Usuários"],
+            "Ajuda do Dash (sessão 29b; todo logado): { vistas: string[] } com as chaves que quem está logado já viu",
+        ),
+        post: operation(
+            ["Usuários"],
+            "Marcar uma chave de ajuda como vista: { chave } (de 1 a 60 caracteres a-z, 0-9, ':' e '-'). 204; 400 AJUDA_CHAVE_INVALIDA",
+        ),
+        delete: operation(["Usuários"], "Apagar as chaves de ajuda de quem está logado (rever as boas-vindas e os passeios). 204"),
+    },
+    "/sugestoes": {
+        post: operation(
+            ["Usuários"],
+            "Enviar problema ou sugestão pelo Dash (sessão 29b; todo logado): { tipo: problema | melhoria, texto (até 2000), tela? (até 200) } → { codigo }. Até 20 por pessoa por dia de São Paulo (400 SUGESTAO_LIMITE_DIARIO)",
+        ),
+        get: operation(
+            ["Usuários"],
+            "Lista de sugestões, a mais nova primeiro (sugestoes.ver): { sugestoes: [{ codigo, tipo, texto, tela, autorNome, criadaEm }] }",
+        ),
+    },
     "/google/situacao": {
         get: operation(
             ["Usuários"],

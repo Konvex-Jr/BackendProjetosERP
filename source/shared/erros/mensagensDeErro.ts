@@ -213,6 +213,16 @@ export const MENSAGENS_DE_ERRO = {
         PESSOA_NAO_ENCONTRADA: "Pessoa não encontrada.",
     },
 
+    SUGESTAO: {
+        TIPO_INVALIDO: "O tipo (tipo) deve ser problema ou melhoria.",
+        TEXTO_OBRIGATORIO: "Escreva a sugestão (texto).",
+        TEXTO_LONGO: "A sugestão (texto) passa de 2000 caracteres.",
+        TELA_INVALIDA: "A tela (tela) deve ser um texto de até 200 caracteres.",
+        LIMITE_DIARIO: "Você já mandou 20 sugestões hoje. Tente amanhã.",
+    },
+    AJUDA: {
+        CHAVE_INVALIDA: "A chave da ajuda (chave) é inválida: use de 1 a 60 letras minúsculas, números, ':' ou '-'.",
+    },
     PAUSA: {
         NOME_INVALIDO: "O nome (nome) da pausa ou feriado deve ter de 1 a 80 caracteres.",
         TIPO_INVALIDO: "O tipo (tipo) deve ser feriado ou pausa.",
