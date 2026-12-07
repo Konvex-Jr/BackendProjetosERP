@@ -159,6 +159,10 @@ Um módulo só no lugar de Gestão (pastas e documentos), Base de Inteligência 
 - Na ficha do projeto, a aba **Biblioteca** mostra os itens daquele projeto que a pessoa pode ver.
 - Saíram: pastas, categorias, tipos, status, responsável, frente, resultado e aprendizados. O acompanhamento de inovação passa a ser feito com tarefas avulsas de categoria Inovação.
 
+### Ajuda do Dash e sugestões (`/ajuda/vistas`, `/sugestoes`; sessão 29b)
+- O Dash (mascote) dá boas-vindas, mostra o passeio de cada tela de quem chega e abre tutoriais. O servidor guarda por pessoa só as chaves já vistas (`ajuda_vistas`; `GET/POST/DELETE /ajuda/vistas`, todo logado, cada um só as suas). Os textos ficam no frontend (`src/ajuda/`).
+- Qualquer logado manda problema ou melhoria (`POST /sugestoes`; até 20 por dia de São Paulo; texto até 2000 caracteres). Ler a lista exige `sugestoes.ver`. O nome de quem mandou é copiado no envio e fica mesmo se a pessoa for excluída. Sem situação nem resposta (decisão do usuário, 07/12).
+
 ### Anexos (`/anexos`, `/<dono>/:codigo/anexos`)
 - Arquivos de itens da Biblioteca, de capacitações e de tarefas (sessão 19). Até 20 MB; PDF, Office, OpenDocument, CSV, TXT, MD, imagens e ZIP. Guardados no disco da VPS.
 - **Cada anexo segue as regras do dono** (`GerirAnexos.acesso`): baixa quem lê o dono; envia e exclui quem altera o dono (exceto o dono tarefa, que tem regra própria, abaixo). Excluir o dono apaga os anexos dele. O download é enviado em fluxo (stream), com `Content-Disposition: attachment` e `nosniff`; a visualização de PDF e imagem é só do frontend.
@@ -208,6 +212,7 @@ Legenda: ✅ pode · ❌ não pode · texto = pode, com a condição. "Código" 
 | Configurações | `config.estrutura` (áreas, cargos abaixo do seu, senioridades, projeto geral, limite de sobrecarga do sininho) | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `config.precificacao` | ✅ | ❌ | ❌ | ❌ |
 | Configurações | `permissoes.gerir` (a grade) | ✅ | ❌ | ❌ | ❌ |
+| Configurações | `sugestoes.ver` (aba Sugestões; precisa também de `configuracoes.ver`; sessão 29b) | ✅ | ❌ | ❌ | ❌ |
 
 Dashboard e o próprio perfil ficam sempre abertos. A API cobra o "ver" só onde os dados não são carregados no início do app (Capacitações, Biblioteca); `/usuarios`, `/projetos` e `/tarefas` seguem abertos a todo logado, e o que cada um mostra segue o acesso aos projetos.
 
