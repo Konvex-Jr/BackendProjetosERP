@@ -1,31 +1,36 @@
 # Como contribuir
 
-Vale para os dois repositórios: este (backend) e o [FrontendProjetosERP](https://github.com/Konvex-Jr/FrontendProjetosERP). Para subir o sistema na sua máquina, veja o [README](README.md).
+Vale para os dois repositórios: este e o [FrontendProjetosERP](https://github.com/Konvex-Jr/FrontendProjetosERP). Para subir o sistema, comece pelo [README](README.md).
 
 ## Fluxo
+
 1. Parta da `main` atualizada: `git switch main && git pull --ff-only && git switch -c feat/<assunto>`.
-2. Faça a mudança com os testes junto. Uma branch = um assunto.
-3. Antes de commitar, rode nos repositórios que mudou: `npm run lint && npm run format:check && npm test` (no backend, também `npm run build`).
-4. Abra um PR para a `main`. O CI precisa ficar verde; sem push direto nem force-push na `main`.
-5. Mudou backend e frontend juntos? Um PR em cada repositório, citando um ao outro.
-6. Depois do merge, a publicação é manual (`docs/PUBLICACAO.md`). Nunca publique antes do merge.
+2. Faça a mudança com os testes junto. Uma branch trata de um assunto.
+3. Rode `npm run lint && npm run format:check && npm test` no repositório que mudou (no backend, também `npm run build`).
+4. Abra um PR para a `main`. Ela só recebe mudança por PR com o CI verde; não há push direto nem force-push.
+5. Mudou os dois repositórios? Abra um PR em cada um e cite um no outro.
+
+A publicação em produção é manual e vem sempre depois do merge. Veja [Publicação](docs/operacao/publicacao.md).
 
 ## Commits
+
 [Conventional Commits](https://www.conventionalcommits.org/pt-br/) em português: `tipo(escopo): descrição no imperativo`, até 72 caracteres, sem ponto final. O corpo explica o porquê.
 
 - **Tipos:** `feat`, `fix`, `refactor`, `test`, `docs`, `db`, `build`, `ci`, `chore`, `perf`. Formatação pura é `chore`.
-- **Escopos:** `auth`, `pessoas`, `projetos`, `config`, `tarefas`, `capacitacoes`, `documentos`, `conhecimento`, `iniciativas`, `anexos`, `permissoes`, `modulos`, `infra`, `ui`.
-- Exemplo: `feat(tarefas): permitir anexos nas tarefas`.
+- **Escopos:** `auth`, `pessoas`, `projetos`, `config`, `tarefas`, `capacitacoes`, `biblioteca`, `anexos`, `permissoes`, `modulos`, `infra`, `ui`.
+- **Exemplo:** `feat(tarefas): permitir anexos nas tarefas`.
 
-## Checklist do PR
-- [ ] Testes cobrindo a mudança (regra nova = teste novo).
-- [ ] Erros de entrada dão 400 e dizem qual campo está errado; nunca 500.
-- [ ] Permissão nova está no catálogo (`source/shared/seguranca/catalogoPermissoes.ts`) e a tela obedece aos `pode*` vindos da API.
-- [ ] Mudou o banco? Migração nova numerada em `migrations/` e `docs/sistema/04_modelo_de_dados.md` atualizado.
-- [ ] Tela nova? Item em `source/modulos/registro.ts`, rota com `lazy()` no `App.jsx`, `NAV`, ícone e seção no `docs/GUIA_DE_USO.md`. Responsiva, no visual Halo, no tema claro e no escuro.
-- [ ] Rodou o levantamento no navegador (`npm run e2e` no frontend) quando mexeu em tela.
-- [ ] Usou IA? Diga no PR o que ela gerou e como você conferiu.
+## O que o revisor confere
 
-## Onde ler mais
-- Arquitetura e decisões: `docs/sistema/` (ADR-009 e ADR-010).
-- Dívida técnica conhecida: seções 2 e 3 de `docs/sistema/05_revisao_arquitetura.md`.
+- **Teste:** regra nova tem teste novo.
+- **Erros:** entrada inválida dá 400 e diz qual campo está errado, nunca 500.
+- **Permissão:** ação nova entra no catálogo (`source/shared/seguranca/catalogoPermissoes.ts`). A tela só obedece aos `pode...` que a API devolve.
+- **Banco:** mudança de tabela é uma migração nova e numerada. Migração publicada não se edita.
+- **Repositório novo:** interface, versão em memória, versão em banco e método nas duas factories.
+- **Tela nova:** item em `source/modulos/registro.ts`, rota com `lazy()` no `App.jsx`, ícone, versão de celular e tema escuro. Rode o levantamento no navegador (`npm run e2e` no frontend).
+- **Documentação:** mudou regra de acesso, tabela ou tela? Atualize no mesmo PR [Regras e acesso](docs/arquitetura/regras-e-acesso.md), [Modelo de dados](docs/arquitetura/modelo-de-dados.md) ou o [Manual de uso](docs/uso/manual.md).
+- **Uso de IA:** diga no PR o que ela gerou e como você conferiu.
+
+## O que não entra neste repositório
+
+Ele é público. Senhas, chaves, dados de pessoas ou clientes e detalhes do servidor (endereços, caminhos, comandos de publicação) ficam fora. O teste `documentacaoPublica` barra os casos mais comuns.

@@ -1,0 +1,32 @@
+[
+    {
+        "titulo": "Guia de uso",
+        "arquivo": "docs/uso/manual.md",
+        "sigilo": "todos",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/uso/manual.md"
+    },
+    {
+        "titulo": "Documento do sistema",
+        "arquivo": "docs/arquitetura/regras-e-acesso.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/arquitetura/regras-e-acesso.md"
+    },
+    {
+        "titulo": "Arquitetura",
+        "arquivo": "docs/arquitetura/visao-geral.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/arquitetura/visao-geral.md"
+    },
+    {
+        "titulo": "Decisão: o código é a referência",
+        "arquivo": "docs/decisoes/009-codigo-e-a-referencia.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/decisoes/009-codigo-e-a-referencia.md"
+    },
+    {
+        "titulo": "Decisão: estrutura por módulo",
+        "arquivo": "docs/decisoes/010-estrutura-por-modulo-e-lint.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/decisoes/010-estrutura-por-modulo-e-lint.md"
+    }
+]

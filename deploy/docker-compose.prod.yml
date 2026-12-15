@@ -1,9 +1,8 @@
-# Compose de produção do ERP (VPS, /docker/erp-konvex).
+# Compose de produção do ERP.
 #
-# Este arquivo é a versão guardada no git do docker-compose.yml da VPS. Os caminhos são
-# relativos a /docker/erp-konvex (onde ficam .env, backend/, frontend/ e anexos/), por isso
-# na VPS ele é COPIADO para lá (não usado direto daqui). Veja docs/PUBLICACAO.md, seção
-# "Compose versionado".
+# Este arquivo é a versão guardada no git do docker-compose.yml do servidor. Os caminhos são
+# relativos à pasta onde ficam .env, backend/, frontend/ e anexos/, por isso ele é COPIADO
+# para lá (não usado direto daqui). Veja docs/operacao/publicacao.md.
 #
 # Segredos ficam só no .env da VPS (modelo em deploy/.env.prod.example).
 name: erp-konvex

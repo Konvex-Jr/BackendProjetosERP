@@ -17,7 +17,7 @@
     "license": "SEE LICENSE IN LICENSE",
     "description": "API do sistema interno da Konvex Jr",
     "main": "dist/source/main.js",
-    "author": "perozin.arthur@gmail.com",
+    "author": "Konvex Jr.",
     "scripts": {
         "build": "tsc",
         "migrate": "tsc && node ./dist/source/scripts/migrar.js",

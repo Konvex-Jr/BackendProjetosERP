@@ -1,7 +1,7 @@
 /**
- * Carrega a documentação do sistema no próprio ERP, como o projeto interno "ERP Konvex"
- * (spec docs/superpowers/specs/2026-12-15-documentacao-erp-design.md). Fala só com a API.
- * O conteúdo fica em docs/sistema/projeto-erp/. Sem --gravar, só mostra o que faria.
+ * Carrega a documentação do sistema no próprio ERP, como o projeto interno "ERP Konvex".
+ * Fala só com a API.
+ * O conteúdo fica em docs/projeto-erp/. Sem --gravar, só mostra o que faria.
  *
  *   API_URL=http://localhost:5002 ERP_EMAIL=... ERP_SENHA=... npm run documentacao:erp [-- --gravar]
  *   Produção: --gravar --confirmar.
@@ -57,7 +57,7 @@ type ItemPronto = { titulo: string; conteudo: string; sigilo: string; links: str
 
 // Compilado roda de dist/source/scripts; nos testes, de source/scripts.
 const RAIZ = resolve(__dirname, __dirname.includes("/dist/") ? "../../.." : "../..");
-const PASTA = resolve(RAIZ, "docs/sistema/projeto-erp");
+const PASTA = resolve(RAIZ, "docs/projeto-erp");
 const ler = <T>(arquivo: string): T => JSON.parse(readFileSync(resolve(PASTA, arquivo), "utf8"));
 
 export function carregarConteudo() {

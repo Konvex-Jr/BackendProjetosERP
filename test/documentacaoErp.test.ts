@@ -161,7 +161,7 @@ describe("lerOpcoes", () => {
     });
 });
 
-describe("conteúdo de docs/sistema/projeto-erp", () => {
+describe("conteúdo de docs/projeto-erp", () => {
     const c = carregarConteudo();
     const textos = [
         c.projeto.descricao,
