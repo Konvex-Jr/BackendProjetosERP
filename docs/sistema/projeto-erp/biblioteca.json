@@ -18,18 +18,6 @@
         "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/03_arquitetura.md"
     },
     {
-        "titulo": "Modelo de dados",
-        "arquivo": "docs/sistema/04_modelo_de_dados.md",
-        "sigilo": "gestao",
-        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/04_modelo_de_dados.md"
-    },
-    {
-        "titulo": "Revisão de arquitetura",
-        "arquivo": "docs/sistema/05_revisao_arquitetura.md",
-        "sigilo": "gestao",
-        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/05_revisao_arquitetura.md"
-    },
-    {
         "titulo": "Decisão: o código é a referência",
         "arquivo": "docs/sistema/ADR-009_codigo_e_a_referencia.md",
         "sigilo": "gestao",

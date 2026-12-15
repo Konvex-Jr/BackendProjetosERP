@@ -9,9 +9,20 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { criarApi, Api } from "./documentacaoErp/api";
-import { Acao, dividirMarkdown, planejarPorChave, planejarRequisitos, RequisitoDesejado, resumir } from "./documentacaoErp/planejar";
+import {
+    Acao,
+    dividirMarkdown,
+    ordenarFases,
+    planejarPorChave,
+    planejarRequisitos,
+    RequisitoDesejado,
+    resumir,
+} from "./documentacaoErp/planejar";
 
-const PRODUCAO = /erp\.konvexjr|konvexjr\.com\.br\/api/;
+// Fora desta máquina (produção ou qualquer outro servidor), gravar exige --confirmar.
+const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i;
+/** Sem estas, o script avisaria outras pessoas (tarefa em análise) ou pararia no meio. */
+const NECESSARIAS = ["projetos.editar", "projetos.liderar", "tarefas.aprovar", "biblioteca.gerir"];
 const TAGS = ["documentacao", "erp"];
 
 export function lerOpcoes(argv: string[], env: NodeJS.ProcessEnv): { api: string; email: string; senha: string; gravar: boolean } {
@@ -20,10 +31,14 @@ export function lerOpcoes(argv: string[], env: NodeJS.ProcessEnv): { api: string
     const senha = env.ERP_SENHA ?? "";
     if (!email || !senha) throw new Error("Informe ERP_EMAIL e ERP_SENHA (a conta de quem roda, presidente ou diretor).");
     const gravar = argv.includes("--gravar");
-    if (gravar && PRODUCAO.test(api) && !argv.includes("--confirmar")) {
-        throw new Error("API de produção: rode primeiro sem --gravar, confira a lista e depois use --gravar --confirmar.");
+    if (gravar && !LOCAL.test(api) && !argv.includes("--confirmar")) {
+        throw new Error("API fora desta máquina: rode primeiro sem --gravar, confira a lista e depois use --gravar --confirmar.");
     }
     return { api, email, senha, gravar };
+}
+
+export function faltamPermissoes(permissoes: string[]): string[] {
+    return NECESSARIAS.filter((p) => !permissoes.includes(p));
 }
 
 type ProjetoConteudo = {
@@ -59,7 +74,7 @@ export function carregarConteudo() {
         fases: ler<FaseConteudo[]>("fases.json"),
         tarefas: ler<TarefaConteudo[]>("tarefas.json"),
         requisitos: ler<RequisitoDesejado[]>("requisitos.json"),
-        antigos: ler<string[]>("requisitos-antigos.json"),
+        antigos: ler<RequisitoDesejado[]>("requisitos-antigos.json"),
         biblioteca,
     };
 }
@@ -94,6 +109,9 @@ async function main() {
     token = login.token;
     const eu: string = login.usuario.codigo;
     console.log(`Entrou como ${login.usuario.nome} em ${opcoes.api}.`);
+    const { permissoes } = await api.exigir("GET", "/auth/permissoes");
+    const faltam = faltamPermissoes(permissoes ?? []);
+    if (faltam.length) throw new Error(`Esta conta não tem ${faltam.join(", ")}. Rode com a conta do presidente ou de um diretor.`);
 
     const areas: any[] = await api.exigir("GET", "/areas");
     const area = areas.find((a) => a.nome === c.projeto.area);
@@ -128,6 +146,8 @@ async function main() {
         projeto = await api.exigir("POST", "/projetos", { ...corpoProjeto, codigoLider: eu, codigosMembros: [eu] });
     } else {
         projeto = await api.exigir("GET", `/projetos/${projeto.codigo}`);
+        if (projeto.cartao)
+            throw new Error(`Esta conta não abre o projeto "${c.projeto.nome}". Rode com quem está na equipe ou abre todos os projetos.`);
         const mudou =
             projeto.descricao !== corpoProjeto.descricao ||
             dia(projeto.dataInicio) !== c.projeto.dataInicio ||
@@ -135,8 +155,7 @@ async function main() {
         if (mudou) {
             console.log(`\nProjeto: atualizar descrição e datas de "${c.projeto.nome}".`);
             mudancas++;
-            if (opcoes.gravar)
-                await api.exigir("PUT", `/projetos/${projeto.codigo}`, { ...projeto, ...corpoProjeto, status: projeto.status });
+            if (opcoes.gravar) await api.exigir("PUT", `/projetos/${projeto.codigo}`, { ...corpoProjeto, status: projeto.status });
         }
     }
     const cod = projeto.codigo as string;
@@ -152,19 +171,26 @@ async function main() {
         })),
         (d) => d.nome,
     );
-    const ordemMudou = !mesmaLista(
-        fasesAtuais.filter((f) => c.fases.some((d) => d.nome === f.nome)).map((f) => f.nome),
+    const ordem = ordenarFases(
+        fasesAtuais,
         c.fases.map((d) => d.nome),
     );
     mudancas += mostrar("Fases", acoesFases, (d) => d.nome);
-    if (opcoes.gravar && (acoesFases.length || ordemMudou)) {
-        const porNome = new Map(fasesAtuais.map((f) => [f.nome, f]));
-        const doArquivo = c.fases.map((d) => ({ codigo: porNome.get(d.nome)?.codigo, nome: d.nome, entrega: d.entrega, cor: d.cor }));
-        const resto = fasesAtuais.filter((f) => !c.fases.some((d) => d.nome === f.nome));
-        await api.exigir("PUT", `/projetos/${cod}/fases`, {
-            fases: [...doArquivo, ...resto],
-            conhecidas: fasesAtuais.map((f) => f.codigo),
+    if (ordem.reordenar) {
+        console.log("  reordenar: na ordem de fases.json");
+        mudancas++;
+    }
+    if (opcoes.gravar && (acoesFases.length || ordem.reordenar)) {
+        const atual = new Map(fasesAtuais.map((f) => [f.nome, f]));
+        const doArquivo = new Map(c.fases.map((d) => [d.nome, d]));
+        const lista = ordem.nomes.map((nome) => {
+            const d = doArquivo.get(nome);
+            const f = atual.get(nome);
+            return d
+                ? { codigo: f?.codigo, nome, entrega: d.entrega, cor: d.cor }
+                : { codigo: f.codigo, nome, entrega: f.entrega, cor: f.cor };
         });
+        await api.exigir("PUT", `/projetos/${cod}/fases`, { fases: lista, conhecidas: fasesAtuais.map((f) => f.codigo) });
     }
     const fases: any[] = opcoes.gravar ? await api.exigir("GET", `/projetos/${cod}/fases`) : fasesAtuais;
     const codigoFase = (nome: string) => fases.find((f) => f.nome === nome)?.codigo ?? null;
@@ -177,7 +203,7 @@ async function main() {
     const acoesReq = planejarRequisitos(
         c.requisitos,
         reqAtuais.map((r) => ({ codigo: r.codigo, tipo: r.tipo, texto: r.texto, tarefas: ligados.get(r.codigo) ?? 0 })),
-        new Set([...c.requisitos.map((r) => r.texto), ...c.antigos]),
+        new Set([...c.requisitos, ...c.antigos].map((r) => `${r.tipo}\n${r.texto}`)),
     );
     mudancas += mostrar("Requisitos", acoesReq, (r) => `${r.tipo} ${r.texto}`);
     if (opcoes.gravar) {
@@ -195,6 +221,7 @@ async function main() {
         (t.prontoQuando ?? "") === d.prontoQuando &&
         t.codigoFase === codigoFase(d.fase) &&
         dia(t.dataInicio) === d.inicio &&
+        dia(t.dataFim) === (d.conclusao ?? c.projeto.dataFim) &&
         (d.conclusao ? t.status === "concluida" && dia(t.dataConclusao) === d.conclusao : t.status !== "concluida");
     const acoesTarefas = planejarPorChave(
         c.tarefas,
@@ -212,20 +239,37 @@ async function main() {
                 descricao: d.descricao,
                 dataInicio: meioDia(d.inicio),
                 dataFim: meioDia(d.conclusao ?? c.projeto.dataFim),
-                codigosResponsaveis: [eu],
                 codigoFase: codigoFase(d.fase),
                 prontoQuando: d.prontoQuando,
             };
-            let tarefa =
-                a.tipo === "criar"
-                    ? await api.exigir("POST", "/tarefas", corpo)
-                    : await api.exigir("PUT", `/tarefas/${a.codigo}`, { ...tarefasAtuais.find((t) => t.codigo === a.codigo), ...corpo });
+            let tarefa;
+            if (a.tipo === "criar") tarefa = await api.exigir("POST", "/tarefas", { ...corpo, codigosResponsaveis: [eu] });
+            else {
+                // Edição: mantém responsáveis, coluna e checklist como estão (o GET traz objetos; o PUT pede códigos).
+                const t = tarefasAtuais.find((x) => x.codigo === a.codigo);
+                tarefa = await api.exigir("PUT", `/tarefas/${a.codigo}`, {
+                    ...corpo,
+                    status: t.status,
+                    codigoColuna: t.coluna?.codigo ?? null,
+                    codigosResponsaveis: (t.responsaveis ?? []).map((r: any) => r.codigo ?? r),
+                    checklist: (t.checklist ?? []).map((i: any) => ({
+                        codigo: i.codigo,
+                        texto: i.texto,
+                        feito: i.feito,
+                        codigoResponsavel: i.responsavel?.codigo ?? null,
+                    })),
+                    requisitos: t.requisitos,
+                    dependeDe: t.dependeDe,
+                    horasEstimadas: t.horasEstimadas,
+                });
+            }
             tarefa = await acertarSituacao(api, tarefa, d.conclusao);
         }
     }
 
     // Biblioteca, ligada ao projeto.
     const itensAtuais: any[] = await api.exigir("GET", `/biblioteca?projeto=${cod}`);
+    const titulosBiblioteca = ler<ItemConteudo[]>("biblioteca.json").map((i) => i.titulo);
     const acoesItens = planejarPorChave(
         c.biblioteca,
         itensAtuais.map((i) => ({
@@ -234,10 +278,13 @@ async function main() {
             igual: (d: ItemPronto) => i.conteudo === d.conteudo && i.sigilo === d.sigilo && mesmaLista(i.links ?? [], d.links),
         })),
         (d) => d.titulo,
+        // Sobra de um documento da lista: o próprio título ou uma parte dele ("Título (parte N)").
+        (chave) => titulosBiblioteca.some((t) => chave === t || chave.startsWith(`${t} (parte `)),
     );
     mudancas += mostrar("Biblioteca", acoesItens, (d) => d.titulo);
     if (opcoes.gravar) {
         for (const a of acoesItens) {
+            if (a.tipo === "excluir") await api.exigir("DELETE", `/biblioteca/${a.codigo}`);
             if (a.tipo !== "criar" && a.tipo !== "atualizar") continue;
             const corpo = { ...a.item, tags: TAGS, codigoProjeto: cod };
             if (a.tipo === "criar") await api.exigir("POST", "/biblioteca", corpo);
@@ -255,10 +302,8 @@ async function acertarSituacao(api: Api, tarefa: any, conclusao: string | null) 
         if (tarefa.status === "concluida") tarefa = await api.exigir("PATCH", `/tarefas/${tarefa.codigo}/status`, { status: "pendente" });
         return tarefa;
     }
-    // Responsável que lidera vai para "Em análise" (regra da 32a); quem roda é gestão e aprova em seguida.
-    for (let i = 0; i < 2 && tarefa.status !== "concluida"; i++) {
-        tarefa = await api.exigir("PATCH", `/tarefas/${tarefa.codigo}/status`, { status: "concluida" });
-    }
+    // Quem roda tem tarefas.aprovar (conferido no início): conclui direto, sem passar por "Em análise".
+    if (tarefa.status !== "concluida") tarefa = await api.exigir("PATCH", `/tarefas/${tarefa.codigo}/status`, { status: "concluida" });
     if (tarefa.status !== "concluida") throw new Error(`Não consegui concluir "${tarefa.titulo}" (situação ${tarefa.status}).`);
     if (dia(tarefa.dataConclusao) !== conclusao) {
         tarefa = await api.exigir("PATCH", `/tarefas/${tarefa.codigo}/conclusao`, { dataConclusao: meioDia(conclusao) });

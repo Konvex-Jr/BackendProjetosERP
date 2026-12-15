@@ -205,7 +205,7 @@
     },
     {
         "tipo": "RN",
-        "texto": "Pessoas: o trainee tem login, não lidera projeto e não usa a Biblioteca."
+        "texto": "Pessoas: o trainee tem login e, por padrão, não lidera projeto nem usa a Biblioteca."
     },
     {
         "tipo": "RN",
@@ -229,7 +229,7 @@
     },
     {
         "tipo": "RN",
-        "texto": "Projetos: abre o projeto quem é ou foi da equipe, quem tem a permissão de abrir todos e o gerente da área do projeto."
+        "texto": "Projetos: abre o projeto quem é ou foi da equipe, quem tem a permissão de abrir todos os projetos e quem tem a permissão de abrir os projetos da área do seu cargo."
     },
     {
         "tipo": "RN",
@@ -293,7 +293,7 @@
     },
     {
         "tipo": "RN",
-        "texto": "Tarefas: quem não abre o projeto não vê as tarefas dele, salvo as em que é responsável."
+        "texto": "Tarefas: quem não abre o projeto não vê as tarefas dele."
     },
     {
         "tipo": "RN",
@@ -301,7 +301,7 @@
     },
     {
         "tipo": "RN",
-        "texto": "Capacitações: só a gestão cria, edita e inscreve outras pessoas."
+        "texto": "Capacitações: por padrão, só a gestão cria, edita e inscreve outras pessoas."
     },
     {
         "tipo": "RN",

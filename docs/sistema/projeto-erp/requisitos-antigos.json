@@ -1,1 +1,18 @@
-[]
+[
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: o trainee tem login, não lidera projeto e não usa a Biblioteca."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: abre o projeto quem é ou foi da equipe, quem tem a permissão de abrir todos e o gerente da área do projeto."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: quem não abre o projeto não vê as tarefas dele, salvo as em que é responsável."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Capacitações: só a gestão cria, edita e inscreve outras pessoas."
+    }
+]
