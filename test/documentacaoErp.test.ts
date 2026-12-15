@@ -1,4 +1,4 @@
-import { lerOpcoes } from "../source/scripts/documentacaoErp";
+import { carregarConteudo, lerOpcoes } from "../source/scripts/documentacaoErp";
 import { dividirMarkdown, planejarPorChave, planejarRequisitos, resumir } from "../source/scripts/documentacaoErp/planejar";
 
 type Doc = { titulo: string; texto: string };
@@ -116,5 +116,54 @@ describe("lerOpcoes", () => {
     });
     it("produção com --gravar --confirmar: grava", () => {
         expect(lerOpcoes(["--gravar", "--confirmar"], prod).gravar).toBe(true);
+    });
+});
+
+describe("conteúdo de docs/sistema/projeto-erp", () => {
+    const c = carregarConteudo();
+    const textos = [
+        c.projeto.descricao,
+        ...c.fases.flatMap((f) => [f.nome, f.entrega]),
+        ...c.tarefas.flatMap((t) => [t.titulo, t.descricao, t.prontoQuando]),
+        ...c.requisitos.map((r) => r.texto),
+        ...c.biblioteca.map((i) => i.titulo),
+    ];
+
+    it("requisitos com tipo válido e texto até 1000 caracteres", () => {
+        for (const r of c.requisitos) {
+            expect(["RF", "RNF", "RN", "AC"]).toContain(r.tipo);
+            expect(r.texto.length).toBeLessThanOrEqual(1000);
+        }
+    });
+    it("sem ponto médio e sem dados do servidor", () => {
+        for (const t of textos) {
+            expect(t).not.toContain("·");
+            expect(t).not.toMatch(/konvex-db|\/docker\/|\.env|VPS/);
+        }
+    });
+    it("toda tarefa aponta para uma fase existente e as datas fazem sentido", () => {
+        const fases = new Set(c.fases.map((f) => f.nome));
+        for (const t of c.tarefas) {
+            expect(fases.has(t.fase)).toBe(true);
+            if (t.conclusao) expect(t.conclusao >= t.inicio).toBe(true);
+            expect(t.inicio >= c.projeto.dataInicio && (t.conclusao ?? t.inicio) <= c.projeto.dataFim).toBe(true);
+        }
+    });
+    it("títulos únicos e limites das fases e da Biblioteca", () => {
+        for (const lista of [c.fases.map((f) => f.nome), c.tarefas.map((t) => t.titulo), c.biblioteca.map((i) => i.titulo)]) {
+            expect(new Set(lista).size).toBe(lista.length);
+        }
+        for (const f of c.fases) {
+            expect(f.nome.length).toBeLessThanOrEqual(80);
+            expect(f.entrega.length).toBeLessThanOrEqual(300);
+        }
+        for (const i of c.biblioteca) {
+            expect(i.conteudo.length).toBeLessThanOrEqual(50000);
+            expect(i.titulo.length).toBeLessThanOrEqual(160);
+        }
+    });
+    it("requisito retirado não continua na lista atual", () => {
+        const atuais = new Set(c.requisitos.map((r) => r.texto));
+        for (const t of c.antigos) expect(atuais.has(t)).toBe(false);
     });
 });

@@ -1,0 +1,44 @@
+[
+    {
+        "titulo": "Guia de uso",
+        "arquivo": "docs/GUIA_DE_USO.md",
+        "sigilo": "todos",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/GUIA_DE_USO.md"
+    },
+    {
+        "titulo": "Documento do sistema",
+        "arquivo": "docs/sistema/06_documento_do_sistema.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/06_documento_do_sistema.md"
+    },
+    {
+        "titulo": "Arquitetura",
+        "arquivo": "docs/sistema/03_arquitetura.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/03_arquitetura.md"
+    },
+    {
+        "titulo": "Modelo de dados",
+        "arquivo": "docs/sistema/04_modelo_de_dados.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/04_modelo_de_dados.md"
+    },
+    {
+        "titulo": "Revisão de arquitetura",
+        "arquivo": "docs/sistema/05_revisao_arquitetura.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/05_revisao_arquitetura.md"
+    },
+    {
+        "titulo": "Decisão: o código é a referência",
+        "arquivo": "docs/sistema/ADR-009_codigo_e_a_referencia.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/ADR-009_codigo_e_a_referencia.md"
+    },
+    {
+        "titulo": "Decisão: estrutura por módulo",
+        "arquivo": "docs/sistema/ADR-010_estrutura_por_modulo_e_lint.md",
+        "sigilo": "gestao",
+        "link": "https://github.com/Konvex-Jr/BackendProjetosERP/blob/main/docs/sistema/ADR-010_estrutura_por_modulo_e_lint.md"
+    }
+]

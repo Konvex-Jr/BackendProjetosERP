@@ -1,0 +1,514 @@
+[
+    {
+        "titulo": "Sessões 1 a 4: permissões, pessoas e projetos",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Permissões por papel, menu por permissão, Pessoas, Meu perfil, Configurações e Projetos com equipe",
+        "inicio": "2026-10-06",
+        "conclusao": "2026-10-30"
+    },
+    {
+        "titulo": "Sessão 5: testes com banco real",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Testes com banco de verdade; membro vê só os projetos de que participa ou participou",
+        "inicio": "2026-10-30",
+        "conclusao": "2026-10-30"
+    },
+    {
+        "titulo": "Sessão 7: fase 1 publicada",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Primeira versão no ar, com backup e banco fechado para a internet",
+        "inicio": "2026-10-31",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 8: tarefas e quadro dos projetos",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Tarefas e quadro de cada projeto",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 8b: líder e comentários",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Líder de projeto, comentários em tarefas e registro de quem concluiu",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 8c: tarefas avulsas",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Tarefas de Inovação, Capacitação e Execução e a tela Tarefas no menu",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 9: documentos com sigilo",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Documentos com sigilo Todos, Só gestão ou equipe de um projeto",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 11a: sistema no celular",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Menu de baixo, listas em cartões e janelas em tela cheia no celular",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 11b: acabamento da fase 2",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Indicadores da gestão, mensagens de erro claras, telas vazias que orientam e guia de uso",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 12a: Base de Inteligência",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Pesquisas, estudos e aprendizados com busca e filtros",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 12b: Iniciativas de inovação",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Iniciativas ligadas a projetos, itens da Base e tarefas de Inovação",
+        "inicio": "2026-11-03",
+        "conclusao": "2026-11-03"
+    },
+    {
+        "titulo": "Sessão 12c: anexos",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Arquivos de até 20 MB nos documentos, na Base e nas Iniciativas, dentro do backup",
+        "inicio": "2026-11-04",
+        "conclusao": "2026-11-09"
+    },
+    {
+        "titulo": "Sessão 13: capacitações",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Capacitações com calendário, inscrição até o início e material anexado",
+        "inicio": "2026-11-04",
+        "conclusao": "2026-11-09"
+    },
+    {
+        "titulo": "Sessão 14a: fundação, parte 1",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Testes automáticos em todo PR e ambiente de desenvolvimento com um comando",
+        "inicio": "2026-11-09",
+        "conclusao": "2026-11-09"
+    },
+    {
+        "titulo": "Interface Halo",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Menu lateral, claro e escuro em tudo e login em painel dividido",
+        "inicio": "2026-11-10",
+        "conclusao": "2026-11-12"
+    },
+    {
+        "titulo": "Extra 1: desempenho no celular",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Primeira tela de 4,8 s para 1,7 s no celular",
+        "inicio": "2026-11-12",
+        "conclusao": "2026-11-12"
+    },
+    {
+        "titulo": "Sessão 14b: fundação, parte 2",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Backup restaurado com sucesso num banco de teste e documentação do sistema real",
+        "inicio": "2026-11-12",
+        "conclusao": "2026-11-12"
+    },
+    {
+        "titulo": "Extra 2: organização do código",
+        "fase": "Fundação",
+        "descricao": "",
+        "prontoQuando": "Revisão de arquitetura, código por módulo e verificação de estilo em todo PR",
+        "inicio": "2026-11-12",
+        "conclusao": "2026-11-13"
+    },
+    {
+        "titulo": "Sessão 15: correções e segurança",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Auditoria de segurança sem nada crítico e bloqueio de login depois de 5 senhas erradas",
+        "inicio": "2026-11-13",
+        "conclusao": "2026-11-13"
+    },
+    {
+        "titulo": "Sessão 16: documento do sistema",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Documento de módulos, regras e quem vê e faz o quê, também em PDF",
+        "inicio": "2026-11-14",
+        "conclusao": "2026-11-14"
+    },
+    {
+        "titulo": "Sessão 17: Biblioteca",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Gestão, Base e Iniciativas juntas na Biblioteca",
+        "inicio": "2026-11-14",
+        "conclusao": "2026-11-14"
+    },
+    {
+        "titulo": "Sessão 18: desempenho do carregamento",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Tela já vista abre na hora e se atualiza por trás",
+        "inicio": "2026-11-15",
+        "conclusao": "2026-11-15"
+    },
+    {
+        "titulo": "Sessão 19: Biblioteca e anexos",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Busca sem acento, anexos nas tarefas e visualização de PDF e imagem",
+        "inicio": "2026-11-15",
+        "conclusao": "2026-11-15"
+    },
+    {
+        "titulo": "Sessão 20: trainee e projetos sigilosos",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Trainee com login e projetos sigilosos",
+        "inicio": "2026-11-16",
+        "conclusao": "2026-11-16"
+    },
+    {
+        "titulo": "Sessão 21: quadro editável por projeto",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Colunas do quadro definidas por projeto",
+        "inicio": "2026-11-17",
+        "conclusao": "2026-11-17"
+    },
+    {
+        "titulo": "Sessão 22: perfil",
+        "fase": "Módulos",
+        "descricao": "",
+        "prontoQuando": "Foto de perfil e cartões de links",
+        "inicio": "2026-11-18",
+        "conclusao": "2026-11-18"
+    },
+    {
+        "titulo": "Sessão 23a: áreas por período",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Pessoa em várias áreas, cada uma com cargo e período",
+        "inicio": "2026-11-18",
+        "conclusao": "2026-11-18"
+    },
+    {
+        "titulo": "Sessão 23b: projetos internos e geral da área",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Projeto interno e um projeto geral por área",
+        "inicio": "2026-11-19",
+        "conclusao": "2026-11-19"
+    },
+    {
+        "titulo": "Sessão 24a: dificuldade e ocupação semanal",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Ocupação da semana por pessoa",
+        "inicio": "2026-11-19",
+        "conclusao": "2026-11-19"
+    },
+    {
+        "titulo": "Sessão 24b: ajustes de tarefas",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Checklist com responsável, data de conclusão editável e projeto geral opcional",
+        "inicio": "2026-11-19",
+        "conclusao": "2026-11-19"
+    },
+    {
+        "titulo": "Sessão 25a: conta",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Convite por e-mail, senha forte, Esqueci a senha e Manter conectado",
+        "inicio": "2026-11-20",
+        "conclusao": "2026-11-20"
+    },
+    {
+        "titulo": "Sessão 25b: pessoas",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Motivo de saída, fim do trainee, cursos e perfil obrigatório",
+        "inicio": "2026-11-20",
+        "conclusao": "2026-11-20"
+    },
+    {
+        "titulo": "Sessão 26a: central de avisos",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Sininho com tarefas recebidas, prazos e capacitações",
+        "inicio": "2026-11-20",
+        "conclusao": "2026-11-20"
+    },
+    {
+        "titulo": "Sessão 27a: visibilidade de projetos",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Todos veem o cartão de todos os projetos; detalhes só para quem pode",
+        "inicio": "2026-11-20",
+        "conclusao": "2026-11-20"
+    },
+    {
+        "titulo": "Sessão 27b: só o líder e equipe no cartão",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Líder escolhido na criação e equipe atual no cartão",
+        "inicio": "2026-11-21",
+        "conclusao": "2026-11-22"
+    },
+    {
+        "titulo": "Sessão 28a: visões da gestão",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Campinho e Alocação para gerentes e diretores",
+        "inicio": "2026-11-22",
+        "conclusao": "2026-11-22"
+    },
+    {
+        "titulo": "Sessão 28b: agenda e chamada",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Reuniões no sistema e chamada nas capacitações",
+        "inicio": "2026-11-22",
+        "conclusao": "2026-11-22"
+    },
+    {
+        "titulo": "Sessão 27c: textos, telas e botões",
+        "fase": "Áreas e tarefas",
+        "descricao": "",
+        "prontoQuando": "Avisos no canto, menu de ações que vira e telas de página inexistente",
+        "inicio": "2026-11-22",
+        "conclusao": "2026-11-22"
+    },
+    {
+        "titulo": "Sessão 29: precificação",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Simulador de preço com regras guardadas e documento preliminar",
+        "inicio": "2026-11-22",
+        "conclusao": "2026-11-22"
+    },
+    {
+        "titulo": "Sessão de interface",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Login novo, menu em grupos, Dashboard enxuto e tabelas com ordenação",
+        "inicio": "2026-11-24",
+        "conclusao": "2026-11-26"
+    },
+    {
+        "titulo": "Sessão 31a: permissões por cargo",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Permissões pela grade de cargos, com hierarquia",
+        "inicio": "2026-11-26",
+        "conclusao": "2026-11-26"
+    },
+    {
+        "titulo": "Sessão 31b: clientes, classe e contratos",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Vários clientes por projeto, classe do projeto e contratos só para a diretoria",
+        "inicio": "2026-11-27",
+        "conclusao": "2026-11-27"
+    },
+    {
+        "titulo": "Sessão 32a: quadro e aprovação",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Arrastar como no Trello e concluir tarefa pela aprovação em Em análise",
+        "inicio": "2026-11-28",
+        "conclusao": "2026-11-28"
+    },
+    {
+        "titulo": "Sessão 32b: histórico, lixeira e ocupação",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Histórico de cada tarefa, lixeira de 7 dias e ocupação por contagem",
+        "inicio": "2026-11-29",
+        "conclusao": "2026-11-29"
+    },
+    {
+        "titulo": "Sessão 32c: sininho refeito e avisos por e-mail",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Sininho em três partes, com Aprovar, e e-mails de tarefa e prazo",
+        "inicio": "2026-11-29",
+        "conclusao": "2026-11-30"
+    },
+    {
+        "titulo": "Sessão 33a: cronograma do projeto",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Fases, pausas, horas, dependências e PDF do cronograma",
+        "inicio": "2026-12-01",
+        "conclusao": "2026-12-01"
+    },
+    {
+        "titulo": "Sessão 33b: requisitos e feriados nacionais",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Requisitos do projeto ligados às tarefas e feriados nacionais automáticos",
+        "inicio": "2026-12-01",
+        "conclusao": "2026-12-01"
+    },
+    {
+        "titulo": "Sessão 33c: PDF dos requisitos",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Documento dos requisitos para o cliente",
+        "inicio": "2026-12-01",
+        "conclusao": "2026-12-01"
+    },
+    {
+        "titulo": "Sessão 33d: correções e acabamento",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Concluir e reabrir na ficha da tarefa e correções da lista de opcionais",
+        "inicio": "2026-12-01",
+        "conclusao": "2026-12-01"
+    },
+    {
+        "titulo": "Sessão 34a: aniversário e histórico pela própria pessoa",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Tela de parabéns e pedido de períodos antigos aprovado pela gestão",
+        "inicio": "2026-12-02",
+        "conclusao": "2026-12-02"
+    },
+    {
+        "titulo": "Sessão 34b: Google Agenda integrado",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Compromissos do Google na Agenda e reunião do sistema vira evento no Google",
+        "inicio": "2026-12-02",
+        "conclusao": "2026-12-02"
+    },
+    {
+        "titulo": "Sessão 35a: relatórios",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Contribuição, alocação e resumo por área",
+        "inicio": "2026-12-02",
+        "conclusao": "2026-12-02"
+    },
+    {
+        "titulo": "Sessão 35b: relatórios com atraso, por projeto e por classe",
+        "fase": "Gestão",
+        "descricao": "",
+        "prontoQuando": "Coluna Com atraso, resumo por projeto e filtro de classe",
+        "inicio": "2026-12-03",
+        "conclusao": "2026-12-04"
+    },
+    {
+        "titulo": "Sessão 29b: ajuda do Dash e sugestões",
+        "fase": "Acabamento",
+        "descricao": "",
+        "prontoQuando": "Boas-vindas, passeios, tutoriais e caixa de sugestões",
+        "inicio": "2026-12-05",
+        "conclusao": "2026-12-07"
+    },
+    {
+        "titulo": "Pendências de dezembro",
+        "fase": "Acabamento",
+        "descricao": "",
+        "prontoQuando": "Novidade lida sai do sininho e ajustes da ajuda",
+        "inicio": "2026-12-07",
+        "conclusao": "2026-12-07"
+    },
+    {
+        "titulo": "Pente fino de textos",
+        "fase": "Acabamento",
+        "descricao": "",
+        "prontoQuando": "Telas com menos texto e confirmação ao descartar alterações",
+        "inicio": "2026-12-07",
+        "conclusao": "2026-12-07"
+    },
+    {
+        "titulo": "Pente fino visual",
+        "fase": "Acabamento",
+        "descricao": "",
+        "prontoQuando": "Visões em controle segmentado, cartões mais limpos e agenda com cor por tipo",
+        "inicio": "2026-12-08",
+        "conclusao": "2026-12-10"
+    },
+    {
+        "titulo": "Documentação do sistema no ERP",
+        "fase": "Acabamento",
+        "descricao": "",
+        "prontoQuando": "Este projeto com requisitos, histórico e documentos na Biblioteca",
+        "inicio": "2026-12-15",
+        "conclusao": null
+    },
+    {
+        "titulo": "Sessão 37: área e cargo só o atual",
+        "fase": "Próximas",
+        "descricao": "",
+        "prontoQuando": "Área e cargo atuais no cadastro, histórico gravado sozinho e aprovação na primeira entrada",
+        "inicio": "2026-12-15",
+        "conclusao": null
+    },
+    {
+        "titulo": "Tirar o histórico de cargos e atribuir só permissão",
+        "fase": "Próximas",
+        "descricao": "Ideia de 15/12, a conversar antes da sessão 37.",
+        "prontoQuando": "Decidir com a gestão se as permissões passam a ser dadas direto à pessoa",
+        "inicio": "2026-12-15",
+        "conclusao": null
+    },
+    {
+        "titulo": "Sessão 36: certificado por projeto",
+        "fase": "Próximas",
+        "descricao": "Pronta e em espera desde 07/12.",
+        "prontoQuando": "Certificado assinado pelo presidente e pelo professor orientador, com validação pública",
+        "inicio": "2026-12-15",
+        "conclusao": null
+    },
+    {
+        "titulo": "Sessão 30: pastas na Biblioteca e teste de invasão",
+        "fase": "Próximas",
+        "descricao": "Adiada em 11/12.",
+        "prontoQuando": "Teste de invasão do sistema inteiro",
+        "inicio": "2026-12-15",
+        "conclusao": null
+    },
+    {
+        "titulo": "Montador de relatórios",
+        "fase": "Próximas",
+        "descricao": "Adiado em 04/12.",
+        "prontoQuando": "Salvar e fixar consultas de relatório",
+        "inicio": "2026-12-15",
+        "conclusao": null
+    },
+    {
+        "titulo": "Comunicados e Portal BJ",
+        "fase": "Próximas",
+        "descricao": "Adiados; dependem de decisão da gestão.",
+        "prontoQuando": "Comunicados da gestão e dados do Portal BJ e CSAT",
+        "inicio": "2026-12-15",
+        "conclusao": null
+    }
+]

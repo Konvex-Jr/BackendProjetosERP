@@ -1,0 +1,32 @@
+[
+    {
+        "nome": "Fundação",
+        "entrega": "Fases 1 a 4: permissões, pessoas, projetos, tarefas, capacitações, anexos, testes automáticos e backup conferido",
+        "cor": "azul"
+    },
+    {
+        "nome": "Módulos",
+        "entrega": "Sessões 15 a 22: segurança, Biblioteca, desempenho, trainee, quadro editável e perfil",
+        "cor": "verde"
+    },
+    {
+        "nome": "Áreas e tarefas",
+        "entrega": "Sessões 23 a 28: áreas por período, projeto geral, conta e senha, avisos, visibilidade, visões da gestão e agenda",
+        "cor": "amarelo"
+    },
+    {
+        "nome": "Gestão",
+        "entrega": "Sessões 29 a 35: precificação, permissões por cargo, aprovação de tarefas, cronograma, requisitos, Google Agenda e relatórios",
+        "cor": "laranja"
+    },
+    {
+        "nome": "Acabamento",
+        "entrega": "Ajuda do Dash, sugestões, pente fino de textos e visual e esta documentação",
+        "cor": "roxo"
+    },
+    {
+        "nome": "Próximas",
+        "entrega": "O que ainda falta fazer ou está em espera",
+        "cor": "cinza"
+    }
+]

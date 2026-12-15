@@ -1,0 +1,438 @@
+[
+    {
+        "tipo": "RF",
+        "texto": "Acesso: a pessoa entra com e-mail e senha da Konvex e pode marcar Manter conectado por 15 dias."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Acesso: Esqueci a senha envia um link de redefinição por e-mail."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Acesso: a pessoa nova recebe um convite por e-mail e cria a própria senha pelo link."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Acesso: o menu mostra só as telas que a pessoa pode usar."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Pessoas: a gestão cadastra, edita, muda a situação e reenvia o link de senha de cada pessoa."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Pessoas: todos consultam a lista de pessoas e os perfis, com foto e links."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Pessoas: cada pessoa edita no próprio perfil o contato, o curso, o ingresso, a data de entrada na EJ e a apresentação."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Pessoas: cada pessoa envia, troca e remove a própria foto."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Pessoas: a pessoa pede a inclusão de um período antigo de área e cargo, e a gestão aprova ou recusa."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Pessoas: no dia do aniversário de alguém, todos veem uma tela de parabéns na primeira entrada do dia."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Configurações: a diretoria cadastra áreas com subáreas, cargos, senioridades e classes de projeto."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Configurações: a grade de permissões define o que cada cargo pode fazer."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Configurações: a diretoria cadastra as pausas e feriados locais da Konvex."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: a gestão cria e edita projetos de cliente e internos, com classe, área, clientes, datas e situação."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: cada projeto tem equipe com função e datas de entrada e saída, e um líder."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: cada área tem um projeto geral, com a equipe tirada de quem está na área."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: a lista mostra todos os projetos; quem não abre o projeto vê só o cartão."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: o cartão mostra nome, tipo, área, situação, classe, líder, equipe atual e o progresso."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: o cronograma organiza as tarefas em fases, com horas, dependências e o que fica pronto."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: o cronograma e os requisitos saem em PDF."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: os requisitos do projeto são cadastrados por tipo (RF, RNF, RN, AC) e ligados às tarefas."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Projetos: a gestão vê o Campinho (quem está em cada projeto) e a Alocação (projetos de cada pessoa)."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Tarefas: cada projeto tem um quadro com colunas editáveis, onde as tarefas são arrastadas e ordenadas."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Tarefas: a tarefa tem título, descrição, responsáveis, datas, checklist, comentários, anexos e histórico."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Tarefas: a tela Tarefas reúne as tarefas da pessoa de todos os projetos, por semana, com filtros."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Tarefas: a tarefa excluída fica 7 dias na lixeira do projeto e pode ser restaurada."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Tarefas: a tarefa concluída há mais de 14 dias sai do quadro e aparece com Mostrar arquivadas."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Capacitações: a gestão cria capacitações com data, vagas, instrutor e material."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Capacitações: cada pessoa se inscreve e cancela até a hora de início, se houver vaga."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Capacitações: quem ministra ou a gestão faz a chamada depois do início."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Capacitações: quem esteve presente avalia com nota de 1 a 5 e comentários."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Agenda: a agenda junta reuniões, prazos de tarefas e capacitações da pessoa."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Agenda: qualquer pessoa cria reuniões e convida participantes."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Agenda: a pessoa conecta a conta Google da Konvex e vê os compromissos do Google na agenda."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Biblioteca: guarda material da Konvex com texto, links, anexos, tags, projeto e sigilo."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Biblioteca: busca por texto sem acento e filtros por tag, projeto, sigilo e autor."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Avisos: o sininho mostra o que precisa da pessoa, as novidades e a situação da equipe."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Avisos: tarefas recebidas, pedidos de aprovação e prazos chegam também por e-mail, se a pessoa quiser."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Relatórios: a gestão vê a contribuição de cada pessoa, a alocação mês a mês e o resumo por área ou por projeto."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Relatórios: as tabelas ordenam por coluna e baixam em CSV."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Precificação: a gestão simula o preço de um projeto e imprime um documento preliminar."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Ajuda: o Dash dá boas-vindas, mostra um passeio em cada tela na primeira visita e abre tutoriais."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Ajuda: qualquer pessoa manda sugestões, que a diretoria lê em Configurações."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Acesso: o que cada pessoa pode fazer vem do cargo; quem não tem cargo recebe o conjunto Sem cargo e o trainee, o conjunto Trainee."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Acesso: o presidente pode tudo e o cargo de presidente nunca fica vago."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Acesso: cada pessoa só altera cargos e pessoas abaixo do seu cargo e só dá permissões que ela mesma tem."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Acesso: só o presidente altera o próprio cadastro, os próprios períodos e os diretores."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Acesso: mudar a grade de permissões vale no clique seguinte."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: ninguém é excluído; quem sai passa a Inativo, com motivo obrigatório, e o histórico fica."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: ninguém altera a própria situação nem inativa a própria conta."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: trainee é só a etapa de entrada; ninguém volta a ser trainee."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: o trainee tem login, não lidera projeto e não usa a Biblioteca."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: curso, telefone, e-mail pessoal, ingresso e nascimento são obrigatórios para quem tem login, pedidos na entrada."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: todos estão sempre na área Projetos ou numa subárea dela."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: a pessoa tem um cargo por área e pode estar em várias áreas ao mesmo tempo."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: quem sai da EJ tem os períodos abertos encerrados na data de saída."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: a data de nascimento inteira só é vista pela própria pessoa e por quem gere o cadastro dela."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: abre o projeto quem é ou foi da equipe, quem tem a permissão de abrir todos e o gerente da área do projeto."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: quem cria o projeto ou troca a área precisa continuar abrindo o projeto."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: telefone e e-mail dos clientes só para quem tem a permissão de ver clientes."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: a classe é obrigatória ao criar; projeto de cliente e projeto interno têm área."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: um líder por projeto, escolhido na equipe, com a permissão de liderar."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: o projeto geral não se edita, não muda de situação e não tem equipe montada à mão."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: só a diretoria exclui projeto; o recomendado é arquivar."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: só o líder e a gestão organizam o cronograma e os requisitos."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Projetos: o cronograma desconta fins de semana, feriados nacionais e as pausas cadastradas."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: toda tarefa pertence a um projeto."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: a situação da tarefa vem da coluna em que ela está."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: o quadro sempre tem as colunas Em análise e Concluído."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: concluir vira pedido em Em análise para quem não aprova; o líder ou a gestão aprova ou devolve."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: o líder que é responsável pela própria tarefa também passa por Em análise."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: edita a tarefa quem a criou ou quem está acima de quem criou no projeto."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: tarefa concluída não vai para a lixeira."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: quem não abre o projeto não vê as tarefas dele, salvo as em que é responsável."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Tarefas: a ocupação da pessoa é a contagem de tarefas abertas, a vencer, atrasadas e em análise no período."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Capacitações: só a gestão cria, edita e inscreve outras pessoas."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Capacitações: as horas no perfil contam só com presença marcada."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Capacitações: a gestão lê as avaliações com o nome; quem ministrou, sem o nome; os demais veem só a média."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Agenda: só quem criou a reunião e a gestão editam e excluem."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Agenda: só contas Google da Konvex, com o mesmo e-mail do login, se conectam."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Biblioteca: o sigilo é Todos, Só gestão, Equipe de um projeto ou Só diretoria."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Biblioteca: quem não pode ler um item não sabe que ele existe."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Biblioteca: edita e exclui o item quem o cadastrou ou a gestão."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Avisos: a sobrecarga avisa quando a pessoa passa do limite de tarefas configurado pela diretoria."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Relatórios: o gerente vê só a área do seu cargo e as subáreas; a diretoria vê toda a EJ."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Relatórios: a contribuição mostra só números, sem pontuação."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Precificação: as regras ficam guardadas e só a diretoria as altera; o simulador não grava nada."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Sugestões: até 20 por pessoa por dia."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: as permissões são conferidas no servidor em toda chamada; a tela só esconde o que já é barrado."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: o login bloqueia por 15 minutos depois de 5 senhas erradas."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: links de senha valem uma vez só (convite 72 horas, redefinição 1 hora)."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: senha nova com 8 caracteres ou mais, maiúscula, número e caractere especial."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: anexos de até 20 MB, só tipos permitidos, baixados sempre como arquivo."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: o sistema fica fora dos buscadores."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Dados: backup do banco e dos anexos antes de cada publicação, com restauração testada a cada três meses."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Desempenho: tela já vista abre na hora e se atualiza por trás."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Desempenho: o pacote inicial do site fica abaixo de 85 KB."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Uso: todas as telas funcionam no celular a partir de 375 px, no tema claro e no escuro."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Uso: datas em dd/mm/aaaa e horários de São Paulo."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Uso: telas com pouco texto; a explicação fica com o Dash."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Uso: visual do design system Konvex Jr."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Qualidade: testes automáticos em todo PR; nada entra na versão principal sem os testes passando."
+    },
+    {
+        "tipo": "AC",
+        "texto": "Projetos: quem não abre um projeto vê o cartão e não consegue abrir as tarefas, os requisitos nem o cronograma dele."
+    },
+    {
+        "tipo": "AC",
+        "texto": "Tarefas: o membro que conclui a própria tarefa a vê em Em análise, e o líder recebe o pedido no sininho."
+    },
+    {
+        "tipo": "AC",
+        "texto": "Tarefas: a tarefa excluída volta da lixeira com o histórico intacto em até 7 dias."
+    },
+    {
+        "tipo": "AC",
+        "texto": "Acesso: trocar de conta na mesma aba não mostra dados da conta anterior."
+    },
+    {
+        "tipo": "AC",
+        "texto": "Acesso: um link aberto sem login leva ao destino depois de entrar."
+    },
+    {
+        "tipo": "AC",
+        "texto": "Pessoas: quem chega sem os dados obrigatórios só passa de Complete seu perfil depois de preenchê-los."
+    },
+    {
+        "tipo": "AC",
+        "texto": "Relatórios: o gerente de uma área não vê números de pessoas de outras áreas."
+    }
+]
