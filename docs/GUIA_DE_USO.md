@@ -189,6 +189,10 @@ Para projetos que só algumas pessoas devem ver (por exemplo, uma proposta confi
 - Para ver tudo de novo: **Meu perfil → Rever as boas-vindas e os passeios**.
 - **Sugestões:** qualquer pessoa manda um problema ou uma melhoria (até 20 por dia). A diretoria lê em **Configurações → Sugestões** (permissão "Ler sugestões").
 
+## Documentação do sistema
+- O próprio sistema é um projeto interno: **Projetos → ERP Konvex**. Lá ficam os **requisitos** (com PDF), o **cronograma** de tudo o que já foi entregue e do que falta, e, na aba **Biblioteca**, este guia e os documentos técnicos (estes, só para a gestão).
+- Só abre o projeto quem está na equipe ou tem a permissão de abrir todos os projetos; os demais veem o cartão.
+
 ---
 
 ## Dúvidas comuns

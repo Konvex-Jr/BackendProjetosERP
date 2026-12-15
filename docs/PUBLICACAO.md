@@ -1082,6 +1082,23 @@ curl -s -o /dev/null -w "%{http_code}\n" https://erp.konvexjr.com.br/api/sugesto
 
 **Voltar:** restaurar o `pg_dump` e voltar backend e frontend juntos.
 
+## Documentação no ERP (projeto "ERP Konvex")
+
+Não roda na VPS: roda **na máquina de quem mantém o sistema**, falando com a API pela internet, com a conta do presidente ou de um diretor. Nada de backup: o script só cria e atualiza o que é dele (projeto, fases, requisitos, tarefas e itens da Biblioteca listados em `docs/sistema/projeto-erp/`).
+
+Antes da primeira vez: a área **Inovação** e a classe **Outro** precisam existir (Configurações).
+
+```bash
+cd ~/BackendProjetosERP && git switch main && git pull --ff-only && npm ci && npm run build
+export API_URL=https://erp.konvexjr.com.br/api ERP_EMAIL=<seu e-mail> ; read -rs -p "Senha: " ERP_SENHA; export ERP_SENHA; echo
+npm run -s documentacao:erp                                  # só lista o que faria
+npm run -s documentacao:erp -- --gravar --confirmar          # grava
+npm run -s documentacao:erp                                  # tem de dizer "Nada a mudar."
+unset ERP_SENHA
+```
+
+Depois de cada sessão que mudar o conteúdo de `docs/sistema/projeto-erp/` (ou os documentos ligados), rodar de novo. Requisito tirado do arquivo: mover o texto para `requisitos-antigos.json` para o script excluí-lo.
+
 ## Scripts que existem só na VPS
 - `/docker/erp-konvex/redefinir-senha.sh <email>`: define uma senha nova para a pessoa (por exemplo, trainee que virou membro).
 - `/docker/erp-konvex/criar-usuarios-teste.sh`: cria ou atualiza `teste.diretor@` e `teste.membro@konvexjr.com.br`.
