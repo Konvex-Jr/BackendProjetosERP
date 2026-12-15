@@ -478,37 +478,5 @@
         "prontoQuando": "Decidir com a gestão se as permissões passam a ser dadas direto à pessoa",
         "inicio": "2026-12-15",
         "conclusao": null
-    },
-    {
-        "titulo": "Sessão 36: certificado por projeto",
-        "fase": "Próximas",
-        "descricao": "Pronta e em espera desde 07/12.",
-        "prontoQuando": "Certificado assinado pelo presidente e pelo professor orientador, com validação pública",
-        "inicio": "2026-12-15",
-        "conclusao": null
-    },
-    {
-        "titulo": "Sessão 30: pastas na Biblioteca e teste de invasão",
-        "fase": "Próximas",
-        "descricao": "Adiada em 11/12.",
-        "prontoQuando": "Teste de invasão do sistema inteiro",
-        "inicio": "2026-12-15",
-        "conclusao": null
-    },
-    {
-        "titulo": "Montador de relatórios",
-        "fase": "Próximas",
-        "descricao": "Adiado em 04/12.",
-        "prontoQuando": "Salvar e fixar consultas de relatório",
-        "inicio": "2026-12-15",
-        "conclusao": null
-    },
-    {
-        "titulo": "Comunicados e Portal BJ",
-        "fase": "Próximas",
-        "descricao": "Adiados; dependem de decisão da gestão.",
-        "prontoQuando": "Comunicados da gestão e dados do Portal BJ e CSAT",
-        "inicio": "2026-12-15",
-        "conclusao": null
     }
 ]
