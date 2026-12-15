@@ -5,6 +5,8 @@ O que mudou no sistema, nos dois repositórios. O formato segue o [Keep a Change
 ## Não publicado
 
 - **Documentação reorganizada:** pastas por público, README novo e material interno fora do repositório.
+- **Documentos em PDF:** apresentação, manual de uso e documento técnico, anexados na Biblioteca do projeto ERP Konvex.
+- **Correção:** os dados fictícios voltam a carregar num banco vazio.
 
 ## 2026-12-10
 

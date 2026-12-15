@@ -13,7 +13,7 @@ As marcas como "31a" indicam a entrega em que a regra nasceu. Datas no [históri
 ### Cargos e permissões (sessão 31a)
 Não há mais perfil fixo (diretor/gerente/membro). **O que cada pessoa pode vem do cargo** dos seus períodos abertos nas áreas (desde a 32a, um cargo por área; ver "Sessão 32a" abaixo):
 
-- Cada cargo tem uma **posição** (1 = presidente; menor = mais alto; vários cargos podem dividir a posição, como os gerentes) e a **lista de permissões** do catálogo (`source/shared/seguranca/catalogoPermissoes.ts`, 30 ações com rótulo e grupo (32a: `tarefas.aprovar`)).
+- Cada cargo tem uma **posição** (1 = presidente; menor = mais alto; vários cargos podem dividir a posição, como os gerentes) e a **lista de permissões** do catálogo (`source/shared/seguranca/catalogoPermissoes.ts`, 32 ações com rótulo e grupo).
 - Quem não tem cargo recebe o conjunto **"Sem cargo"**; quem tem status **Trainee** recebe o conjunto **"Trainee"** (mesmo que tenha cargo). Fora da EJ: nada.
 - O cargo do **presidente** (posição 1) sempre pode tudo, fica sempre na posição 1, ativo e com alguém num período aberto (`PRESIDENTE_VAGO`).
 - A gestão muda tudo na **grade** de Configurações → Permissões (`GET/PUT /permissoes`, `GerirPermissoes`), com a **hierarquia** (`hierarquia.ts`): cada um só altera cargos **abaixo** do seu, só liga permissões que ele mesmo tem, só dá a outra pessoa cargo abaixo do seu e só gere pessoas cujo cargo está abaixo do seu. O próprio cadastro e os próprios períodos, só o presidente altera. Só o presidente mexe nos diretores.
@@ -24,7 +24,7 @@ Padrões da migração 030 (cada cargo recebeu as permissões do perfil mais bai
 **Sessão 32a: cargos genéricos e um cargo por área.** Os cargos são quatro: Presidente (posição 1), Diretor (2), Gerente (3) e Assessor (4); o cargo fica no período, então "Gerente" em Marketing é o gerente de Marketing (a migração 032 juntou os cargos antigos no genérico da mesma posição). A pessoa tem **um cargo por área** e pode ter cargos em áreas diferentes (a regra antiga de um cargo por pessoa saiu; dois períodos na mesma área ao mesmo tempo seguem barrados por `PERIODO_SOBREPOSTO`).
 - **Todos estão sempre em Projetos** (área marcada `areas.obrigatoria`) ou numa subárea dela. Pessoa nova nasce com período de Assessor em Projetos (`CriarUsuario`); encerrar ou excluir o último período na árvore de Projetos de quem está na EJ = 400 `PERIODO_AREA_OBRIGATORIA`. A área obrigatória não pode ser desativada nem ficar abaixo de outra (400 `AREA_OBRIGATORIA_FIXA`).
 - **Em projetos e tarefas vale o cargo em Projetos** (`cargoEmProjetos`, `cargoNosProjetos()`): as permissões dos grupos Projetos e Tarefas da grade vêm dele (quem não é Gerente ou Diretor ali tem as de Assessor), e ele decide `projetos.abrirDaArea` e o nível na hierarquia das tarefas. **As demais permissões e a hierarquia de pessoas vêm do cargo mais alto.** O presidente pode tudo.
-- **Cargo que aparece** (`cargoExibido`): Diretor ou Gerente em qualquer área (o mais alto); senão Assessor de área fora de Projetos; senão "Assessor · Projetos".
+- **Cargo que aparece** (`cargoExibido`): Diretor ou Gerente em qualquer área (o mais alto); senão Assessor de área fora de Projetos; senão "Assessor" com a área Projetos.
 
 **Trainee** (status `Trainee`, sessão 20) tem login. O status vem do banco a cada requisição. Trainee é **só a etapa de entrada**: mudar o status **para** Trainee é 400 `STATUS_TRAINEE_SO_NA_ENTRADA` (`AlterarStatusPessoa`).
 
@@ -60,7 +60,7 @@ Os módulos estão registrados em `source/modulos/registro.ts` (rotas, ações d
   - "Manter conectado": cookie `konvex_lembrar` (`HttpOnly`, `SameSite=Strict`, `Secure` em produção, caminho `COOKIE_CAMINHO`), 15 dias do login, sem renovar o prazo. `POST /auth/retomar` troca o cookie por sessão nova e cookie novo; reapresentar um cookie (ou refresh) já girado encerra todas as sessões da pessoa (duas chamadas simultâneas com o mesmo token também, `girar` devolve se marcou); token revogado por logout, troca de senha, link de senha ou inativação só recebe 401 (coluna `refresh_tokens.girado`, migração 021).
 - Ninguém altera o próprio papel nem o próprio status, nem inativa a própria conta.
 - **Sessão 25b (migração 022):** o status **Alumni deixou de existir** (a 022 converteu em Inativo com `motivo_saida = 'Alumni'`); só `ativo`, `trainee`, `inativo`. **Motivo da saída**: obrigatório ao mudar **para** Inativo (`PATCH /usuarios/:codigo/status` e `DELETE`; 400 `MOTIVO_SAIDA_OBRIGATORIO`, até 500 caracteres, `MOTIVO_SAIDA_LONGO`); Inativo para Inativo (corrigir a data) não pede de novo; voltar a Ativo apaga motivo e data; sem motivo aparece "Não informado". **Fim do trainee** (`fim_trainee`): gravado com a data de hoje na troca Trainee para Ativo; só a gestão o edita (`PUT /usuarios/:codigo`, `exigirPodeGerirPerfil`), nunca a própria pessoa; não antes da entrada nem no futuro. **E-mail pessoal** (opcional, até 254, `EMAIL_PESSOAL_INVALIDO`): visível a todos; edita a própria pessoa (`PUT /auth/perfil`) ou a gestão. **Curso** (só os quatro cursos: Análise e Desenvolvimento de Sistemas (desde a migração 028), Ciência da Computação, Engenharia Elétrica e Engenharia Mecânica; obrigatório na criação) e **telefone** (10 ou 11 dígitos, `TELEFONE_INVALIDO`) são conferidos **só quando o campo muda**: pessoa antiga com valor fora da regra edita outros campos normalmente; editam a pessoa e a gestão. **Ingresso na faculdade** (`ingresso`, `AAAA/1` ou `AAAA/2`, de 2000 até o semestre atual, `INGRESSO_INVALIDO`; substitui o semestre, que saiu; também só conferido quando muda). **Perfil obrigatório**: curso, telefone, e-mail pessoal, ingresso e data de nascimento; a API devolve `pendenciasPerfil` (lista de campos faltando, `[]` para inativo) em `GET /auth/me`, `PUT /auth/perfil`, login, retomar e criar senha, e a **tela** bloqueia até completar (o back só informa, não bloqueia rotas).
-- Criar pessoa: o status inicial é Ativo ou Trainee (`STATUS_INICIAL_INVALIDO` nos outros casos). Trainee com papel diferente de membro é 400 (`TRAINEE_SO_MEMBRO`), na criação e na edição.
+- Criar pessoa: o status inicial é Ativo ou Trainee (`STATUS_INICIAL_INVALIDO` nos outros casos).
 - Ninguém é excluído (ADR-006): `DELETE /usuarios/:codigo` só muda o status para Inativo (o corpo traz `motivoSaida`). Quando alguém sai, as participações em projetos são encerradas e o histórico fica.
 - **Áreas e cargos por período** (sessão 23a, migração 017): a pessoa pode estar em várias áreas ao mesmo tempo, cada uma com um cargo opcional e um período `[início, fim)` (fim vazio = atual). A pessoa não grava mais área nem cargo; as "áreas atuais" (`areas` na resposta) são os períodos em aberto. Se uma tela antiga ainda mandar `codigoArea` ou `codigoCargo` no `PUT /usuarios/:codigo`, os campos são ignorados.
   - A gestão lança, corrige e exclui períodos em `/usuarios/:codigo/periodos` (mesma regra de editar a pessoa: `exigirPodeGerirPerfil`; ninguém altera os próprios períodos, exceto o diretor). Todos os logados leem.
@@ -77,7 +77,7 @@ Os módulos estão registrados em `source/modulos/registro.ts` (rotas, ações d
 - **Foto de perfil:** cada pessoa envia, troca e remove a própria foto (`PUT` e `DELETE /auth/foto`). O navegador recorta em quadrado e manda 256×256 em WebP (ou JPEG no Safari e no iPhone); o backend aceita JPEG, PNG ou WebP (confere a assinatura) de até 300 KB e regrava sempre em WebP 256×256 (`sharp`), sem metadados. O arquivo fica em `anexos/fotos/` com nome UUID e é servido em `GET /fotos/:arquivo`, **sem login** (nome impossível de adivinhar, cache longo). Trocar ou remover apaga o arquivo antigo; inativar a pessoa não mexe na foto (ninguém é excluído). Onde aparecem as iniciais, aparece a foto, se houver.
 - **Links do perfil:** GitHub e LinkedIn aparecem como cartões com o logo oficial. O link do calendário saiu na sessão 34b (migração 038 apaga `usuarios.calendario_url`); o cartão "Google Agenda" do Meu perfil o substitui (conexão, só da própria pessoa).
 - **Tecnologias saíram** (18/11, migração 016): sem tabelas, sem campo e sem tela. Se o corpo do `PUT /auth/perfil` ainda trouxer `tecnologias`, é ignorado.
-- Todos os logados consultam a lista de pessoas e os perfis (links e foto visíveis). No perfil de outra pessoa, o membro vê só os projetos que os dois compartilham (`ObterPerfilPessoa`).
+- Todos os logados consultam a lista de pessoas e os perfis (links e foto visíveis). O perfil mostra a todos os projetos da pessoa. Projeto que quem olha não abre sai só com nome e datas (`ObterPerfilPessoa`).
 - O perfil mostra projetos atuais e anteriores, os períodos nas áreas (abertos primeiro), capacitações e horas cumpridas (só com presença marcada). A resposta traz `podeGerirPeriodos` para a tela mostrar os botões.
 
 ### Configurações (`/areas`, `/cargos`, `/senioridades`)
@@ -85,8 +85,8 @@ Os módulos estão registrados em `source/modulos/registro.ts` (rotas, ações d
 - Área tem a opção **Projeto geral** (`temGeral`, desde a 24b, migração 020; padrão ligada). Desligar exclui o geral da área se ele não tem tarefas; com tarefas, 409 `GERAL_COM_TAREFAS` e nada muda. Religar cria um geral novo e vazio. Área sem geral não quebra listas nem ocupação.
 - A área **Inovação** não dá mais nenhum direito especial (desde a sessão 17). É só uma área como as outras.
 - Cargo tem a marca **"Lidera a área"** (`lideraArea`, desde a 23a). A migração 017 marcou os cargos cujo nome começa com "Gerente" ou "Diretor"; o diretor confere em Configurações.
-- **Liderança de área (regra provisória; as lideranças da EJ vão decidir a definitiva, 18/11/2026):** lidera uma área quem tem o papel diretor do sistema, ou um período em aberto com cargo que lidera nessa área ou em alguma acima dela (subindo pela área pai). Fica toda em `source/shared/seguranca/liderancaArea.ts`. Na 23a ela só existe e é testada; quem a usa é a 23b (projeto geral e projetos internos).
-- `valor_hora` da senioridade ainda é 0: a precificação pela API espera a diretoria definir as taxas.
+- **Liderança de área:** lidera uma área quem tem a permissão `areas.liderarTodas`, ou um período em aberto com cargo que lidera nessa área ou em alguma acima dela (subindo pela área pai). Fica toda em `source/shared/seguranca/liderancaArea.ts`.
+- O valor-hora do simulador vem das regras de precificação, gravadas no banco. O `valor_hora` da senioridade não entra na conta.
 
 ### Projetos (`/projetos`)
 - Todos veem **todos** os projetos na lista: completo ou só o **cartão** (sessão 27a). **Sessão 31a: todo projeto é fechado.** Abre por inteiro (`acessoAoProjeto` = `completo`) quem participa **ou participou** da equipe (quem saiu não perde o acesso), quem tem `projetos.abrirTodos`, quem tem `projetos.abrirDaArea` e o cargo em Projetos na área do projeto (só a própria área, sem subáreas; projeto sem área só abre para a equipe e quem abre todos) e o líder da área no projeto geral (desde a 32a, o geral abre só para quem tem período aberto na área). Os demais veem o cartão (`cartao: true`): `codigo`, `nome`, `tipo`, `area` (só de projeto interno), `status`, `lider`, `membros` (equipe atual: código, nome e foto) e `geralDaArea`. O projeto só tem **líder** (o campo responsável saiu na 27b); o líder pode ser escolhido já na criação (`codigoLider`: ativo na EJ, com `projetos.liderar`; entra na equipe junto). Quem cria precisa abrir o que cria (400 `SEM_ACESSO_AO_CRIAR`).
@@ -123,11 +123,11 @@ Tarefa de projeto, pelo papel da pessoa no projeto (`papelNoProjeto`):
 | Gestão (`tarefas.gerirTodas`) ou líder (no geral, quem lidera a área) | Criar para a equipe, editar pela hierarquia, concluir (gestão: direto; líder: direto a dos outros), aprovar (ver acima), apagar qualquer comentário |
 | Participante (equipe atual) | Criar com responsáveis da equipe (sem escolher, fica responsável), editar as que criou, pedir a conclusão das suas (Em análise), reordenar, comentar, apagar os próprios comentários |
 | Ex-participante | Ler as tarefas e os comentários; não comenta |
-| Nenhum | Só vê as tarefas em que é responsável |
+| Nenhum | Não vê as tarefas do projeto |
 
 Responsável que já estava na tarefa continua ao editar, mesmo fora da equipe (caso das avulsas migradas com responsável de outra área); quem entra precisa estar na equipe.
 
-Lista (`GET /tarefas`): a gestão recebe todas; o membro recebe as dos projetos de que participa ou participou (no geral, pelos períodos na área ou por liderar a área) e as que tem como responsável. Com `codigoProjeto` de um projeto que vê completo (ex.: o geral de outra área), recebe todas as tarefas dele.
+Lista (`GET /tarefas`): cada pessoa recebe as dos projetos que abre: quem tem `projetos.abrirTodos`, todas; os demais, as dos projetos de que participa ou participou (no geral, pelos períodos na área ou por liderar a área) e as que tem como responsável. Com `codigoProjeto` de um projeto que vê completo (ex.: o geral de outra área), recebe todas as tarefas dele.
 
 ### Capacitações (`/capacitacoes`)
 - Todos os logados veem a lista e a ficha, com média e número de avaliações.
@@ -168,13 +168,13 @@ Um módulo só no lugar de Gestão (pastas e documentos), Base de Inteligência 
 - **Anexos de tarefa** (`POST` e `GET /tarefas/:codigo/anexos`; download e exclusão em `/anexos/:codigo`): ver e baixar = quem vê a tarefa (senão 404, em todas as rotas); anexar = `regrasTarefa().comentar` (equipe atual do projeto; na avulsa, responsável e gestão), senão 403; excluir = quem enviou ou `regrasTarefa().organizar` (líder e gestão; na avulsa, gestão), senão 403. Quem enviou e saiu da equipe ainda exclui o próprio, se ainda vê a tarefa. Regras em `source/shared/seguranca/regrasTarefa.ts` e `source/useCases/anexos/GerirAnexos.ts`. Excluir a tarefa ou o projeto apaga os anexos e os arquivos; as respostas de tarefa trazem `quantidadeAnexos`. O script `conferirAnexos` acha arquivos órfãos; com `--apagar-sem-registro` apaga os arquivos sem registro, menos os de menos de 10 minutos.
 
 ### Painel, Relatórios e Precificação
-- **Dashboard**, para todos: tarefas abertas e atrasadas da pessoa, burndown, capacitações inscritas e a Agenda.
+- **Dashboard**, para todos: tarefas abertas e atrasadas da pessoa, capacitações inscritas e a Agenda.
 - **Relatórios** (antes Visão Estratégica): a aba Geral (`estrategia.ver`) traz os indicadores e é calculada no navegador; Contribuição, Alocação e Resumo vêm de `GET /relatorios/*`.
 - **Simular precificação** (`precificacao.simular`): gestão. O cálculo fica no navegador (`src/lib/precificacao.js`) e nada é gravado. As regras ficam no banco (`regras_precificacao`, migração 027, uma linha em JSONB; sem linha, o padrão de `RegrasPrecificacao.ts`): `GET /config/precificacao` exige `precificacao.simular` (membro: 403); `PUT /config/precificacao` exige `config.precificacao`, com todos os campos obrigatórios e faixas fixas (400 `REGRA_PRECIFICACAO_INVALIDA`, dizendo o campo; margem mínima não passa da padrão). O desconto acima do teto ou sem justificativa só barra o PDF na tela.
 
 ## 3. Matriz papel × o que vê e o que faz
 
-Legenda: ✅ pode · ❌ não pode · texto = pode, com a condição. "Código" aponta a ação do catálogo (`catalogoPermissoes.ts`) ou a regra em `source/shared/seguranca/` que decide.
+Legenda: ✅ pode, ❌ não pode, texto = pode, com a condição. "Código" aponta a ação do catálogo (`catalogoPermissoes.ts`) ou a regra em `source/shared/seguranca/` que decide.
 
 **Sessão 31a:** as colunas Diretor / Gerente / Membro são os **padrões** da migração 030 (seção 1); quem decide de verdade é a grade de Configurações → Permissões, por cargo. Trainee segue o conjunto "Trainee" da grade (por padrão: o do membro, sem liderar e sem Biblioteca).
 
@@ -287,7 +287,7 @@ Sessão 23b: a tarefa avulsa acabou e a ação `tarefas.atribuir` saiu do catál
 | Inscrever-se e cancelar | a qualquer hora | a qualquer hora | até o início, com vaga | `GerirCapacitacoes.inscrever/cancelar` |
 | Inscrever ou tirar outra pessoa | ✅ | ✅ | ❌ | `capacitacoes.gerir` |
 | Ver inscritos | ✅ | ✅ | se ministra | `podeGerirCapacitacoes` / `ehInstrutor` |
-| Fazer a chamada (depois do início) | ✅ | ✅ | se ministra | `capacitacoes.gerir` / `ehInstrutor` |
+| Fazer a chamada (depois do início) | ✅ | ✅ | se ministra | `capacitacoes.presenca` / `ehInstrutor` |
 | Avaliar | se presente | se presente | se presente | `GerirCapacitacoes.avaliar` (presença) |
 | Ler avaliações individuais | com nome | com nome | sem nome, se ministrou | `acessoAosFeedbacks` |
 

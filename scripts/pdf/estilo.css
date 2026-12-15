@@ -271,6 +271,10 @@ td:first-child code {
     white-space: nowrap;
 }
 /* Tabela de sim ou não, com muitas linhas. */
+/* Tabela curta não se divide entre páginas. */
+table:not(:has(tr:nth-child(11))) {
+    break-inside: avoid;
+}
 table.densa td {
     padding-block: 1.05mm;
 }

@@ -153,7 +153,9 @@ try {
     const faltou = titulos.filter((t) => !rascunho.paginas.has(t.id));
     if (faltou.length) throw new Error(`Título sem página: ${faltou.map((t) => t.html).join(", ")}`);
     const pdf = await imprimir(rascunho.paginas, true);
-    writeFileSync(saida, pdf);
+    // Sem a hora da geração, a mesma fonte dá sempre o mesmo arquivo, e a carga no ERP não reenvia à toa.
+    const fixo = Buffer.from(pdf.toString("latin1").replace(/\((D:\d{14})/g, "(D:20260101000000"), "latin1");
+    writeFileSync(saida, fixo);
     console.log(`${saida}: ${(await localizar(pdf)).total} páginas`);
 } finally {
     await navegador.close();

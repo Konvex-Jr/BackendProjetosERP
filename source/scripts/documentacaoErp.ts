@@ -23,7 +23,14 @@ import {
 // Fora desta máquina (produção ou qualquer outro servidor), gravar exige --confirmar.
 const LOCAL = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i;
 /** Sem estas, o script avisaria outras pessoas (tarefa em análise) ou pararia no meio. */
-const NECESSARIAS = ["projetos.editar", "projetos.liderar", "tarefas.aprovar", "biblioteca.gerir"];
+const NECESSARIAS = [
+    "projetos.editar",
+    "projetos.liderar",
+    "tarefas.aprovar",
+    "biblioteca.usar",
+    "biblioteca.gerir",
+    "biblioteca.verTodos",
+];
 const TAGS = ["documentacao", "erp"];
 
 export function lerOpcoes(argv: string[], env: NodeJS.ProcessEnv): { api: string; email: string; senha: string; gravar: boolean } {

@@ -78,7 +78,7 @@ A tela **Tarefas** abre nas suas, separadas por semana. **Tudo o que vejo** most
 
 ### Criar uma tarefa
 
-1. Clique em **Nova tarefa** e escolha o projeto. Você só cria tarefa em projeto de que participa.
+1. Clique em **Nova tarefa** e escolha o projeto. A lista mostra os projetos em que você pode criar.
 2. Dê um título, escolha os responsáveis e o prazo. Sem responsável, a tarefa fica com você.
 3. Se ajudar, acrescente descrição, checklist e anexos.
 4. Salve. Os responsáveis recebem um aviso.
@@ -90,7 +90,7 @@ Não é de nenhum projeto específico? Use o **projeto geral** da sua área.
 Arraste o cartão para **Concluído** ou use **Concluir** na ficha. A tarefa vai para **Em análise** e quem aprova recebe o aviso.
 
 - **Aprovada:** vai para Concluído.
-- **Devolvida:** volta para o quadro com uma explicação.
+- **Devolvida:** volta para o quadro. Veja nos comentários o que falta.
 - **Mudou de ideia?** Enquanto está em análise, puxe a tarefa de volta.
 
 A tarefa do próprio líder também passa por análise.
@@ -105,7 +105,7 @@ Arraste o cartão. No celular, segure um instante antes de arrastar. No quadro d
 
 - **Checklist:** marcar um item grava na hora. Cada item pode ter um responsável.
 - **Anexos:** até 20 MB por arquivo. PDF e imagem abrem no próprio sistema.
-- **Comentários:** você apaga só os seus.
+- **Comentários:** você apaga os seus. Quem lidera o projeto e a gestão apagam qualquer um.
 - **Histórico:** mostra quem mudou o quê, e quando.
 
 Edita a tarefa quem a criou e quem está acima de quem a criou. Fase, horas, dependências e requisitos só mudam pelo líder e pela gestão.
@@ -213,7 +213,7 @@ Use **Editar colunas** para criar, renomear, colorir, ordenar e excluir etapas, 
 
 ### Aprovar ou devolver
 
-Tarefa em análise aparece no seu sininho. **Aprovar** conclui. Para devolver, abra a tarefa e explique o que falta. No projeto geral e nos projetos da Inovação, quem aprova é a gestão.
+Tarefa em análise aparece no seu sininho. **Aprovar** conclui. Para devolver, abra a tarefa, escreva um comentário com o que falta e clique em **Devolver**. No projeto geral e nos projetos da Inovação, quem aprova é a gestão.
 
 ### Montar o cronograma
 
@@ -255,7 +255,7 @@ Mude o status para **Inativo** e informe o motivo. O acesso acaba, as participa�
 
 Escolha nome, datas, classe, área e líder. O líder entra na equipe. Depois, monte a equipe na aba **Equipe**: a lista mostra quantas tarefas cada pessoa tem na semana. Dados de contato do cliente só aparecem para quem tem essa permissão.
 
-Prefira **Arquivar** a excluir: arquivar mantém o histórico.
+Prefira arquivar a excluir: use **Mudar status** e escolha **Arquivado**. O histórico fica.
 
 ### Saber quem está livre
 
@@ -312,7 +312,7 @@ Você só altera cargos abaixo do seu e só concede permissões que tem. Para mu
 | --- | --- |
 | O e-mail com o link não chegou | Espere alguns minutos, olhe o spam e peça à gestão para reenviar |
 | Login bloqueado | Foram 5 senhas erradas. Espere 15 minutos ou use **Esqueci a senha** |
-| "Você não tem acesso a este projeto" | Você não está na equipe. Fale com o líder ou com a gestão |
+| "Você vê só o cartão deste projeto" | Você não está na equipe. Fale com o líder ou com a gestão |
 | Não consigo concluir uma tarefa | Só responsáveis, líder e gestão concluem. Peça para ser incluído |
 | Não vejo a Biblioteca | Trainee não tem acesso. Ela aparece quando a pessoa vira Ativa |
 | Um botão deste manual não aparece | Seu cargo não tem a permissão |

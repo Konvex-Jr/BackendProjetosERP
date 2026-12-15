@@ -4,7 +4,7 @@
 # relativos à pasta onde ficam .env, backend/, frontend/ e anexos/, por isso ele é COPIADO
 # para lá (não usado direto daqui). Veja docs/operacao/publicacao.md.
 #
-# Segredos ficam só no .env da VPS (modelo em deploy/.env.prod.example).
+# Segredos ficam só no .env do servidor (modelo em deploy/.env.prod.example).
 name: erp-konvex
 
 services:
@@ -15,7 +15,7 @@ services:
     environment:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
-      # O .env da VPS usa DATABASE (não DB_NAME); os dois nomes funcionam.
+      # O .env de produção usa DATABASE (não DB_NAME); os dois nomes funcionam.
       POSTGRES_DB: ${DB_NAME:-${DATABASE:-konvex_gestao}}
     volumes:
       - dados_banco:/var/lib/postgresql/data
@@ -28,7 +28,7 @@ services:
       retries: 20
     networks: [internal]
 
-  # Gera as chaves JWT só se ainda não existirem (antes era o generate-keys.js que vivia só na VPS).
+  # Gera as chaves JWT só se ainda não existirem (antes era o generate-keys.js que vivia só no servidor).
   generate-keys:
     image: node:24-alpine
     container_name: konvex-generate-keys
@@ -81,7 +81,7 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     labels:
-      # O certresolver da VPS se chama "letsencrypt". O certificado é por domínio, então
+      # O certresolver do servidor se chama "letsencrypt". O certificado é por domínio, então
       # o router da API pode ter nome próprio sem pedir certificado novo.
       - traefik.enable=true
       - traefik.docker.network=traefik-public
@@ -109,7 +109,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=traefik-public
-      # Router "erp" e serviço "erp-frontend": mesmos nomes do compose que já rodava na VPS,
+      # Router "erp" e serviço "erp-frontend": mesmos nomes do compose que já rodava no servidor,
       # para a troca não mudar nada no Traefik.
       - traefik.http.routers.erp.rule=Host(`${DOMINIO:-erp.konvexjr.com.br}`)
       - traefik.http.routers.erp.entrypoints=websecure
@@ -123,16 +123,15 @@ services:
 
 volumes:
   dados_banco:
-    # Na VPS o volume nasceu da chave "konvex_postgres_data" do projeto "erp-konvex",
-    # por isso o nome real é erp-konvex_konvex_postgres_data. Confira antes de adotar:
-    #   docker inspect konvex-db --format '{{range .Mounts}}{{.Name}}{{end}}'
+    # Em produção o volume nasceu da chave "konvex_postgres_data" do projeto "erp-konvex",
+    # por isso o nome real é erp-konvex_konvex_postgres_data. Confira antes de adotar.
     name: ${DB_VOLUME:-erp-konvex_konvex_postgres_data}
-    external: true   # o volume do banco já existe na VPS: nunca criar um vazio por engano
+    external: true   # o volume do banco já existe no servidor: nunca criar um vazio por engano
 
 networks:
-  # "internal" (e não "interna"): mesmo nome da VPS, então a rede continua erp-konvex_internal.
+  # "internal" (e não "interna"): mesmo nome do servidor, então a rede continua erp-konvex_internal.
   internal:
     driver: bridge
   traefik-public:
     name: traefik-public
-    external: true   # criada pelo Traefik (evolution-traefik)
+    external: true   # criada pelo Traefik

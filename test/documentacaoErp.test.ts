@@ -231,7 +231,21 @@ describe("conteúdo de docs/projeto-erp", () => {
 
 describe("faltamPermissoes", () => {
     it("lista as que faltam para gravar sem aviso a ninguém", () => {
-        expect(faltamPermissoes(["projetos.editar", "projetos.liderar"])).toEqual(["tarefas.aprovar", "biblioteca.gerir"]);
-        expect(faltamPermissoes(["projetos.editar", "projetos.liderar", "tarefas.aprovar", "biblioteca.gerir"])).toEqual([]);
+        expect(faltamPermissoes(["projetos.editar", "projetos.liderar"])).toEqual([
+            "tarefas.aprovar",
+            "biblioteca.usar",
+            "biblioteca.gerir",
+            "biblioteca.verTodos",
+        ]);
+        expect(
+            faltamPermissoes([
+                "projetos.editar",
+                "projetos.liderar",
+                "tarefas.aprovar",
+                "biblioteca.usar",
+                "biblioteca.gerir",
+                "biblioteca.verTodos",
+            ]),
+        ).toEqual([]);
     });
 });

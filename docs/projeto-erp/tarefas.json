@@ -459,9 +459,9 @@
         "titulo": "Documentação do sistema no ERP",
         "fase": "Acabamento",
         "descricao": "",
-        "prontoQuando": "Este projeto com requisitos, histórico e documentos na Biblioteca",
+        "prontoQuando": "Este projeto com requisitos, histórico e os documentos em PDF na Biblioteca",
         "inicio": "2026-12-15",
-        "conclusao": null
+        "conclusao": "2026-12-15"
     },
     {
         "titulo": "Sessão 37: área e cargo só o atual",
