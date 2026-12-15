@@ -1,0 +1,315 @@
+:root {
+    --marinho: #0e2340;
+    --laranja: #ff6a33;
+    --azul: #eaf2fc;
+    --fundo: #f5f6f8;
+    --borda: #dee3e9;
+    --texto: #141c28;
+    --texto-2: #48515e;
+}
+@page {
+    size: A4;
+    margin: 20mm 18mm 20mm;
+    @bottom-left {
+        font: 400 7.5pt Inter;
+        color: #48515e;
+    }
+    @bottom-right {
+        content: counter(page);
+        font: 600 8pt Inter;
+        color: #0e2340;
+    }
+}
+@page capa {
+    margin: 0;
+    @bottom-left {
+        content: none !important;
+    }
+    @bottom-right {
+        content: none;
+    }
+}
+* {
+    box-sizing: border-box;
+}
+body {
+    margin: 0;
+    font:
+        400 10pt/1.5 Inter,
+        sans-serif;
+    color: var(--texto);
+}
+.capa {
+    page: capa;
+    height: 297mm;
+    width: 210mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24mm 20mm 20mm;
+    border-top: 6mm solid var(--marinho);
+    break-after: page;
+}
+.capa img {
+    width: 68mm;
+}
+.capa .barra {
+    height: 1.5mm;
+    width: 28mm;
+    background: var(--laranja);
+    margin-bottom: 8mm;
+}
+.capa .rot {
+    font-size: 10pt;
+    font-weight: 600;
+    color: var(--texto-2);
+    margin: 0 0 3mm;
+}
+.capa h1 {
+    font-size: 34pt;
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin: 0;
+    color: var(--marinho);
+    max-width: 160mm;
+    text-wrap: balance;
+}
+.capa .sub {
+    font-size: 13pt;
+    line-height: 1.45;
+    color: var(--texto-2);
+    margin: 6mm 0 0;
+    max-width: 135mm;
+}
+.capa .pe {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10pt;
+    border-top: 1px solid var(--borda);
+    padding-top: 5mm;
+}
+.capa .pe span:first-child {
+    font-weight: 600;
+}
+.sumario {
+    break-after: page;
+}
+.sumario .tit {
+    font-size: 20pt;
+    font-weight: 800;
+    color: var(--marinho);
+    margin: 0 0 3mm;
+}
+.sumario a {
+    display: flex;
+    justify-content: space-between;
+    gap: 6mm;
+    text-decoration: none;
+    color: var(--texto-2);
+    font-size: 8.6pt;
+    line-height: 1.35;
+    padding: 0.15mm 0 0.15mm 6mm;
+    break-inside: avoid;
+}
+.sumario a b {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+}
+.sumario a.n2 {
+    color: var(--marinho);
+    font-weight: 700;
+    font-size: 9.8pt;
+    padding: 1.4mm 0 0.4mm;
+    break-after: avoid;
+}
+.sumario a.n2 b {
+    font-weight: 700;
+}
+.sumario code {
+    all: unset;
+}
+h2,
+h3,
+h4 {
+    position: relative;
+    color: var(--marinho);
+    break-after: avoid;
+    text-wrap: balance;
+}
+h2 {
+    font-size: 20pt;
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    margin: 0 0 5mm;
+    break-before: page;
+}
+/* `capitulos: corridos` no cabeçalho da fonte: documento curto, sem página nova por capítulo. */
+.corridos h2 {
+    break-before: auto;
+    margin-top: 12mm;
+}
+h3 {
+    font-size: 12.5pt;
+    font-weight: 700;
+    margin: 7mm 0 2mm;
+}
+h2 + h3 {
+    margin-top: 0;
+}
+/* Introdução antes do primeiro capítulo: os dois ficam na mesma página. */
+main > p:first-child {
+    font-size: 11pt;
+    color: var(--texto-2);
+    margin-bottom: 9mm;
+}
+main > p:first-child + h2 {
+    break-before: auto;
+}
+h4 {
+    font-size: 10.5pt;
+    font-weight: 700;
+    margin: 5mm 0 1.5mm;
+}
+.marca {
+    position: absolute;
+    left: 0;
+    top: 0;
+    font: 400 1px Inter;
+    color: #fff;
+    white-space: nowrap;
+}
+p {
+    margin: 0 0 2.6mm;
+    orphans: 3;
+    widows: 3;
+}
+p:has(+ :is(figure, ul, ol, table)) {
+    break-after: avoid;
+}
+ul,
+ol {
+    margin: 0 0 3.5mm;
+    padding-left: 5.5mm;
+}
+li {
+    margin-bottom: 1.3mm;
+    break-inside: avoid;
+}
+li > p {
+    margin: 0;
+}
+li::marker {
+    color: var(--marinho);
+    font-weight: 600;
+}
+a {
+    color: var(--marinho);
+}
+code {
+    font:
+        400 8.4pt ui-monospace,
+        "DejaVu Sans Mono",
+        monospace;
+    background: var(--fundo);
+    border-radius: 3px;
+    padding: 0.2mm 1mm;
+    overflow-wrap: anywhere;
+}
+pre.cod {
+    font:
+        400 8.2pt/1.5 ui-monospace,
+        "DejaVu Sans Mono",
+        monospace;
+    background: var(--fundo);
+    border-radius: 6px;
+    padding: 4mm;
+    white-space: pre-wrap;
+    break-inside: avoid;
+}
+blockquote {
+    margin: 0 0 4mm;
+    padding: 3.5mm 4.5mm;
+    background: var(--azul);
+    border-radius: 6px;
+    break-inside: avoid;
+}
+blockquote p:last-child {
+    margin: 0;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 2mm 0 5mm;
+    font-size: 8.8pt;
+    line-height: 1.4;
+}
+thead {
+    display: table-header-group;
+}
+tr {
+    break-inside: avoid;
+}
+th {
+    text-align: left;
+    font-weight: 700;
+    color: var(--marinho);
+    background: var(--fundo);
+    padding: 2mm 2.4mm;
+}
+td {
+    padding: 1.9mm 2.4mm;
+    border-bottom: 1px solid var(--borda);
+    vertical-align: top;
+}
+td:first-child {
+    font-weight: 600;
+    min-width: 30mm;
+}
+td:first-child code {
+    white-space: nowrap;
+}
+/* Tabela de sim ou não, com muitas linhas. */
+/* Tabela curta não se divide entre páginas. */
+table:not(:has(tr:nth-child(11))) {
+    break-inside: avoid;
+}
+table.densa td {
+    padding-block: 1.05mm;
+}
+td code {
+    font-size: 7.8pt;
+    overflow-wrap: anywhere;
+}
+figure {
+    margin: 3mm 0 5mm;
+    break-inside: avoid;
+}
+figure img {
+    display: block;
+    width: 145mm;
+    border: 1px solid var(--borda);
+    border-radius: 6px;
+}
+figure.alta img {
+    width: 55mm;
+}
+figcaption {
+    font-size: 8pt;
+    color: var(--texto-2);
+    margin-top: 1.6mm;
+}
+.diagrama {
+    margin: 2mm 0 5mm;
+    text-align: center;
+    break-inside: avoid;
+}
+.diagrama pre {
+    margin: 0;
+    background: none;
+}
+.diagrama svg {
+    max-width: 100% !important;
+    max-height: 175mm;
+}

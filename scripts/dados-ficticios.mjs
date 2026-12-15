@@ -382,7 +382,7 @@ async function main() {
         console.log("Projeto, equipe e tarefas criados.");
     }
 
-    // Colunas do quadro (sessão 21): 5 etapas no projeto principal e tarefas espalhadas por elas.
+    // Colunas do quadro (sessão 21): 6 etapas no projeto principal e tarefas espalhadas por elas.
     // Reaproveita os códigos das colunas padrão; se o projeto já tem "Em teste", não mexe.
     const detalhe = await exigir("GET", `/projetos/${projeto.codigo}`, dir);
     if (!detalhe.colunas.some((c) => c.nome === "Em teste")) {
@@ -393,11 +393,12 @@ async function main() {
                 { codigo: existente("Fazendo")?.codigo, nome: "Fazendo", cor: "azul", papel: "meio" },
                 { nome: "Em teste", cor: "roxo", papel: "meio" },
                 { codigo: existente("Revisando")?.codigo, nome: "Revisando", cor: "amarelo", papel: "meio" },
+                { codigo: existente("Em análise")?.codigo, nome: "Em análise", cor: "laranja", papel: "analise" },
                 { codigo: existente("Concluído")?.codigo, nome: "Concluído", cor: "verde", papel: "concluida" },
             ],
             destinos: {},
         });
-        console.log("Projeto: colunas do quadro personalizadas (5).");
+        console.log("Projeto: colunas do quadro personalizadas (6).");
     }
     const colunasDoProjeto = (await exigir("GET", `/projetos/${projeto.codigo}`, dir)).colunas;
     const tarefasDoProjeto = await exigir("GET", `/tarefas?codigoProjeto=${projeto.codigo}`, dir);

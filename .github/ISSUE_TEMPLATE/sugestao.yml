@@ -1,0 +1,19 @@
+name: Sugestão
+description: Uma melhoria para o sistema
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problema
+    attributes:
+      label: Que problema isso resolve
+    validations:
+      required: true
+  - type: textarea
+    id: ideia
+    attributes:
+      label: Como você imagina a solução
+  - type: input
+    id: quem
+    attributes:
+      label: Quem usaria
+      placeholder: Líderes de projeto

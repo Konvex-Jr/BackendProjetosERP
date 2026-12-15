@@ -12,7 +12,7 @@ export default tseslint.config(
     {
         languageOptions: { globals: { ...globals.node, ...globals.jest } },
         rules: {
-            // As rotas recebem o corpo cru do Express; tipar o callback está na dívida técnica (docs/sistema/05).
+            // As rotas recebem o corpo cru do Express; tipar o callback está na dívida técnica (docs/arquitetura/divida-tecnica.md).
             "@typescript-eslint/no-explicit-any": "off",
             "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_", caughtErrors: "none" }],
         },

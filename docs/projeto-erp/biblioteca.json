@@ -1,0 +1,35 @@
+[
+    {
+        "titulo": "Apresentação do sistema e plano para 2027",
+        "texto": "O que foi construído em 2026, o que ainda falta, recomendações e um plano para 2027. Comece por aqui.",
+        "sigilo": "gestao",
+        "anexos": [
+            ".konvex/saida/apresentacao-e-plano-2027.pdf"
+        ]
+    },
+    {
+        "titulo": "Manual de uso",
+        "texto": "Como fazer cada coisa no sistema, com imagens. Para dúvidas rápidas na tela, clique no Dash.",
+        "sigilo": "todos",
+        "anexos": [
+            ".konvex/saida/manual-de-uso.pdf"
+        ]
+    },
+    {
+        "titulo": "Documento técnico",
+        "texto": "Arquitetura, acesso, modelo de dados, publicação, testes e dívida técnica. Para quem for manter o sistema.",
+        "sigilo": "gestao",
+        "anexos": [
+            ".konvex/saida/documento-tecnico.pdf"
+        ]
+    },
+    {
+        "titulo": "Material interno do sistema",
+        "texto": "Para quem cuida do servidor. O PDF é o roteiro de publicação, backup e restauração. O ZIP tem esse roteiro em texto e os desenhos e planos de cada sessão. Guarde uma cópia fora do sistema: se o servidor cair, este item cai junto.",
+        "sigilo": "gestao",
+        "anexos": [
+            ".konvex/saida/publicacao.pdf",
+            ".konvex/saida/material-interno.zip"
+        ]
+    }
+]

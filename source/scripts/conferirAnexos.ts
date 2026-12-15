@@ -10,7 +10,7 @@ config();
 /**
  * Sem flag, só relata; com --apagar-sem-registro apaga os arquivos sem registro.
  * Confere anexos órfãos e sai com código 1 se sobrar algum.
- * Na VPS: docker exec konvex-backend node dist/source/scripts/conferirAnexos.js
+ * Em produção, dentro do container da API: node dist/source/scripts/conferirAnexos.js
  *
  * Com --apagar-sem-registro (sessão 17, depois da migração 012 e do backup): apaga do disco
  * só os arquivos "sem registro" (nome de anexo, dentro da pasta dos anexos, modificados há
