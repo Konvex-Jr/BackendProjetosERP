@@ -6,23 +6,28 @@ Chaves são UUID na coluna `codigo`, salvo onde indicado. Quem aponta para `usua
 
 ## As relações principais
 
+Cada seta vai de um registro para os vários que dependem dele.
+
 ```mermaid
-erDiagram
-    usuarios ||--o{ periodos_area : "passou por"
-    areas ||--o{ periodos_area : ""
-    cargos ||--o{ periodos_area : ""
-    cargos ||--o{ cargo_permissoes : "concede"
-    areas ||--o{ projetos : ""
-    projetos ||--o{ projeto_membros : ""
-    usuarios ||--o{ projeto_membros : ""
-    projetos ||--o{ colunas_projeto : ""
-    projetos ||--o{ fases_projeto : ""
-    projetos ||--o{ requisitos_projeto : ""
-    projetos ||--o{ tarefas : ""
-    colunas_projeto ||--o{ tarefas : "etapa"
-    tarefas ||--o{ tarefa_responsaveis : ""
-    tarefas ||--o{ tarefa_eventos : "histórico"
-    projetos ||--o{ biblioteca_itens : ""
+flowchart LR
+    cargos --> cargo_permissoes
+    cargos --> periodos_area
+    areas --> periodos_area
+    usuarios --> periodos_area
+    usuarios --> projeto_membros
+    areas --> projetos
+    projetos --> projeto_membros
+    projetos --> biblioteca_itens
+    projetos --> colunas_projeto
+    projetos --> fases_projeto
+    projetos --> requisitos_projeto
+    projetos --> tarefas
+    colunas_projeto --> tarefas
+    fases_projeto --> tarefas
+    tarefas --> tarefa_responsaveis
+    tarefas --> tarefa_requisitos
+    requisitos_projeto --> tarefa_requisitos
+    tarefas --> tarefa_eventos
 ```
 
 ## Pessoas e acesso

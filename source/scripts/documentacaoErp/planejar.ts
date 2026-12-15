@@ -72,31 +72,23 @@ export function planejarRequisitos(
     return acoes;
 }
 
-/** Junta blocos (separados por linha em branco) em partes de até `limite` caracteres. */
-function agrupar(blocos: string[], limite: number): string[] {
-    const partes: string[] = [];
-    let atual = "";
-    for (const bloco of blocos) {
-        const junto = atual ? `${atual}\n\n${bloco}` : bloco;
-        if (junto.length <= limite) atual = junto;
-        else {
-            if (atual) partes.push(atual);
-            atual = bloco;
-        }
-    }
-    if (atual) partes.push(atual);
-    return partes;
-}
+export type AnexoDesejado = { nome: string; conteudo: Buffer };
+export type AnexoAtual = { codigo: string; nome: string; conteudo: Buffer };
 
-/** Corta o Markdown em itens de até `limite` caracteres, de preferência nas seções `## `. Título "(parte N)" sem o total, para não mudar quando entra uma parte nova. */
-export function dividirMarkdown(titulo: string, md: string, limite = 50000): { titulo: string; conteudo: string }[] {
-    if (md.length <= limite) return [{ titulo, conteudo: md }];
-    const secoes = md.split(/\n\n(?=## )/);
-    const blocos = secoes.flatMap((s) => (s.length <= limite ? [s] : agrupar(s.split("\n\n"), limite)));
-    const partes = agrupar(blocos, limite);
-    const grande = partes.find((p) => p.length > limite);
-    if (grande) throw new Error(`Parágrafo maior que ${limite} caracteres em "${titulo}".`);
-    return partes.map((conteudo, i) => ({ titulo: `${titulo} (parte ${i + 1})`, conteudo }));
+/**
+ * Anexos de um item: envia o que falta ou mudou de conteúdo e tira a versão velha de mesmo nome.
+ * Anexo com outro nome foi posto à mão e não é tocado.
+ */
+export function planejarAnexos(desejados: AnexoDesejado[], atuais: AnexoAtual[]): { enviar: string[]; excluir: string[] } {
+    const enviar: string[] = [];
+    const excluir: string[] = [];
+    for (const d of desejados) {
+        const mesmos = atuais.filter((a) => a.nome === d.nome);
+        const igual = mesmos.find((a) => a.conteudo.equals(d.conteudo));
+        if (!igual) enviar.push(d.nome);
+        excluir.push(...mesmos.filter((a) => a !== igual).map((a) => a.codigo));
+    }
+    return { enviar, excluir };
 }
 
 export function resumir(acoes: Acao<unknown>[]): { criar: number; atualizar: number; excluir: number; manter_ligado: number } {

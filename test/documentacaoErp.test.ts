@@ -1,5 +1,5 @@
-import { carregarConteudo, faltamPermissoes, lerOpcoes } from "../source/scripts/documentacaoErp";
-import { dividirMarkdown, ordenarFases, planejarPorChave, planejarRequisitos, resumir } from "../source/scripts/documentacaoErp/planejar";
+import { carregarConteudo, faltamPermissoes, lerAnexos, lerOpcoes } from "../source/scripts/documentacaoErp";
+import { ordenarFases, planejarAnexos, planejarPorChave, planejarRequisitos, resumir } from "../source/scripts/documentacaoErp/planejar";
 
 type Doc = { titulo: string; texto: string };
 const chaveDe = (d: Doc) => d.titulo;
@@ -93,29 +93,43 @@ describe("planejarRequisitos", () => {
     });
 });
 
-describe("dividirMarkdown", () => {
-    it("cabe: um item com o título original", () => {
-        expect(dividirMarkdown("Guia", "# Guia\n\ntexto", 100)).toEqual([{ titulo: "Guia", conteudo: "# Guia\n\ntexto" }]);
-    });
-
-    it("não cabe: partes <= limite, cortes em '## ', títulos 'parte N' estáveis", () => {
-        const secao = (n: number) => `## Seção ${n}\n\n${"x".repeat(40)}`;
-        const md = ["# Doc", secao(1), secao(2), secao(3)].join("\n\n");
-        const partes = dividirMarkdown("Doc", md, 100);
-        expect(partes.length).toBeGreaterThan(1);
-        partes.forEach((p, i) => {
-            expect(p.conteudo.length).toBeLessThanOrEqual(100);
-            expect(p.titulo).toBe(`Doc (parte ${i + 1})`);
+describe("planejarAnexos", () => {
+    const b = (t: string) => Buffer.from(t);
+    it("envia o que falta e não mexe no anexo posto à mão", () => {
+        expect(planejarAnexos([{ nome: "a.pdf", conteudo: b("1") }], [{ codigo: "9", nome: "meu.pdf", conteudo: b("x") }])).toEqual({
+            enviar: ["a.pdf"],
+            excluir: [],
         });
-        partes.slice(1).forEach((p) => expect(p.conteudo.startsWith("## ")).toBe(true));
-        expect(partes.map((p) => p.conteudo).join("\n\n")).toBe(md);
     });
+    it("igual: nada a fazer", () => {
+        expect(planejarAnexos([{ nome: "a.pdf", conteudo: b("1") }], [{ codigo: "1", nome: "a.pdf", conteudo: b("1") }])).toEqual({
+            enviar: [],
+            excluir: [],
+        });
+    });
+    it("mesmo tamanho e conteúdo diferente: troca", () => {
+        expect(planejarAnexos([{ nome: "a.pdf", conteudo: b("2") }], [{ codigo: "1", nome: "a.pdf", conteudo: b("1") }])).toEqual({
+            enviar: ["a.pdf"],
+            excluir: ["1"],
+        });
+    });
+    it("rodada anterior parou antes de excluir: só tira a velha", () => {
+        const atuais = [
+            { codigo: "1", nome: "a.pdf", conteudo: b("1") },
+            { codigo: "2", nome: "a.pdf", conteudo: b("2") },
+        ];
+        expect(planejarAnexos([{ nome: "a.pdf", conteudo: b("2") }], atuais)).toEqual({ enviar: [], excluir: ["1"] });
+    });
+});
 
-    it("seção maior que o limite é cortada em parágrafos", () => {
-        const md = ["## Grande", "a".repeat(60), "b".repeat(60), "c".repeat(60)].join("\n\n");
-        const partes = dividirMarkdown("Doc", md, 100);
-        partes.forEach((p) => expect(p.conteudo.length).toBeLessThanOrEqual(100));
-        expect(partes.map((p) => p.conteudo).join("\n\n")).toBe(md);
+describe("lerAnexos", () => {
+    it("arquivo que falta para tudo e diz como gerar", () => {
+        expect(() => lerAnexos([{ titulo: "X", anexos: ["nao-existe/x.pdf"] }])).toThrow(/nao-existe\/x\.pdf.*npm run documentos/);
+    });
+    it("lê o conteúdo com o nome do arquivo", () => {
+        const [a] = lerAnexos([{ titulo: "X", anexos: ["docs/README.md"] }]).get("X")!;
+        expect(a.nome).toBe("README.md");
+        expect(a.conteudo.length).toBeGreaterThan(0);
     });
 });
 
@@ -168,7 +182,7 @@ describe("conteúdo de docs/projeto-erp", () => {
         ...c.fases.flatMap((f) => [f.nome, f.entrega]),
         ...c.tarefas.flatMap((t) => [t.titulo, t.descricao, t.prontoQuando]),
         ...c.requisitos.map((r) => r.texto),
-        ...c.biblioteca.map((i) => i.titulo),
+        ...c.biblioteca.flatMap((i) => [i.titulo, i.texto]),
     ];
 
     it("requisitos com tipo válido e texto até 1000 caracteres", () => {
@@ -200,9 +214,13 @@ describe("conteúdo de docs/projeto-erp", () => {
             expect(f.entrega.length).toBeLessThanOrEqual(300);
         }
         for (const i of c.biblioteca) {
-            expect(i.conteudo.length).toBeLessThanOrEqual(50000);
+            expect(["todos", "gestao"]).toContain(i.sigilo);
+            expect(i.anexos.length).toBeGreaterThan(0);
             expect(i.titulo.length).toBeLessThanOrEqual(160);
         }
+    });
+    it("só o manual é aberto a todos", () => {
+        expect(c.biblioteca.filter((i) => i.sigilo === "todos").map((i) => i.titulo)).toEqual(["Manual de uso"]);
     });
     it("requisito retirado não continua na lista atual", () => {
         const chave = (r: { tipo: string; texto: string }) => `${r.tipo}\n${r.texto}`;

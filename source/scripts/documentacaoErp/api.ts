@@ -2,6 +2,8 @@
 export type Api = {
     chamar: (metodo: string, caminho: string, corpo?: unknown) => Promise<{ status: number; dados: any }>;
     exigir: (metodo: string, caminho: string, corpo?: unknown) => Promise<any>;
+    baixar: (caminho: string) => Promise<Buffer>;
+    enviarArquivo: (caminho: string, nome: string, conteudo: Buffer) => Promise<any>;
 };
 
 export function criarApi(base: string, obterToken: () => string | null): Api {
@@ -28,5 +30,22 @@ export function criarApi(base: string, obterToken: () => string | null): Api {
         }
         return r.dados;
     };
-    return { chamar, exigir };
+    const comArquivo = async (metodo: string, caminho: string, extra: RequestInit = {}) => {
+        const r = await fetch(base + caminho, {
+            ...extra,
+            method: metodo,
+            headers: { ...(extra.headers as Record<string, string>), "access-token": obterToken() ?? "" },
+        });
+        if (!r.ok) throw new Error(`${metodo} ${caminho} respondeu ${r.status}: ${(await r.text()).slice(0, 300)}`);
+        return r;
+    };
+    const baixar = async (caminho: string) => Buffer.from(await (await comArquivo("GET", caminho)).arrayBuffer());
+    const enviarArquivo = async (caminho: string, nome: string, conteudo: Buffer) => {
+        const r = await comArquivo("POST", caminho, {
+            headers: { "Content-Type": "application/octet-stream", "X-Nome-Arquivo": encodeURIComponent(nome) },
+            body: new Uint8Array(conteudo),
+        });
+        return r.json();
+    };
+    return { chamar, exigir, baixar, enviarArquivo };
 }

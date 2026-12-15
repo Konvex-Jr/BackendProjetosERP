@@ -30,6 +30,7 @@
         "test:integracao": "jest --runInBand --testMatch '**/test/integracao/**/*.int.ts'",
         "clean": "rm -rf dist/*/",
         "dados:ficticios": "node scripts/dados-ficticios.mjs",
+        "documentos": "bash scripts/pdf/documentos.sh",
         "documentacao:erp": "node dist/source/scripts/documentacaoErp.js",
         "dev:docker": "docker compose -f docker-compose.dev.yml up -d --build",
         "lint": "eslint .",

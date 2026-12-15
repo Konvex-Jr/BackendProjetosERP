@@ -6,13 +6,14 @@
  *   API_URL=http://localhost:5002 ERP_EMAIL=... ERP_SENHA=... npm run documentacao:erp [-- --gravar]
  *   Produção: --gravar --confirmar.
  */
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { basename, resolve } from "node:path";
 import { criarApi, Api } from "./documentacaoErp/api";
 import {
     Acao,
-    dividirMarkdown,
+    AnexoDesejado,
     ordenarFases,
+    planejarAnexos,
     planejarPorChave,
     planejarRequisitos,
     RequisitoDesejado,
@@ -52,37 +53,34 @@ type ProjetoConteudo = {
 };
 type FaseConteudo = { nome: string; entrega: string; cor: string };
 type TarefaConteudo = { titulo: string; fase: string; descricao: string; prontoQuando: string; inicio: string; conclusao: string | null };
-type ItemConteudo = { titulo: string; arquivo: string; sigilo: string; link: string };
-type ItemPronto = { titulo: string; conteudo: string; sigilo: string; links: string[] };
+type ItemConteudo = { titulo: string; texto: string; sigilo: string; anexos: string[] };
 
 // Compilado roda de dist/source/scripts; nos testes, de source/scripts.
 const RAIZ = resolve(__dirname, __dirname.includes("/dist/") ? "../../.." : "../..");
 const PASTA = resolve(RAIZ, "docs/projeto-erp");
 const ler = <T>(arquivo: string): T => JSON.parse(readFileSync(resolve(PASTA, arquivo), "utf8"));
 
+/** Lê os anexos de cada item. Faltou algum: para antes de qualquer gravação. */
+export function lerAnexos(itens: { titulo: string; anexos: string[] }[], raiz = RAIZ): Map<string, AnexoDesejado[]> {
+    const faltam = itens.flatMap((i) => i.anexos).filter((a) => !existsSync(resolve(raiz, a)));
+    if (faltam.length) throw new Error(`Faltam arquivos: ${faltam.join(", ")}. Gere com "npm run documentos".`);
+    return new Map(itens.map((i) => [i.titulo, i.anexos.map((a) => ({ nome: basename(a), conteudo: readFileSync(resolve(raiz, a)) }))]));
+}
+
 export function carregarConteudo() {
-    const biblioteca = ler<ItemConteudo[]>("biblioteca.json").flatMap((i) =>
-        dividirMarkdown(i.titulo, readFileSync(resolve(RAIZ, i.arquivo), "utf8").trim()).map((p): ItemPronto => ({
-            titulo: p.titulo,
-            conteudo: p.conteudo,
-            sigilo: i.sigilo,
-            links: [i.link],
-        })),
-    );
     return {
         projeto: ler<ProjetoConteudo>("projeto.json"),
         fases: ler<FaseConteudo[]>("fases.json"),
         tarefas: ler<TarefaConteudo[]>("tarefas.json"),
         requisitos: ler<RequisitoDesejado[]>("requisitos.json"),
         antigos: ler<RequisitoDesejado[]>("requisitos-antigos.json"),
-        biblioteca,
+        biblioteca: ler<ItemConteudo[]>("biblioteca.json"),
     };
 }
 
 const dia = (v: unknown) => (typeof v === "string" ? v.slice(0, 10) : null);
 // A tela manda datas ao meio-dia de São Paulo; o mesmo aqui evita trocar o dia.
 const meioDia = (d: string) => `${d}T15:00:00.000Z`;
-const mesmaLista = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
 
 function mostrar(titulo: string, acoes: Acao<any>[], rotulo: (item: any) => string) {
     const r = resumir(acoes);
@@ -103,6 +101,7 @@ async function buscarProjeto(api: Api, nome: string) {
 async function main() {
     const opcoes = lerOpcoes(process.argv.slice(2), process.env);
     const c = carregarConteudo();
+    const anexos = lerAnexos(c.biblioteca);
     let token: string | null = null;
     const api = criarApi(opcoes.api, () => token);
     const login = await api.exigir("POST", "/auth/login", { email: opcoes.email, senha: opcoes.senha });
@@ -269,31 +268,65 @@ async function main() {
 
     // Biblioteca, ligada ao projeto.
     const itensAtuais: any[] = await api.exigir("GET", `/biblioteca?projeto=${cod}`);
-    const titulosBiblioteca = ler<ItemConteudo[]>("biblioteca.json").map((i) => i.titulo);
     const acoesItens = planejarPorChave(
         c.biblioteca,
         itensAtuais.map((i) => ({
             codigo: i.codigo,
             chave: i.titulo,
-            igual: (d: ItemPronto) => i.conteudo === d.conteudo && i.sigilo === d.sigilo && mesmaLista(i.links ?? [], d.links),
+            igual: (d: ItemConteudo) => i.conteudo === d.texto && i.sigilo === d.sigilo,
         })),
         (d) => d.titulo,
-        // Sobra de um documento da lista: o próprio título ou uma parte dele ("Título (parte N)").
-        (chave) => titulosBiblioteca.some((t) => chave === t || chave.startsWith(`${t} (parte `)),
     );
     mudancas += mostrar("Biblioteca", acoesItens, (d) => d.titulo);
+    const codigoItem = new Map<string, string>(itensAtuais.map((i) => [i.titulo, i.codigo]));
     if (opcoes.gravar) {
         for (const a of acoesItens) {
-            if (a.tipo === "excluir") await api.exigir("DELETE", `/biblioteca/${a.codigo}`);
             if (a.tipo !== "criar" && a.tipo !== "atualizar") continue;
-            const corpo = { ...a.item, tags: TAGS, codigoProjeto: cod };
-            if (a.tipo === "criar") await api.exigir("POST", "/biblioteca", corpo);
+            const { titulo, texto, sigilo } = a.item;
+            const atual = itensAtuais.find((i) => i.titulo === titulo);
+            const corpo = { titulo, conteudo: texto, sigilo, links: atual?.links ?? [], tags: atual?.tags ?? TAGS, codigoProjeto: cod };
+            if (a.tipo === "criar") codigoItem.set(titulo, (await api.exigir("POST", "/biblioteca", corpo)).codigo);
             else await api.exigir("PUT", `/biblioteca/${a.codigo}`, corpo);
         }
     }
+    mudancas += await acertarAnexos(api, c.biblioteca, anexos, codigoItem, opcoes.gravar);
 
     if (mudancas === 0) console.log("\nNada a mudar.");
     else console.log(opcoes.gravar ? "\nGravado." : "\nNada gravado. Rode com --gravar.");
+}
+
+/** Deixa os anexos de cada item iguais aos arquivos locais. Envia o novo antes de excluir o velho. */
+async function acertarAnexos(
+    api: Api,
+    itens: ItemConteudo[],
+    anexos: Map<string, AnexoDesejado[]>,
+    codigoItem: Map<string, string>,
+    gravar: boolean,
+): Promise<number> {
+    console.log("\nAnexos:");
+    let mudancas = 0;
+    for (const { titulo } of itens) {
+        const desejados = anexos.get(titulo) ?? [];
+        const codigo = codigoItem.get(titulo);
+        const ficha = codigo ? await api.exigir("GET", `/biblioteca/${codigo}`) : { anexos: [] };
+        const atuais = [];
+        for (const a of ficha.anexos ?? []) {
+            if (desejados.some((d) => d.nome === a.nome)) {
+                atuais.push({ codigo: a.codigo, nome: a.nome, conteudo: await api.baixar(`/anexos/${a.codigo}`) });
+            }
+        }
+        const plano = planejarAnexos(desejados, atuais);
+        for (const nome of plano.enviar) console.log(`  enviar: ${nome} (${titulo})`);
+        if (plano.excluir.length) console.log(`  excluir versão antiga: ${plano.excluir.length} (${titulo})`);
+        mudancas += plano.enviar.length + plano.excluir.length;
+        if (!gravar) continue;
+        for (const d of desejados.filter((x) => plano.enviar.includes(x.nome))) {
+            await api.enviarArquivo(`/biblioteca/${codigo}/anexos`, d.nome, d.conteudo);
+        }
+        for (const velho of plano.excluir) await api.exigir("DELETE", `/anexos/${velho}`);
+    }
+    if (!mudancas) console.log("  iguais");
+    return mudancas;
 }
 
 /** Leva a tarefa à situação do conteúdo: concluída na data real, ou aberta. */
