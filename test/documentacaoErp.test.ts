@@ -1,3 +1,4 @@
+import { lerOpcoes } from "../source/scripts/documentacaoErp";
 import { dividirMarkdown, planejarPorChave, planejarRequisitos, resumir } from "../source/scripts/documentacaoErp/planejar";
 
 type Doc = { titulo: string; texto: string };
@@ -97,5 +98,23 @@ describe("resumir", () => {
             excluir: 1,
             manter_ligado: 0,
         });
+    });
+});
+
+describe("lerOpcoes", () => {
+    const env = { API_URL: "http://localhost:5002", ERP_EMAIL: "a@b.c", ERP_SENHA: "x" };
+    const prod = { ...env, API_URL: "https://erp.konvexjr.com.br/api" };
+
+    it("falta senha: recusa", () => {
+        expect(() => lerOpcoes([], { ...env, ERP_SENHA: "" })).toThrow(/ERP_SENHA/);
+    });
+    it("produção com --gravar sem --confirmar: recusa", () => {
+        expect(() => lerOpcoes(["--gravar"], prod)).toThrow(/--confirmar/);
+    });
+    it("produção sem --gravar: aceita e não grava", () => {
+        expect(lerOpcoes([], prod)).toEqual({ api: prod.API_URL, email: "a@b.c", senha: "x", gravar: false });
+    });
+    it("produção com --gravar --confirmar: grava", () => {
+        expect(lerOpcoes(["--gravar", "--confirmar"], prod).gravar).toBe(true);
     });
 });
