@@ -66,7 +66,7 @@ Você recebe um e-mail quando ganha uma tarefa, quando alguém pede a sua aprova
 
 ### Pedir ajuda dentro do sistema
 
-Clique no **Dash**, o mascote no canto da tela. Ele mostra como a tela funciona, refaz o passeio e envia a sua sugestão ou problema para a diretoria.
+Clique no **Dash**, o mascote no fim do menu (no celular, na barra de baixo). Ele mostra como a tela funciona, refaz o passeio e envia a sua sugestão ou problema para a diretoria.
 
 ## 3. Tarefas
 
@@ -108,7 +108,7 @@ Arraste o cartão. No celular, segure um instante antes de arrastar. No quadro d
 - **Comentários:** você apaga os seus. Quem lidera o projeto e a gestão apagam qualquer um.
 - **Histórico:** mostra quem mudou o quê, e quando.
 
-Edita a tarefa quem a criou e quem está acima de quem a criou. Fase, horas, dependências e requisitos só mudam pelo líder e pela gestão.
+Edita a tarefa quem a criou e quem está acima de quem a criou. Fase, dependências e requisitos só mudam pelo líder e pela gestão.
 
 ### Excluir e recuperar
 
