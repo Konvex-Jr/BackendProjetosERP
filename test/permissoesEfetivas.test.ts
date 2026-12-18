@@ -81,4 +81,39 @@ describe("permissoesEfetivas (sessão 31a)", () => {
         expect(efetivas.cargo).toBeNull();
         expect(ordenar(efetivas.permissoes)).toEqual(ordenar(PADRAO_MEMBRO));
     });
+
+    describe("área e cargo únicos (sessão 37)", () => {
+        async function montar(comParticipar: boolean, areaDaPessoa: "pessoas" | "projetos") {
+            const { f, pessoa } = await contexto();
+            const projetos = await f.criarAreaRepository().criar(new Area("Projetos", null, true, "area-proj", true, true));
+            const pessoas = await f.criarAreaRepository().criar(new Area("Pessoas", null, true, "area-pes"));
+            const base = PADRAO_GERENTE.filter((p) => p !== Permissao.PROJETOS_PARTICIPAR);
+            const gerente = await f
+                .criarCargoRepository()
+                .criar(new Cargo("Gerente", true, "cargo-g", false, 3, comParticipar ? [...base, Permissao.PROJETOS_PARTICIPAR] : base));
+            await f.criarCargoRepository().criar(new Cargo("Assessor", true, "cargo-a", false, 4, PADRAO_MEMBRO));
+            const area = areaDaPessoa === "pessoas" ? pessoas : projetos;
+            await f.criarPeriodoAreaRepository().criar(new PeriodoArea(pessoa.codigo, area, gerente, dia("2026-01-01"), null, null));
+            return { efetivas: await permissoesEfetivas(pessoa, f), projetos };
+        }
+
+        test("gerente de Pessoas com participar: Assessor em Projetos, sem aprovar", async () => {
+            const { efetivas, projetos } = await montar(true, "pessoas");
+            expect(efetivas.cargo?.posicao).toBe(3);
+            expect(efetivas.cargoEmProjetos).toEqual({ codigo: "cargo-a", nome: "Assessor", posicao: 4, codigoArea: projetos.codigo });
+            expect(efetivas.permissoes).not.toContain(Permissao.TAREFAS_APROVAR);
+            expect(efetivas.cargoExibido).toEqual({ nome: "Gerente", area: "Pessoas" });
+        });
+
+        test("gerente de Pessoas sem participar: nada em Projetos", async () => {
+            const { efetivas } = await montar(false, "pessoas");
+            expect(efetivas.cargoEmProjetos).toBeNull();
+        });
+
+        test("gerente em Projetos: cargo em Projetos é o Gerente", async () => {
+            const { efetivas } = await montar(true, "projetos");
+            expect(efetivas.cargoEmProjetos?.codigo).toBe("cargo-g");
+            expect(efetivas.permissoes).toContain(Permissao.TAREFAS_APROVAR);
+        });
+    });
 });

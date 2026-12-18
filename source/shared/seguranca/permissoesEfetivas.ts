@@ -46,16 +46,9 @@ function maisAlto<T extends { cargo: { posicao: number } | null }>(periodos: rea
     return melhor;
 }
 
-/**
- * Cargo que a tela mostra (spec 32a, seção 7): Diretor ou Gerente (ou Presidente) em qualquer área, o mais alto;
- * senão Assessor de uma área fora de Projetos; senão o de Projetos ("Assessor · Projetos").
- */
-export function cargoExibido(periodosAbertos: readonly PeriodoArea[], areas: readonly Area[]): CargoExibido | null {
-    const comCargo = periodosAbertos.filter((p) => p.aberto && p.cargo);
-    const projetos = arvoreObrigatoria(areas);
-    const gestao = maisAlto(comCargo.filter((p) => p.cargo!.posicao <= 3));
-    const fora = comCargo.find((p) => !projetos.has(p.area.codigo));
-    const escolhido = gestao ?? fora ?? maisAlto(comCargo);
+/** Cargo que a tela mostra (sessão 37): o do período aberto da pessoa e a área dele ("Gerente", "Pessoas"). */
+export function cargoExibido(periodosAbertos: readonly PeriodoArea[], _areas?: readonly Area[]): CargoExibido | null {
+    const escolhido = maisAlto(periodosAbertos.filter((p) => p.aberto && p.cargo));
     return escolhido ? { nome: escolhido.cargo!.nome, area: escolhido.area.nome } : null;
 }
 
@@ -87,10 +80,20 @@ export async function permissoesEfetivas(
     const arvore = arvoreObrigatoria(areas);
     const alto = maisAlto(comCargo);
     // Sem área obrigatória (instalação sem a 032 aplicada a dados): tudo vem do cargo mais alto, como na 31a.
-    const emProjetos = arvore.size ? maisAlto(comCargo.filter((x) => arvore.has(x.periodo.area.codigo))) : alto;
+    let emProjetos = arvore.size ? maisAlto(comCargo.filter((x) => arvore.has(x.periodo.area.codigo))) : alto;
+    let participante: CargoDaPessoa | null = null;
+    // Sessão 37: quem é de outra área e tem `projetos.participar` age em Projetos como Assessor.
+    if (!emProjetos && alto && !alto.cargo.ehPresidente() && alto.cargo.permissoes.includes(Permissao.PROJETOS_PARTICIPAR)) {
+        const areaObrigatoria = areas.find((a) => a.obrigatoria && a.ativa);
+        const assessor = [...cargos.values()].find((c) => c.ativo && c.posicao === 4 && c.nome.toLowerCase() === "assessor");
+        if (areaObrigatoria && assessor) {
+            participante = { codigo: assessor.codigo, nome: assessor.nome, posicao: assessor.posicao, codigoArea: areaObrigatoria.codigo };
+            emProjetos = { periodo: alto.periodo, cargo: assessor };
+        }
+    }
     const resultado = {
         cargo: daPessoa(alto),
-        cargoEmProjetos: daPessoa(emProjetos),
+        cargoEmProjetos: participante ?? daPessoa(emProjetos),
         cargoExibido: cargoExibido(abertos, areas),
     };
 

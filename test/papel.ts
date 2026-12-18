@@ -91,8 +91,9 @@ export async function darCargo(factory: RepositoryFactoryInterface, usuario: Usu
         (await cargos.criar(new Cargo(NOMES_CARGO[papel], true, undefined, false, POSICOES[papel], PERMISSOES[papel])));
     const areas = factory.criarAreaRepository();
     const area = (await areas.listar()).find((a) => a.nome === "Área de teste") ?? (await areas.criar(new Area("Área de teste")));
-    await factory
-        .criarPeriodoAreaRepository()
-        .criar(new PeriodoArea(usuario.codigo, area, cargo, new Date("2026-01-01T00:00:00.000Z"), null, null));
+    // Sessão 37: um período aberto por pessoa; o novo cargo substitui o aberto.
+    const periodos = factory.criarPeriodoAreaRepository();
+    for (const aberto of await periodos.listarAbertosDe([usuario.codigo])) await periodos.excluir(aberto.codigo);
+    await periodos.criar(new PeriodoArea(usuario.codigo, area, cargo, new Date("2026-01-01T00:00:00.000Z"), null, null));
     return cargo;
 }
