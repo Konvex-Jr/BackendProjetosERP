@@ -472,6 +472,14 @@
         "conclusao": "2026-12-18"
     },
     {
+        "titulo": "Revisão visual",
+        "fase": "Acabamento",
+        "descricao": "",
+        "prontoQuando": "Todas as telas no mesmo visual: foco visível, janelas acessíveis pelo teclado, listas enxutas e perfil em três blocos",
+        "inicio": "2026-12-15",
+        "conclusao": "2026-12-18"
+    },
+    {
         "titulo": "Sessão 37: área e cargo só o atual",
         "fase": "Próximas",
         "descricao": "",
