@@ -23,8 +23,8 @@ const silencio = () => undefined;
 const ordenar = (l: readonly string[]) => [...l].sort();
 
 // "tarefas.aprovar" entrou no catálogo na 032 (este teste para na 031).
-/** Permissões de migrações posteriores: `tarefas.aprovar` (032) e as de relatórios (039). */
-const DEPOIS = ["tarefas.aprovar", "relatorios.verTodos", "relatorios.verDaArea", "sugestoes.ver"];
+/** Permissões de migrações posteriores: `tarefas.aprovar` (032) e as de relatórios (039), `projetos.participar` (042). */
+const DEPOIS = ["tarefas.aprovar", "relatorios.verTodos", "relatorios.verDaArea", "sugestoes.ver", "projetos.participar"];
 const semDa032 = (lista: readonly string[]) => lista.filter((p) => !DEPOIS.includes(p));
 /** Na 031 a diretoria ainda tinha `config.dificuldade` (saiu do catálogo na 033). */
 const comDificuldade = (lista: readonly string[]) => [...lista, "config.dificuldade"];
@@ -118,12 +118,16 @@ descrever("migração 030 sobre a 029", () => {
         expect(await posicaoDo(misto)).toBe(3);
         expect(ordenar(await permissoesDo(misto))).toEqual(ordenar(semDa032(PADRAO_GERENTE)));
         expect(await posicaoDo(assessor)).toBe(4);
-        expect(ordenar(await permissoesDo(assessor))).toEqual(ordenar(PADRAO_MEMBRO));
+        expect(ordenar(await permissoesDo(assessor))).toEqual(ordenar(semDa032(PADRAO_MEMBRO)));
         expect(await posicaoDo(encerrado)).toBe(4);
 
         const conjuntos = (await pool.query("SELECT conjunto, permissao FROM conjunto_permissoes")).rows;
-        expect(ordenar(conjuntos.filter((c) => c.conjunto === "sem_cargo").map((c) => c.permissao))).toEqual(ordenar(PADRAO_MEMBRO));
-        expect(ordenar(conjuntos.filter((c) => c.conjunto === "trainee").map((c) => c.permissao))).toEqual(ordenar(PADRAO_TRAINEE));
+        expect(ordenar(conjuntos.filter((c) => c.conjunto === "sem_cargo").map((c) => c.permissao))).toEqual(
+            ordenar(semDa032(PADRAO_MEMBRO)),
+        );
+        expect(ordenar(conjuntos.filter((c) => c.conjunto === "trainee").map((c) => c.permissao))).toEqual(
+            ordenar(semDa032(PADRAO_TRAINEE)),
+        );
 
         const colunas = async (tabela: string) =>
             (await pool.query("SELECT column_name FROM information_schema.columns WHERE table_name = $1", [tabela])).rows.map(
@@ -171,7 +175,7 @@ descrever("migração 030 sobre a 029", () => {
         await ate029();
         await expect(aplicarMigracoes(pool, PASTA, silencio)).resolves.not.toThrow();
         expect((await pool.query("SELECT count(*)::int AS n FROM conjunto_permissoes")).rows[0].n).toBe(
-            PADRAO_MEMBRO.length + PADRAO_TRAINEE.length,
+            semDa032(PADRAO_MEMBRO).length + semDa032(PADRAO_TRAINEE).length,
         );
     }, 60000);
 });

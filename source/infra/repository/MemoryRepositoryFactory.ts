@@ -115,7 +115,12 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
     private readonly permissoesRepository = new PermissoesRepositoryMemory();
     private readonly classeProjetoRepository = new ClasseProjetoRepositoryMemory();
     private readonly regrasPrecificacaoRepository = new RegrasPrecificacaoRepositoryMemory();
-    private readonly periodoAreaRepository = new PeriodoAreaRepositoryMemory();
+    private readonly periodoAreaRepository = new PeriodoAreaRepositoryMemory({
+        areas: this.areaRepository,
+        cargos: this.cargoRepository,
+        permissoes: this.permissoesRepository,
+        usuarios: () => this.usuarioRepository,
+    });
     private readonly pedidoPeriodoRepository = new PedidoPeriodoRepositoryMemory();
     private readonly refreshTokenRepository = new RefreshTokenRepositoryMemory();
     private readonly linkSenhaRepository = new LinkSenhaRepositoryMemory();

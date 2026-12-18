@@ -114,6 +114,7 @@ export const MODULOS: Modulo[] = [
             Permissao.PROJETOS_EDITAR,
             Permissao.PROJETOS_EXCLUIR,
             Permissao.PROJETOS_LIDERAR,
+            Permissao.PROJETOS_PARTICIPAR,
             Permissao.CLIENTES_VER,
         ],
         menu: [
