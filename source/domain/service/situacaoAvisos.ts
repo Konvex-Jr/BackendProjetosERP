@@ -29,26 +29,8 @@ export interface CapacitacaoDoAviso {
     hora: string;
 }
 
-/** Pedido de período como o sininho o mostra (sessão 34a). Datas `AAAA-MM-DD`, como as demais do sininho. */
-export interface PedidoDoAviso {
-    codigo: string;
-    area: { codigo: string; nome: string };
-    cargo: { codigo: string; nome: string } | null;
-    inicio: string;
-    fim: string;
-}
-
-/** Pedido de período pendente que quem lê pode decidir agora (sessão 34a); leva ao perfil de `pessoa`. */
-export interface PeriodoParaAprovar {
-    motivo: "periodo_para_aprovar";
-    pessoa: PessoaDoAviso;
-    pedido: PedidoDoAviso;
-    pedidoEm: string;
-}
-
 /** Item de "Precisa de você" (sessão 32c, spec 5.1). */
 export type ItemAcao =
-    | PeriodoParaAprovar
     | { motivo: "atrasada"; dias: number; tarefa: TarefaDoAviso }
     | { motivo: "para_aprovar"; pedidoPor: PessoaDoAviso | null; pedidoEm: string; tarefa: TarefaDoAviso; podeAprovar: true }
     | { motivo: "vence_hoje" | "vence_amanha"; tarefa: TarefaDoAviso }
@@ -80,8 +62,6 @@ export function montarAcao(e: {
     hoje: Date;
     tarefas: Tarefa[];
     paraAprovar: PedidoParaAprovar[];
-    /** Pedidos de período já conferidos (pendentes e que a pessoa pode decidir). */
-    periodosParaAprovar?: PeriodoParaAprovar[];
     capacitacoes: Capacitacao[];
 }): ItemAcao[] {
     const hojeDia = noDia(e.hoje).getTime();
@@ -113,7 +93,6 @@ export function montarAcao(e: {
             podeAprovar: true,
         });
     }
-    itens.push(...[...(e.periodosParaAprovar ?? [])].sort((a, b) => a.pedidoEm.localeCompare(b.pedidoEm)));
     for (const t of hoje) itens.push({ motivo: "vence_hoje", tarefa: tarefaDoAviso(t) });
     for (const t of doAmanha) itens.push({ motivo: "vence_amanha", tarefa: tarefaDoAviso(t) });
 

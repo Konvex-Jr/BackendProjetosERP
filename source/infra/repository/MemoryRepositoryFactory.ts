@@ -40,7 +40,6 @@ import ArmazenamentoFotosMemoria from "../arquivos/ArmazenamentoFotosMemoria";
 import AreaRepositoryMemory from "./memory/AreaRepositoryMemory";
 import CargoRepositoryMemory from "./memory/CargoRepositoryMemory";
 import PeriodoAreaRepositoryMemory from "./memory/PeriodoAreaRepositoryMemory";
-import PedidoPeriodoRepositoryMemory from "./memory/PedidoPeriodoRepositoryMemory";
 import LinkSenhaRepositoryMemory from "./memory/LinkSenhaRepositoryMemory";
 import RefreshTokenRepositoryMemory from "./memory/RefreshTokenRepositoryMemory";
 import ComentarioTarefaRepositoryMemory from "./memory/ComentarioTarefaRepositoryMemory";
@@ -121,7 +120,6 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
         permissoes: this.permissoesRepository,
         usuarios: () => this.usuarioRepository,
     });
-    private readonly pedidoPeriodoRepository = new PedidoPeriodoRepositoryMemory();
     private readonly refreshTokenRepository = new RefreshTokenRepositoryMemory();
     private readonly linkSenhaRepository = new LinkSenhaRepositoryMemory();
     private readonly avisoRepository = new AvisoRepositoryMemory();
@@ -200,10 +198,6 @@ export default class MemoryRepositoryFactory implements RepositoryFactoryInterfa
 
     criarPeriodoAreaRepository() {
         return this.periodoAreaRepository;
-    }
-
-    criarPedidoPeriodoRepository() {
-        return this.pedidoPeriodoRepository;
     }
 
     criarComentarioTarefaRepository() {
