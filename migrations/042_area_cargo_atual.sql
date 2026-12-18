@@ -38,7 +38,7 @@ BEGIN
           INTO escolhido
           FROM periodos_area p
           LEFT JOIN cargos c ON c.codigo = p.cargo_codigo
-         WHERE p.usuario_codigo = pessoa.codigo AND (p.fim IS NULL OR p.fim > hoje)
+         WHERE p.usuario_codigo = pessoa.codigo AND (p.fim IS NULL OR p.fim > hoje) AND p.inicio <= hoje
          ORDER BY CASE
                       WHEN c.posicao = 1 THEN 1
                       WHEN c.posicao = 2 AND EXISTS (SELECT 1 FROM arvore_042 t WHERE t.codigo = p.area_codigo) THEN 2
@@ -50,17 +50,17 @@ BEGIN
                   p.inicio
          LIMIT 1;
 
+        -- Os demais abertos saem primeiro (libera o dia para o novo período na mesma área). Início no futuro nunca fica.
+        DELETE FROM periodos_area
+         WHERE usuario_codigo = pessoa.codigo AND codigo IS DISTINCT FROM escolhido.codigo AND (fim IS NULL OR fim > hoje) AND inicio >= hoje;
+        UPDATE periodos_area SET fim = hoje
+         WHERE usuario_codigo = pessoa.codigo AND codigo IS DISTINCT FROM escolhido.codigo AND (fim IS NULL OR fim > hoje);
+
         IF escolhido.codigo IS NULL THEN
             INSERT INTO periodos_area (usuario_codigo, area_codigo, cargo_codigo, inicio)
             VALUES (pessoa.codigo, area_obr, assessor, hoje);
             CONTINUE;
         END IF;
-
-        -- Os demais abertos saem primeiro (libera o dia para o novo período na mesma área).
-        DELETE FROM periodos_area
-         WHERE usuario_codigo = pessoa.codigo AND codigo <> escolhido.codigo AND (fim IS NULL OR fim > hoje) AND inicio >= hoje;
-        UPDATE periodos_area SET fim = hoje
-         WHERE usuario_codigo = pessoa.codigo AND codigo <> escolhido.codigo AND (fim IS NULL OR fim > hoje);
 
         IF escolhido.mantem THEN
             UPDATE periodos_area SET fim = NULL WHERE codigo = escolhido.codigo;
@@ -72,6 +72,12 @@ BEGIN
             VALUES (pessoa.codigo, escolhido.area_codigo, assessor, hoje);
         END IF;
     END LOOP;
+
+    -- Quem não está na EJ não ganha período novo; só não pode ficar com período aberto.
+    DELETE FROM periodos_area p USING usuarios u
+     WHERE u.codigo = p.usuario_codigo AND u.status::text NOT IN ('ativo', 'trainee') AND p.fim IS NULL AND p.inicio >= hoje;
+    UPDATE periodos_area p SET fim = hoje FROM usuarios u
+     WHERE u.codigo = p.usuario_codigo AND u.status::text NOT IN ('ativo', 'trainee') AND p.fim IS NULL;
 END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS periodos_area_um_aberto ON periodos_area (usuario_codigo) WHERE fim IS NULL;

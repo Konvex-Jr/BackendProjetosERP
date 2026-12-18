@@ -42,7 +42,7 @@ descrever("migração 038", () => {
                 [id.pessoa],
             )
         ).codigo;
-        await aplicarMigracoes(pool, PASTA, silencio);
+        await aplicarMigracoes(pool, pastaAte("042"), silencio);
     });
 
     afterAll(async () => {

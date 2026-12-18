@@ -116,6 +116,22 @@ descrever("migração 042", () => {
             ]);
             p.inativo = await pessoa("Inativo", "inativo");
             await periodo(p.inativo, id.pessoas, id.diretor, "2024-01-01", "2024-06-01");
+            p.gerentePessoas = await pessoa("GerentePessoas");
+            await periodo(p.gerentePessoas, id.pessoas, id.gerente, "2024-03-01");
+            await periodo(p.gerentePessoas, id.projetos, id.assessor, "2024-03-01");
+            p.doisGerentes = await pessoa("DoisGerentes");
+            await periodo(p.doisGerentes, id.inovacao, id.gerente, "2024-03-01");
+            await periodo(p.doisGerentes, id.comercial, id.gerente, "2024-04-01");
+            p.trainee = await pessoa("Trainee", "trainee");
+            await periodo(p.trainee, id.projetos, id.assessor, "2024-03-01");
+            p.futuro = await pessoa("Futuro");
+            await periodo(p.futuro, id.execucao, id.assessor, "2024-03-01");
+            await periodo(p.futuro, id.comercial, id.diretor, "2099-01-01");
+            p.soFuturo = await pessoa("SoFuturo");
+            await periodo(p.soFuturo, id.comercial, id.diretor, "2099-01-01");
+            p.inativoAberto = await pessoa("InativoAberto", "inativo");
+            await periodo(p.inativoAberto, id.pessoas, id.diretor, "2024-01-01");
+            await periodo(p.inativoAberto, id.comercial, null, "2024-02-01");
             await migrar();
         });
 
@@ -168,6 +184,35 @@ descrever("migração 042", () => {
         it("inativo não muda", async () => {
             expect(await todosOsPeriodos(p.inativo)).toEqual([
                 { area: "Pessoas", cargo: "Diretor", inicio: "2024-01-01", fim: "2024-06-01" },
+            ]);
+        });
+
+        it("gerente de fora de Projetos fica só com o cargo de gerente", async () => {
+            expect(await abertos(p.gerentePessoas)).toEqual([{ area: "Pessoas", cargo: "Gerente", inicio: "2024-03-01" }]);
+        });
+
+        it("com dois gerentes fica o de fora da árvore de Projetos", async () => {
+            expect(await abertos(p.doisGerentes)).toEqual([{ area: "Comercial", cargo: "Gerente", inicio: "2024-04-01" }]);
+        });
+
+        it("trainee com Assessor em Projetos mantém o período", async () => {
+            expect(await abertos(p.trainee)).toEqual([{ area: "Projetos", cargo: "Assessor", inicio: "2024-03-01" }]);
+        });
+
+        it("período com início no futuro nunca é o que fica", async () => {
+            expect(await abertos(p.futuro)).toEqual([{ area: "Execução", cargo: "Assessor", inicio: "2024-03-01" }]);
+            expect(await todosOsPeriodos(p.futuro)).toHaveLength(1);
+        });
+
+        it("só com período futuro: Assessor em Projetos desde hoje, o futuro apagado", async () => {
+            expect(await todosOsPeriodos(p.soFuturo)).toEqual([{ area: "Projetos", cargo: "Assessor", inicio: hoje, fim: null }]);
+        });
+
+        it("inativo com períodos abertos (um sem cargo) fica sem nenhum aberto e a migração passa", async () => {
+            expect(await abertos(p.inativoAberto)).toEqual([]);
+            expect(await todosOsPeriodos(p.inativoAberto)).toEqual([
+                { area: "Pessoas", cargo: "Diretor", inicio: "2024-01-01", fim: hoje },
+                { area: "Comercial", cargo: null, inicio: "2024-02-01", fim: hoje },
             ]);
         });
 
