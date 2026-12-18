@@ -219,7 +219,7 @@ Tarefa em análise aparece no seu sininho. **Aprovar** conclui. Para devolver, a
 
 1. Em **Cronograma**, clique em **Nova fase** e diga o que fica pronto nela.
 2. Use **Adicionar tarefa** dentro da fase: título, início e prazo.
-3. Na ficha da tarefa, complete horas, dependências e o "pronto quando".
+3. Na ficha da tarefa, ligue as dependências e os requisitos.
 
 Fins de semana, feriados nacionais e pausas da Konvex não contam como dias úteis.
 
