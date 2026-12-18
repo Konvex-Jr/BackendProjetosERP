@@ -127,7 +127,12 @@ export default class ConsultarRelatorios {
             this.factory.criarCapacitacaoRepository().listar(),
             projetosRepo.listarLiderancas(),
         ]);
-        const periodos = await this.factory.criarPeriodoAreaRepository().listarDasAreas(areas.map((a) => a.codigo));
+        const periodoRepo = this.factory.criarPeriodoAreaRepository();
+        const periodos = [
+            ...(await periodoRepo.listarDasAreas(areas.map((a) => a.codigo))),
+            // Quem é de outra área e participa de Projetos conta na área obrigatória (virtual, só leitura).
+            ...(await periodoRepo.listarParticipantesDeProjetos()),
+        ];
 
         const dados: DadosRelatorio = {
             areas,

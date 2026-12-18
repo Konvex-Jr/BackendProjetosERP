@@ -166,7 +166,7 @@ describe("GerirPeriodosArea", () => {
         ).rejects.toMatchObject({ codigo: "SAIDA_NO_FUTURO" });
     });
 
-    test("dois cargos ao mesmo tempo em áreas diferentes: passa (um cargo por área, sessão 32a)", async () => {
+    test("segundo período aberto em outra área: 409 PERIODO_ABERTO_DUPLICADO (um período aberto por pessoa, sessão 37)", async () => {
         const { gerir, membro, gerente, projetos, marketing, assessor } = await contexto();
         await gerir.criar(
             membro.codigo,
@@ -179,6 +179,6 @@ describe("GerirPeriodosArea", () => {
                 { codigoArea: marketing.codigo, codigoCargo: assessor.codigo, inicio: dia("2026-03-01") },
                 gerente.codigo,
             ),
-        ).resolves.toBeDefined();
+        ).rejects.toMatchObject({ codigo: "PERIODO_ABERTO_DUPLICADO" });
     });
 });

@@ -166,9 +166,6 @@ describe("área Projetos obrigatória", () => {
             }),
         ).rejects.toMatchObject({ codigo: "PERIODO_AREA_OBRIGATORIA", codigoHttp: 400 });
         await expect(gerir.excluir(ana.codigo, noProjetos.codigo)).rejects.toMatchObject({ codigo: "PERIODO_AREA_OBRIGATORIA" });
-        // Com período aberto em Inovação (subárea), pode encerrar o de Projetos.
-        await e.periodo(ana, e.inovacao, e.assessor);
-        await expect(gerir.excluir(ana.codigo, noProjetos.codigo)).resolves.toBeUndefined();
     });
 });
 

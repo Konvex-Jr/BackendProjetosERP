@@ -8,6 +8,7 @@ import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import PgConexao from "../../source/infra/database/PgConexao";
 import DatabaseRepositoryFactory from "../../source/infra/repository/DatabaseRepositoryFactory";
 import Area from "../../source/domain/entity/Area";
+import Cargo from "../../source/domain/entity/Cargo";
 import PeriodoArea from "../../source/domain/entity/PeriodoArea";
 import Projeto from "../../source/domain/entity/Projeto";
 import Usuario from "../../source/domain/entity/Usuario";
@@ -36,7 +37,8 @@ descrever("relatórios contra PostgreSQL", () => {
         ana = new Usuario("Ana", "ana@teste.com", true, "hash", new SenioridadeUsuario("pleno", "Pleno", 75));
         await factory.criarUsuarioRepository().criar(ana);
         const area = await factory.criarAreaRepository().criar(new Area("Marketing"));
-        await factory.criarPeriodoAreaRepository().criar(new PeriodoArea(ana.codigo, area, null, dia("2026-01-01"), null, null));
+        const cargo = await factory.criarCargoRepository().criar(new Cargo("Assessor rel", true, undefined, false, 4));
+        await factory.criarPeriodoAreaRepository().criar(new PeriodoArea(ana.codigo, area, cargo, dia("2026-01-01"), null, null));
         projeto = await factory.criarProjetoRepository().criar(
             new Projeto("Site", "d", dia("2026-09-01"), dia("2026-12-30"), undefined, [ana], crypto.randomUUID()).copiar({
                 area,

@@ -73,7 +73,7 @@ describe("Status de pessoa (RF-011, RN-01)", () => {
         expect(perfil.projetosAtuais).toHaveLength(1);
     });
 
-    it("a saída encerra períodos mesmo com dois cargos sobrepostos de dados antigos", async () => {
+    it("a saída encerra o período aberto (sessão 37: um por pessoa)", async () => {
         const { factory, membro } = await criarContexto();
         const a = await factory.criarAreaRepository().criar(new Area("Projetos"));
         const b = await factory.criarAreaRepository().criar(new Area("Marketing"));
@@ -81,7 +81,7 @@ describe("Status de pessoa (RF-011, RN-01)", () => {
         const periodos = factory.criarPeriodoAreaRepository();
         const inicio = new Date("2026-02-01T00:00:00.000Z");
         await periodos.criar(new PeriodoArea(membro.codigo, a, cargo, inicio, null, null));
-        await periodos.criar(new PeriodoArea(membro.codigo, b, cargo, inicio, null, null));
+        await periodos.criar(new PeriodoArea(membro.codigo, b, cargo, new Date("2025-02-01T00:00:00.000Z"), inicio, null));
         const saida = new Date("2026-09-01T00:00:00.000Z");
         const resultado = await new AlterarStatusPessoa(factory).execute({
             codigo: membro.codigo,
@@ -90,7 +90,7 @@ describe("Status de pessoa (RF-011, RN-01)", () => {
             dataSaida: saida,
             encerrarParticipacoes: false,
         });
-        expect(resultado.periodosEncerrados).toBe(2);
+        expect(resultado.periodosEncerrados).toBe(1);
     });
 });
 

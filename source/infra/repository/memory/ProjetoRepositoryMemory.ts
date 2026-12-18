@@ -129,7 +129,10 @@ export default class ProjetoRepositoryMemory implements ProjetoRepositoryInterfa
 
         const areas = await this.areas.listar();
         const daEquipe = gerais.flatMap((p) => [...areasDaEquipeDoGeral(p.area!.codigo, areas)]);
-        const periodosDosGerais = await this.periodos.listarDasAreas([...new Set(daEquipe)]);
+        let periodosDosGerais = await this.periodos.listarDasAreas([...new Set(daEquipe)]);
+        if (gerais.some((p) => areas.find((a) => a.codigo === p.area!.codigo)?.obrigatoria)) {
+            periodosDosGerais = [...periodosDosGerais, ...(await this.periodos.listarParticipantesDeProjetos())];
+        }
         const periodosQueLideram = await this.periodos.listarAbertosQueLideram();
         const usuarios = new Map<string, Usuario>();
         for (const codigo of new Set(periodosDosGerais.map((p) => p.codigoUsuario))) {
