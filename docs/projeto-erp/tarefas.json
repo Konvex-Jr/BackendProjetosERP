@@ -470,13 +470,5 @@
         "prontoQuando": "Área e cargo atuais no cadastro, histórico gravado sozinho e aprovação na primeira entrada",
         "inicio": "2026-12-15",
         "conclusao": null
-    },
-    {
-        "titulo": "Tirar o histórico de cargos e atribuir só permissão",
-        "fase": "Próximas",
-        "descricao": "Ideia de 15/12, a conversar antes da sessão 37.",
-        "prontoQuando": "Decidir com a gestão se as permissões passam a ser dadas direto à pessoa",
-        "inicio": "2026-12-15",
-        "conclusao": null
     }
 ]
