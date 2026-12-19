@@ -3,16 +3,18 @@ import StatusPessoa, { STATUS_COM_ACESSO, STATUS_NA_EJ } from "../enum/StatusPes
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import SenioridadeUsuario from "./SenioridadeUsuario";
-import Area from "./Area";
-import Cargo from "./Cargo";
 import { aniversarioDe } from "../service/aniversario";
 
-/** Área em que a pessoa está agora: um período em aberto (spec 23, seção 5). */
+/** Sessão 37: a área e o cargo atuais (o período aberto); a gestão muda no cadastro. */
 export interface AreaAtual {
-    area: Area;
-    cargo: Cargo | null;
-    inicio: Date;
-    codigoPeriodo: string;
+    codigo: string;
+    nome: string;
+}
+
+export interface CargoAtual {
+    codigo: string;
+    nome: string;
+    posicao: number;
 }
 
 /** Campos do perfil da pessoa além dos dados de acesso (RF-010). */
@@ -36,9 +38,10 @@ export interface DetalhesPessoa {
     fimTrainee?: Date | null;
     /** Ingresso na faculdade, `AAAA/1` ou `AAAA/2` (conferido em dadosPessoa; sessão 25b). */
     ingresso?: string | null;
-    /** Vem dos períodos (preencherAreasAtuais); a pessoa não grava área nem cargo. */
-    areas?: AreaAtual[];
-    /** Sessão 32a: o cargo que a tela mostra ("Gerente · Pessoas"); vem dos períodos, como `areas`. */
+    /** Vêm do período aberto (preencherAreasAtuais); só a gestão muda, pelo cadastro (sessão 37). */
+    areaAtual?: AreaAtual | null;
+    cargoAtual?: CargoAtual | null;
+    /** Sessão 32a: o cargo que a tela mostra (nome e área); vem do período aberto, como `areaAtual`. */
     cargoExibido?: { nome: string; area: string } | null;
     dataEntrada?: Date | null;
     dataSaida?: Date | null;
@@ -78,7 +81,8 @@ export default class Usuario {
     readonly motivoSaida: string | null;
     readonly fimTrainee: Date | null;
     readonly ingresso: string | null;
-    readonly areas: AreaAtual[];
+    readonly areaAtual: AreaAtual | null;
+    readonly cargoAtual: CargoAtual | null;
     readonly cargoExibido: { nome: string; area: string } | null;
     readonly dataEntrada: Date | null;
     readonly dataSaida: Date | null;
@@ -116,7 +120,8 @@ export default class Usuario {
         this.motivoSaida = textoOuNulo(detalhes.motivoSaida);
         this.fimTrainee = detalhes.fimTrainee ?? null;
         this.ingresso = textoOuNulo(detalhes.ingresso);
-        this.areas = detalhes.areas ?? [];
+        this.areaAtual = detalhes.areaAtual ?? null;
+        this.cargoAtual = detalhes.cargoAtual ?? null;
         this.cargoExibido = detalhes.cargoExibido ?? null;
         this.dataEntrada = detalhes.dataEntrada ?? null;
         this.dataSaida = detalhes.dataSaida ?? null;
@@ -158,7 +163,8 @@ export default class Usuario {
             motivoSaida: pick("motivoSaida"),
             fimTrainee: pick("fimTrainee"),
             ingresso: pick("ingresso"),
-            areas: pick("areas"),
+            areaAtual: pick("areaAtual"),
+            cargoAtual: pick("cargoAtual"),
             cargoExibido: pick("cargoExibido"),
             dataEntrada: pick("dataEntrada"),
             dataSaida: pick("dataSaida"),
@@ -203,7 +209,8 @@ export default class Usuario {
             motivoSaida: this.motivoSaida,
             fimTrainee: this.fimTrainee,
             ingresso: this.ingresso,
-            areas: this.areas,
+            areaAtual: this.areaAtual,
+            cargoAtual: this.cargoAtual,
             cargoExibido: this.cargoExibido,
             dataEntrada: this.dataEntrada,
             dataSaida: this.dataSaida,

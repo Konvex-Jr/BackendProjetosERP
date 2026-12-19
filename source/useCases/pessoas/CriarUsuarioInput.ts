@@ -10,4 +10,7 @@ export default interface CriarUsuarioInput extends EntradaPerfilPessoa {
     ativo?: boolean;
     /** Ativo ou Trainee (padrão: Ativo). */
     status?: StatusPessoa;
+    /** Sessão 37: área e cargo atuais; sem os dois, Assessor na área obrigatória (a rota exige os dois). */
+    codigoArea?: string | null;
+    codigoCargo?: string | null;
 }

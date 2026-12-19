@@ -1,3 +1,5 @@
+import Area from "../source/domain/entity/Area";
+import Cargo from "../source/domain/entity/Cargo";
 import { hash } from "bcrypt";
 import Usuario from "../source/domain/entity/Usuario";
 import StatusPessoa from "../source/domain/enum/StatusPessoa";
@@ -112,10 +114,12 @@ describe("Trainee", () => {
             curso: "Engenharia Elétrica",
         };
 
-        it("sem perfil fixo (31a): perfil no corpo é ignorado e o trainee entra sem cargo", async () => {
+        it("sem perfil fixo (31a): perfil no corpo é ignorado", async () => {
+            const area = await ctx.factory.criarAreaRepository().criar(new Area("Projetos", null, true, undefined, true, true));
+            const cargo = await ctx.factory.criarCargoRepository().criar(new Cargo("Assessor", true, undefined, false, 4));
             const r = await servidor.chamar("post", "/usuarios", {
                 usuario: ctx.gerente,
-                corpo: { ...dados, status: "trainee", perfil: "gerente" },
+                corpo: { ...dados, status: "trainee", perfil: "gerente", codigoArea: area.codigo, codigoCargo: cargo.codigo },
             });
             expect(r.status).toBe(200);
             expect(r.corpo.perfil).toBeUndefined();

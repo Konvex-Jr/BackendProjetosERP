@@ -1,7 +1,7 @@
 import { v4 as uuid } from "uuid";
 import Area from "./Area";
 import Cargo from "./Cargo";
-import StatusPessoa, { STATUS_NA_EJ } from "../enum/StatusPessoa";
+
 import { hoje } from "../../shared/datas";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
@@ -109,32 +109,3 @@ export function erroSobreposicao(conflito: Intervalo | null): ErroValidacao {
         : M.SOBREPOSTO_SEM_DATAS;
     return new ErroValidacao(mensagem, "PERIODO_SOBREPOSTO");
 }
-
-/**
- * Regras que dependem de outros períodos e da pessoa. `anterior` é a versão gravada do período
- * em edição (null se novo): área/cargo inativos só barram quando mudam.
- */
-export function validarNovoPeriodo(
-    periodo: PeriodoArea,
-    outros: PeriodoArea[],
-    anterior: PeriodoArea | null,
-    pessoa: { status: StatusPessoa; dataSaida: Date | null },
-): void {
-    const conflito = outros.find((o) => o.codigo !== periodo.codigo && o.area.codigo === periodo.area.codigo && sobrepoe(o, periodo));
-    if (conflito) throw erroSobreposicao(conflito);
-    if (!periodo.area.ativa && periodo.area.codigo !== anterior?.area.codigo) throw new ErroValidacao(M.AREA_INATIVA, "AREA_INATIVA");
-    // Área desativada: o período antigo pode ter as datas corrigidas, mas não volta a ficar aberto.
-    if (!periodo.area.ativa && periodo.aberto && anterior && !anterior.aberto) {
-        throw new ErroValidacao(M.AREA_INATIVA_NAO_REABRE, "AREA_INATIVA_NAO_REABRE");
-    }
-    if (periodo.cargo && !periodo.cargo.ativo && periodo.cargo.codigo !== anterior?.cargo?.codigo) {
-        throw new ErroValidacao(M.CARGO_INATIVO, "CARGO_INATIVO");
-    }
-    if (periodo.aberto && !STATUS_NA_EJ.includes(pessoa.status)) throw new ErroValidacao(M.PESSOA_FORA_DA_EJ, "PESSOA_FORA_DA_EJ");
-    if (periodo.fim && pessoa.dataSaida && periodo.fim.getTime() > pessoa.dataSaida.getTime()) {
-        throw new ErroValidacao(M.FIM_DEPOIS_DA_SAIDA, "FIM_DEPOIS_DA_SAIDA");
-    }
-}
-
-// Sessão 32a: um cargo por área (era um por pessoa, 24a). Dois períodos na mesma área ao mesmo tempo já são
-// barrados pela sobreposição (PERIODO_SOBREPOSTO); cargos em áreas diferentes convivem.

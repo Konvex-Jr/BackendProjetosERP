@@ -281,7 +281,8 @@ describe("Perfil completo", () => {
         const r = await servidor.chamar("put", "/auth/perfil", { usuario: ctx.membro, corpo: { dataEntrada: "2025-03-10T15:00:00.000Z" } });
         expect(r.status).toBe(200);
         expect(String(r.corpo.dataEntrada).slice(0, 10)).toBe("2025-03-10");
-        const periodo = await servidor.chamar("post", "/usuarios/usr-ana/periodos", { usuario: ctx.membro, corpo: {} });
-        expect(periodo.status).toBe(403);
+        // Área e cargo seguem com a gestão (sessão 37: pelo cadastro).
+        const cargo = await servidor.chamar("put", "/usuarios/usr-ana", { usuario: ctx.membro, corpo: { codigoCargo: "qualquer" } });
+        expect(cargo.status).toBe(403);
     });
 });

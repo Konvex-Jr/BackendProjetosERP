@@ -16,7 +16,6 @@ import { cargoExibido, permissoesEfetivas } from "../source/shared/seguranca/per
 import { acessoAoProjeto } from "../source/shared/seguranca/visibilidadeProjetos";
 import { UsuarioAutenticado } from "../source/shared/seguranca/permissoes";
 import CriarUsuario from "../source/useCases/pessoas/CriarUsuario";
-import GerirPeriodosArea from "../source/useCases/pessoas/GerirPeriodosArea";
 import SalvarArea from "../source/useCases/config/SalvarArea";
 import { preencherAreasAtuais } from "../source/useCases/pessoas/areasAtuais";
 
@@ -116,26 +115,6 @@ describe("cargo que aparece na lista de pessoas", () => {
     });
 });
 
-describe("um cargo por área", () => {
-    test("dois períodos na mesma área ao mesmo tempo: 400 PERIODO_SOBREPOSTO", async () => {
-        const e = await estrutura();
-        const gil = await e.pessoa("Gil");
-        const gerir = new GerirPeriodosArea(e.factory);
-        await gerir.criar(
-            gil.codigo,
-            { codigoArea: e.marketing.codigo, codigoCargo: e.gerente.codigo, inicio: dia("2026-02-01") },
-            gil.codigo,
-        );
-        await expect(
-            gerir.criar(
-                gil.codigo,
-                { codigoArea: e.marketing.codigo, codigoCargo: e.assessor.codigo, inicio: dia("2026-03-01") },
-                gil.codigo,
-            ),
-        ).rejects.toMatchObject({ codigo: "PERIODO_SOBREPOSTO" });
-    });
-});
-
 describe("área Projetos obrigatória", () => {
     test("pessoa nova ganha período de Assessor em Projetos desde a entrada", async () => {
         const e = await estrutura();
@@ -150,22 +129,6 @@ describe("área Projetos obrigatória", () => {
         expect(periodos.map((p) => [p.area.nome, p.cargo?.nome, p.inicio, p.fim])).toEqual([
             ["Projetos", "Assessor", dia("2026-03-02"), null],
         ]);
-    });
-
-    test("encerrar ou excluir o único período na árvore de Projetos de quem está na EJ: 400 PERIODO_AREA_OBRIGATORIA", async () => {
-        const e = await estrutura();
-        const ana = await e.pessoa("Ana");
-        const noProjetos = await e.periodo(ana, e.projetos, e.assessor);
-        const gerir = new GerirPeriodosArea(e.factory);
-        await expect(
-            gerir.editar(ana.codigo, noProjetos.codigo, {
-                codigoArea: e.projetos.codigo,
-                codigoCargo: e.assessor.codigo,
-                inicio: dia("2026-02-01"),
-                fim: dia("2026-05-01"),
-            }),
-        ).rejects.toMatchObject({ codigo: "PERIODO_AREA_OBRIGATORIA", codigoHttp: 400 });
-        await expect(gerir.excluir(ana.codigo, noProjetos.codigo)).rejects.toMatchObject({ codigo: "PERIODO_AREA_OBRIGATORIA" });
     });
 });
 

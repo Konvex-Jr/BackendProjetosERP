@@ -174,6 +174,11 @@ export default class PeriodoAreaRepositoryDatabase implements PeriodoAreaReposit
                 throw new ErroConflito(MENSAGENS_DE_ERRO.PERIODO.ABERTO_DUPLICADO, "PERIODO_ABERTO_DUPLICADO");
             }
             if (violacaoDeExclusao(erro)) throw erroSobreposicao(await this.conflitoCom(periodo));
+            // Dois abertos da mesma pessoa gravados ao mesmo tempo: o índice da 042 e a exclusão de sobreposição podem
+            // travar um ao outro (40P01). É a mesma corrida do índice; a outra gravação passou.
+            if (periodo.aberto && (erro as { code?: string } | null)?.code === "40P01") {
+                throw new ErroConflito(MENSAGENS_DE_ERRO.PERIODO.ABERTO_DUPLICADO, "PERIODO_ABERTO_DUPLICADO");
+            }
             throw erro;
         }
     }

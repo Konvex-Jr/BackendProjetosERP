@@ -87,11 +87,30 @@ descrever("conta e senha contra PostgreSQL", () => {
         }
     });
 
+    /** Sessão 37: o convite leva área e cargo (a área ativa e o Assessor; banco novo sem pessoas não tem Projetos). */
+    const areaECargo = async () => {
+        await pool.query("INSERT INTO areas (nome) SELECT 'Área de teste' WHERE NOT EXISTS (SELECT 1 FROM areas WHERE ativa)");
+        await pool.query(
+            "INSERT INTO cargos (nome, posicao) SELECT 'Assessor', 4 WHERE NOT EXISTS (SELECT 1 FROM cargos WHERE nome = 'Assessor')",
+        );
+        const { rows } = await pool.query(
+            `SELECT (SELECT codigo FROM areas WHERE ativa ORDER BY obrigatoria DESC, nome LIMIT 1) AS area,
+                    (SELECT codigo FROM cargos WHERE nome = 'Assessor') AS cargo`,
+        );
+        return { codigoArea: rows[0].area, codigoCargo: rows[0].cargo };
+    };
+
     test("convite: e-mail de fora do domínio é 400; o link nunca aparece na resposta", async () => {
         const fora = await chamar(
             "POST",
             "/usuarios",
-            { nome: "Fora", email: "fora@gmail.com", perfil: "gerente", codigoSenioridade: "lideranca", curso: "Engenharia Mecânica" },
+            {
+                nome: "Fora",
+                email: "fora@gmail.com",
+                codigoSenioridade: "lideranca",
+                curso: "Engenharia Mecânica",
+                ...(await areaECargo()),
+            },
             { "access-token": tokenDiretora },
         );
         expect(fora.status).toBe(400);
@@ -99,7 +118,13 @@ descrever("conta e senha contra PostgreSQL", () => {
         const criada = await chamar(
             "POST",
             "/usuarios",
-            { nome: "Nova Pessoa", email: EMAIL_NOVA, perfil: "gerente", codigoSenioridade: "lideranca", curso: "Engenharia Mecânica" },
+            {
+                nome: "Nova Pessoa",
+                email: EMAIL_NOVA,
+                codigoSenioridade: "lideranca",
+                curso: "Engenharia Mecânica",
+                ...(await areaECargo()),
+            },
             { "access-token": tokenDiretora },
         );
         expect(criada.status).toBe(200);

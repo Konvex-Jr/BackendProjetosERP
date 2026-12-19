@@ -11,6 +11,7 @@ import Usuario from "../../source/domain/entity/Usuario";
 import SenioridadeUsuario from "../../source/domain/entity/SenioridadeUsuario";
 import Area from "../../source/domain/entity/Area";
 import Cargo from "../../source/domain/entity/Cargo";
+import { hoje } from "../../source/shared/datas";
 import PeriodoArea from "../../source/domain/entity/PeriodoArea";
 import { ErroValidacao } from "../../source/shared/erros/ErroValidacao";
 import { preencherAreasAtuais } from "../../source/useCases/pessoas/areasAtuais";
@@ -64,27 +65,23 @@ descrever("períodos nas áreas contra PostgreSQL", () => {
         expect((await cargos.buscarPorCodigo(assessor.codigo))!.lideraArea).toBe(true);
     });
 
-    test("trocar o cargo (32a): encerra e abre na mesma data numa transação, sem esbarrar no EXCLUDE", async () => {
+    test("mudar área e cargo (37): fecha hoje e abre hoje numa transação; duas mudanças ao mesmo tempo deixam um aberto só", async () => {
         const rui = await novaPessoa("Rui");
-        const assessor = await factory.criarCargoRepository().criar(new Cargo("Assessor da troca"));
-        const atual = await factory
-            .criarPeriodoAreaRepository()
-            .criar(new PeriodoArea(rui.codigo, projetos, assessor, dia("2026-01-10"), null, null));
-        const novo = await new GerirPeriodosArea(factory).trocarCargo(
-            rui.codigo,
-            atual.codigo,
-            { codigoCargo: gerente.codigo, data: dia("2026-06-01") },
-            rui.codigo,
-        );
+        const assessor = await factory.criarCargoRepository().criar(new Cargo("Assessor da troca", true, undefined, false, 4));
+        await factory.criarPeriodoAreaRepository().criar(new PeriodoArea(rui.codigo, projetos, assessor, dia("2026-01-10"), null, null));
+        const mudar = (entrada: object) =>
+            factory.emTransacao((tx) => new GerirPeriodosArea(tx).mudarAreaECargo(rui.codigo, entrada, null));
+        // Aquece o pool: sem isso as transações esperam conectar e não se cruzam.
+        await Promise.all([pool.query("SELECT 1"), pool.query("SELECT 1")]);
+        await Promise.all([mudar({ codigoCargo: gerente.codigo }), mudar({ codigoArea: marketing.codigo })]);
         const lidos = await factory.criarPeriodoAreaRepository().listarDe(rui.codigo);
-        const linhas = lidos.map((p) => [p.cargo?.codigo, p.inicio.toISOString().slice(0, 10), p.fim?.toISOString().slice(0, 10) ?? null]);
-        expect(linhas.sort()).toEqual(
-            [
-                [assessor.codigo, "2026-01-10", "2026-06-01"],
-                [gerente.codigo, "2026-06-01", null],
-            ].sort(),
-        );
-        expect(novo.aberto).toBe(true);
+        const hojeIso = hoje().toISOString().slice(0, 10);
+        expect(lidos.filter((p) => p.aberto)).toHaveLength(1);
+        expect(lidos[0]).toMatchObject({ area: { codigo: marketing.codigo }, cargo: { codigo: gerente.codigo } });
+        expect(lidos.map((p) => [p.inicio.toISOString().slice(0, 10), p.fim?.toISOString().slice(0, 10) ?? null])).toEqual([
+            [hojeIso, null],
+            ["2026-01-10", hojeIso],
+        ]);
         // Não deixa o Rui nas áreas atuais dos testes seguintes.
         for (const p of lidos) await factory.criarPeriodoAreaRepository().excluir(p.codigo);
     });
@@ -112,9 +109,7 @@ descrever("períodos nas áreas contra PostgreSQL", () => {
         expect(await repo.buscarPorCodigo(crypto.randomUUID())).toBeNull();
 
         const [preenchida] = await preencherAreasAtuais(factory, [(await factory.criarUsuarioRepository().buscarPorCodigo(ana.codigo))!]);
-        expect(preenchida.areas.map((a) => [a.area.nome, a.cargo?.nome, a.codigoPeriodo])).toEqual([
-            ["Projetos", "Gerente de Projetos", atual.codigo],
-        ]);
+        expect([preenchida.areaAtual?.nome, preenchida.cargoAtual?.nome]).toEqual(["Projetos", "Gerente de Projetos"]);
         const porArea = await new ListarUsuarios(factory).execute({ codigoArea: projetos.codigo });
         expect(porArea.map((u) => u.codigo)).toEqual([ana.codigo]);
         expect(await new ListarUsuarios(factory).execute({ codigoArea: marketing.codigo })).toEqual([]);

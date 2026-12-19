@@ -1,3 +1,5 @@
+import Area from "../../source/domain/entity/Area";
+import Cargo from "../../source/domain/entity/Cargo";
 import EnvioEmailMemoria from "../../source/infra/email/EnvioEmailMemoria";
 import { criarContexto } from "../fixtures";
 import { subirServidor } from "./servidorTeste";
@@ -10,6 +12,10 @@ describe("Cadastro por convite (HTTP)", () => {
     beforeEach(async () => {
         ctx = await criarContexto();
         envio = ctx.factory.criarEnvioEmail() as EnvioEmailMemoria;
+        // Sessão 37: o convite leva área e cargo.
+        const area = await ctx.factory.criarAreaRepository().criar(new Area("Projetos", null, true, undefined, true, true));
+        const cargo = await ctx.factory.criarCargoRepository().criar(new Cargo("Assessor", true, undefined, false, 4));
+        dados = { ...DADOS, codigoArea: area.codigo, codigoCargo: cargo.codigo };
         servidor = await subirServidor(ctx.factory);
     });
 
@@ -18,7 +24,8 @@ describe("Cadastro por convite (HTTP)", () => {
         await servidor.fechar();
     });
 
-    const dados = {
+    let dados: Record<string, unknown>;
+    const DADOS = {
         nome: "Nova Pessoa",
         email: "nova@dev.konvex",
         perfil: "membro",

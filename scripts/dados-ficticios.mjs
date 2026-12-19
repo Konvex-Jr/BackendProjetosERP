@@ -124,6 +124,53 @@ async function main() {
             ? "1998-07-08"
             : "1998-07-01",
     });
+    // Áreas e cargos antes das pessoas: o convite já leva área e cargo (sessão 37).
+    const areasExistentes = await exigir("GET", "/areas", dir);
+    async function area(nome, pai = null) {
+        const achada = areasExistentes.find((a) => a.nome === nome);
+        if (achada) return achada;
+        const criada = await exigir("POST", "/areas", dir, { nome, codigoAreaPai: pai?.codigo ?? null });
+        areasExistentes.push(criada);
+        return criada;
+    }
+    const cargosExistentes = await exigir("GET", "/cargos", dir);
+    // Sessão 31a: posição e permissões. Gerente = tudo menos o que é só da diretoria (padrão da migração 030).
+    const { catalogo } = await exigir("GET", "/permissoes", dir);
+    const SO_DIRETORIA = [
+        "projetos.abrirTodos",
+        "relatorios.verTodos",
+        "projetos.excluir",
+        "clientes.ver",
+        "areas.liderarTodas",
+        "configuracoes.ver",
+        "config.estrutura",
+        "config.precificacao",
+        "permissoes.gerir",
+    ];
+    const PERMISSOES_GERENTE = catalogo.map((i) => i.chave).filter((c) => !SO_DIRETORIA.includes(c));
+    async function cargo(nome, lideraArea, posicao = 4, permissoes = null) {
+        let achado = cargosExistentes.find((c) => c.nome === nome);
+        if (!achado) {
+            achado = await exigir("POST", "/cargos", dir, { nome, lideraArea, posicao });
+            cargosExistentes.push(achado);
+        }
+        if (permissoes) await exigir("PUT", `/permissoes/${achado.codigo}`, dir, { permissoes });
+        return achado;
+    }
+    const areaProjetos = await area("Projetos");
+    const areaInovacao = await area("Inovação", areaProjetos);
+    const areaExecucao = await area("Execução", areaProjetos);
+    const areaCapacitacao = await area("Capacitação", areaProjetos);
+    // Cargos genéricos da 032 (o cargo fica no período: "Gerente" em Inovação é a gerente de Inovação). Os nomes
+    // antigos ("Gerente de inovação", "Coordenador"...) ficam inativos nos bancos de dev já migrados.
+    const assessor = await cargo("Assessor", false);
+    const gerente = await cargo("Gerente", true, 3, PERMISSOES_GERENTE);
+    await cargo(
+        "Diretor",
+        true,
+        2,
+        catalogo.map((i) => i.chave),
+    );
     const CURSOS = CURSOS_FICTICIOS;
     let contagemPessoas = 0;
     // Sessão 31a: sem perfil fixo; o terceiro argumento é só o rótulo do log. O que a pessoa pode vem do cargo.
@@ -136,6 +183,8 @@ async function main() {
             email,
             codigoSenioridade: "junior",
             curso: CURSOS[n % CURSOS.length],
+            codigoArea: areaProjetos.codigo,
+            codigoCargo: assessor.codigo,
             ...(soCurso
                 ? {}
                 : {
@@ -210,127 +259,25 @@ async function main() {
         console.log(`Aniversariante de hoje: Caio Membro (${nascimentoDoCaio}).`);
     }
 
-    // Áreas, cargos e períodos (sessão 23a). Bia fica em duas áreas e tem um período antigo encerrado.
-    const areasExistentes = await exigir("GET", "/areas", dir);
-    async function area(nome, pai = null) {
-        const achada = areasExistentes.find((a) => a.nome === nome);
-        if (achada) return achada;
-        const criada = await exigir("POST", "/areas", dir, { nome, codigoAreaPai: pai?.codigo ?? null });
-        areasExistentes.push(criada);
-        return criada;
-    }
-    const cargosExistentes = await exigir("GET", "/cargos", dir);
-    // Sessão 31a: posição e permissões. Gerente = tudo menos o que é só da diretoria (padrão da migração 030).
-    const { catalogo } = await exigir("GET", "/permissoes", dir);
-    const SO_DIRETORIA = [
-        "projetos.abrirTodos",
-        "relatorios.verTodos",
-        "projetos.excluir",
-        "clientes.ver",
-        "areas.liderarTodas",
-        "configuracoes.ver",
-        "config.estrutura",
-        "config.precificacao",
-        "permissoes.gerir",
+    // Área e cargo atuais (sessão 37): um de cada por pessoa, pelo cadastro. Quem muda fecha o período hoje e
+    // abre outro (o histórico fica no banco); rodar de novo não muda nada.
+    const ATUAIS = [
+        // Inês lidera Inovação (gerente); Gabi, Gerente em Projetos, lidera Projetos e as subáreas.
+        [ines, areaInovacao, gerente],
+        [gabi, areaProjetos, gerente],
+        [bia, areaExecucao, assessor],
+        [caio, areaExecucao, assessor],
+        // Trainee: as permissões são as do trainee; o cargo só dá o nome.
+        [davi, areaCapacitacao, assessor],
+        // Lia: Gerente em Execução (lidera a área e o geral dela).
+        [lia, areaExecucao, gerente],
     ];
-    const PERMISSOES_GERENTE = catalogo.map((i) => i.chave).filter((c) => !SO_DIRETORIA.includes(c));
-    async function cargo(nome, lideraArea, posicao = 4, permissoes = null) {
-        let achado = cargosExistentes.find((c) => c.nome === nome);
-        if (!achado) {
-            achado = await exigir("POST", "/cargos", dir, { nome, lideraArea, posicao });
-            cargosExistentes.push(achado);
-        }
-        if (permissoes) await exigir("PUT", `/permissoes/${achado.codigo}`, dir, { permissoes });
-        return achado;
-    }
-    const areaProjetos = await area("Projetos");
-    const areaInovacao = await area("Inovação", areaProjetos);
-    const areaExecucao = await area("Execução", areaProjetos);
-    const areaCapacitacao = await area("Capacitação", areaProjetos);
-    // Cargos genéricos da 032 (o cargo fica no período: "Gerente" em Inovação é a gerente de Inovação). Os nomes
-    // antigos ("Gerente de inovação", "Coordenador"...) ficam inativos nos bancos de dev já migrados.
-    const assessor = await cargo("Assessor", false);
-    const gerente = await cargo("Gerente", true, 3, PERMISSOES_GERENTE);
-    await cargo(
-        "Diretor",
-        true,
-        2,
-        catalogo.map((i) => i.chave),
-    );
-    const periodosFicticios = [
-        // Inês lidera Inovação (gerente); Caio é da equipe de Inovação e Execução; Bia fica fora de Inovação.
-        [ines, [[areaInovacao, gerente, -300, null]]],
-        // Gabi: Gerente em Projetos, lidera Projetos e as subáreas.
-        [gabi, [[areaProjetos, gerente, -200, null]]],
-        [
-            bia,
-            [
-                [areaExecucao, assessor, -200, null],
-                [areaCapacitacao, assessor, -400, -200],
-            ],
-        ],
-        [
-            caio,
-            [
-                [areaExecucao, assessor, -120, null],
-                [areaInovacao, null, -90, null], // sem cargo: só um período com cargo por vez (24a)
-            ],
-        ],
-        [davi, [[areaCapacitacao, null, -10, null]]],
-        // Lia: papel de membro na conta, Gerente em Execução (lidera a área e o geral dela).
-        [lia, [[areaExecucao, gerente, -60, null]]],
-    ];
-    for (const [quem, lista] of periodosFicticios) {
-        if ((await exigir("GET", `/usuarios/${quem.codigo}/periodos`, dir)).length) continue;
-        for (const [a, c, ini, fim] of lista) {
-            await exigir("POST", `/usuarios/${quem.codigo}/periodos`, dir, {
-                codigoArea: a.codigo,
-                codigoCargo: c?.codigo ?? null,
-                inicio: dia(ini),
-                fim: fim === null ? null : dia(fim),
-            });
-        }
-        console.log(`Períodos de ${quem.nome} lançados.`);
-    }
-
-    // Bancos que já tinham os dados antigos: tira o período de Bia em Inovação e a raiz de Inês (idempotente).
-    for (const [quem, areaTira] of [
-        [bia, areaInovacao],
-        [ines, areaProjetos],
-    ]) {
-        for (const p of await exigir("GET", `/usuarios/${quem.codigo}/periodos`, dir)) {
-            if (p.area.codigo === areaTira.codigo)
-                await exigir("DELETE", `/usuarios/${quem.codigo}/periodos/${p.codigo}`, dir, undefined, [200, 204]);
-        }
-    }
-    const periodosInes = await exigir("GET", `/usuarios/${ines.codigo}/periodos`, dir);
-    if (!periodosInes.length) {
-        await exigir("POST", `/usuarios/${ines.codigo}/periodos`, dir, {
-            codigoArea: areaInovacao.codigo,
-            codigoCargo: gerente.codigo,
-            inicio: dia(-300),
-            fim: null,
-        });
-    }
-    // Bancos de dev de antes da 032: a Lia ficou Assessor (o Coordenador foi juntado) e não liderava nada.
-    const abertoLia = (await exigir("GET", `/usuarios/${lia.codigo}/periodos`, dir)).find(
-        (p) => p.area.codigo === areaExecucao.codigo && !p.fim,
-    );
-    if (abertoLia && abertoLia.cargo?.codigo !== gerente.codigo) {
-        await exigir("POST", `/usuarios/${lia.codigo}/periodos/${abertoLia.codigo}/troca`, dir, {
-            codigoCargo: gerente.codigo,
-            data: dia(-1),
-        });
-        console.log("Lia passou a Gerente em Execução.");
-    }
-    const periodosCaio = await exigir("GET", `/usuarios/${caio.codigo}/periodos`, dir);
-    if (!periodosCaio.some((p) => p.area.codigo === areaInovacao.codigo)) {
-        await exigir("POST", `/usuarios/${caio.codigo}/periodos`, dir, {
-            codigoArea: areaInovacao.codigo,
-            codigoCargo: null,
-            inicio: dia(-90),
-            fim: null,
-        });
+    const cadastros = new Map((await exigir("GET", "/usuarios", dir)).map((p) => [p.codigo, p]));
+    for (const [quem, a, c] of ATUAIS) {
+        const atual = cadastros.get(quem.codigo);
+        if (atual?.areaAtual?.codigo === a.codigo && atual?.cargoAtual?.codigo === c.codigo) continue;
+        await exigir("PUT", `/usuarios/${quem.codigo}`, dir, { codigoArea: a.codigo, codigoCargo: c.codigo });
+        console.log(`${quem.nome}: ${c.nome} em ${a.nome}.`);
     }
 
     const projetos = await exigir("GET", "/projetos", dir);

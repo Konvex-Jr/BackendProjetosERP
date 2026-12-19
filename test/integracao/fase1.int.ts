@@ -40,7 +40,19 @@ descrever("fase 1 contra PostgreSQL", () => {
 
     /** Cadastra sem senha (como a API faz) e grava a senha direto no banco, para o teste poder entrar. */
     async function criarPessoa(token: string, { senha, ...dados }: Record<string, unknown> & { senha: string; email: string }) {
-        const r = await chamar("POST", "/usuarios", token, dados);
+        // Sessão 37: o convite leva área e cargo. Sem eles no teste: a obrigatória (ou outra ativa; banco novo sem
+        // pessoas não tem Projetos) e o Assessor (ou um cargo de posição 4 criado aqui).
+        await pool.query("INSERT INTO areas (nome) SELECT 'Área de teste' WHERE NOT EXISTS (SELECT 1 FROM areas WHERE ativa)");
+        await pool.query(
+            "INSERT INTO cargos (nome, posicao) SELECT 'Assessor', 4 WHERE NOT EXISTS (SELECT 1 FROM cargos WHERE nome = 'Assessor')",
+        );
+        const padrao = (
+            await pool.query(
+                `SELECT (SELECT codigo FROM areas WHERE ativa ORDER BY obrigatoria DESC, nome LIMIT 1) AS area,
+                        (SELECT codigo FROM cargos WHERE nome = 'Assessor') AS cargo`,
+            )
+        ).rows[0];
+        const r = await chamar("POST", "/usuarios", token, { codigoArea: padrao.area, codigoCargo: padrao.cargo, ...dados });
         await pool.query("UPDATE usuarios SET senha_hash = $1 WHERE email = $2", [await hash(senha, 4), dados.email]);
         return r;
     }
@@ -194,9 +206,9 @@ descrever("fase 1 contra PostgreSQL", () => {
         // Mudar a situação do projeto
         expect((await chamar("PATCH", `/projetos/${cod2}/status`, dir, { status: "concluido" })).status).toBe(200);
 
-        // Membro vê os projetos de que participa
+        // Membro vê os projetos de que participa (sessão 37: o convite o pôs na área Inovação, e ele entra no geral dela)
         const meus = await chamar("GET", `/projetos?codigoUsuario=${membro.corpo.codigo}`, mem);
-        expect(meus.corpo.map((p: any) => p.nome).sort()).toEqual(["Projeto A", "Projeto B"]);
+        expect(meus.corpo.map((p: any) => p.nome).sort()).toEqual(["Inovação geral", "Projeto A", "Projeto B"]);
 
         // Saída da EJ encerra participações e preserva histórico
         const saida = await chamar("PATCH", `/usuarios/${membro.corpo.codigo}/status`, dir, {

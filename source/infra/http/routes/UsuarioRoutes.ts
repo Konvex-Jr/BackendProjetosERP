@@ -22,14 +22,13 @@ import GerirFotoPerfil, { TAMANHO_MAXIMO_FOTO } from "../../../useCases/pessoas/
 import RespostaArquivo from "../RespostaArquivo";
 import RespostaSemConteudo from "../RespostaSemConteudo";
 import ObterPerfilPessoa from "../../../useCases/pessoas/ObterPerfilPessoa";
-import GerirPeriodosArea, { PeriodoAreaEntrada } from "../../../useCases/pessoas/GerirPeriodosArea";
 import { comAreasAtuais } from "../../../useCases/pessoas/areasAtuais";
 import { alvoNaHierarquia, posicoesDosCargos } from "../../../useCases/pessoas/posicaoNaHierarquia";
 import Usuario from "../../../domain/entity/Usuario";
 import { EntradaPerfilPessoa, lerStatusPessoa, pendenciasPerfil } from "../../../useCases/pessoas/dadosPessoa";
 import { exigirAutenticado, exigirPermissao, Permissao, UsuarioAutenticado } from "../../../shared/seguranca/permissoes";
-import { AlvoDaHierarquia, exigirDarCargo, exigirGerirPessoa, podeGerirPessoa } from "../../../shared/seguranca/hierarquia";
-import { lerData, lerDataObrigatoria, lerLista } from "../../../shared/entradas";
+import { AlvoDaHierarquia, exigirGerirPessoa, podeGerirPessoa } from "../../../shared/seguranca/hierarquia";
+import { lerData, lerLista } from "../../../shared/entradas";
 import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 import { ErroProibido } from "../../../shared/erros/ErroProibido";
 import { ErroAplicacao } from "../../../shared/erros/ErroAplicacao";
@@ -42,23 +41,13 @@ function lerSenioridade(body: any): SenioridadeUsuario | null {
     return codigo ? new SenioridadeUsuario(String(codigo), String(body.senioridade?.nome ?? codigo), 0) : null;
 }
 
+/** Sessão 37: área e cargo do cadastro; ausentes ficam undefined (mantêm os atuais). */
+function lerAreaECargo(body: any): { codigoArea?: string; codigoCargo?: string } {
+    const codigo = (valor: unknown) => (valor === undefined || valor === null || valor === "" ? undefined : String(valor));
+    return { codigoArea: codigo(body?.codigoArea), codigoCargo: codigo(body?.codigoCargo) };
+}
+
 /** Campos do perfil presentes no corpo; ausentes ficam undefined (não alteram). */
-function lerCodigoArea(valor: unknown): string {
-    if (typeof valor !== "string" || !valor.trim()) {
-        throw new ErroValidacao(MENSAGENS_DE_ERRO.PERIODO.AREA_OBRIGATORIA, "CAMPO_OBRIGATORIO");
-    }
-    return valor.trim();
-}
-
-function lerPeriodo(body: any): PeriodoAreaEntrada {
-    return {
-        codigoArea: lerCodigoArea(body?.codigoArea),
-        codigoCargo: body?.codigoCargo ? String(body.codigoCargo) : null,
-        inicio: lerDataObrigatoria(body?.inicio, "inicio"),
-        fim: lerData(body?.fim, "fim"),
-    };
-}
-
 function lerPerfil(body: any): EntradaPerfilPessoa {
     const texto = (campo: string) => (body[campo] === undefined ? undefined : body[campo]);
     return {
@@ -124,18 +113,6 @@ export default class UsuarioRoutes implements ModelRoutes {
     /** `pessoas.gerir` e a pessoa abaixo do seu cargo; devolve quem gere. */
     private async exigirGerir(usuario: UsuarioAutenticado | undefined, alvo: Usuario): Promise<UsuarioAutenticado> {
         return exigirGerirPessoa(usuario, await this.alvoNaHierarquia(alvo));
-    }
-
-    /** Período com cargo (31a): só cargos abaixo do seu. Cargo inexistente segue para o caso de uso (404). */
-    private async exigirDarCargoDe(gestor: UsuarioAutenticado, codigoCargo: string | null | undefined): Promise<void> {
-        if (!codigoCargo) return;
-        exigirDarCargo(gestor, await this.repositoryFactory.criarCargoRepository().buscarPorCodigo(codigoCargo));
-    }
-
-    /** Alterar ou excluir um período: o cargo que ele tem hoje também precisa estar abaixo do seu. */
-    private async exigirMexerNoPeriodo(gestor: UsuarioAutenticado, codigoPeriodo: string): Promise<void> {
-        const periodo = await this.repositoryFactory.criarPeriodoAreaRepository().buscarPorCodigo(codigoPeriodo);
-        exigirDarCargo(gestor, periodo?.cargo ?? null);
     }
 
     private async buscarAlvo(codigo: string) {
@@ -312,64 +289,26 @@ export default class UsuarioRoutes implements ModelRoutes {
             return { ...perfil, usuario, podeGerir };
         });
 
-        // Períodos por área (sessão 23a): todos os logados leem, como o perfil; só a gestão grava.
-        this.http.route("get", "/usuarios/:codigo/periodos", true, async (params: any, body: any) => {
-            exigirAutenticado(body.user);
-            return new GerirPeriodosArea(f).listar(params.codigo);
-        });
-
-        this.http.route("post", "/usuarios/:codigo/periodos", true, async (params: any, body: any) => {
-            const alvo = await this.buscarAlvo(params.codigo);
-            const gestor = await this.exigirGerir(body.user, alvo);
-            const entrada = lerPeriodo(body);
-            await this.exigirDarCargoDe(gestor, entrada.codigoCargo);
-            return new GerirPeriodosArea(f).criar(alvo.codigo, entrada, gestor.codigo);
-        });
-
-        this.http.route("put", "/usuarios/:codigo/periodos/:codigoPeriodo", true, async (params: any, body: any) => {
-            const alvo = await this.buscarAlvo(params.codigo);
-            const gestor = await this.exigirGerir(body.user, alvo);
-            const entrada = lerPeriodo(body);
-            await this.exigirMexerNoPeriodo(gestor, params.codigoPeriodo);
-            await this.exigirDarCargoDe(gestor, entrada.codigoCargo);
-            return new GerirPeriodosArea(f).editar(alvo.codigo, params.codigoPeriodo, entrada);
-        });
-
-        // Sessão 32a: promoção sem perder o histórico (encerra o período e abre outro na mesma área com o cargo novo).
-        this.http.route("post", "/usuarios/:codigo/periodos/:codigoPeriodo/troca", true, async (params: any, body: any) => {
-            const alvo = await this.buscarAlvo(params.codigo);
-            const gestor = await this.exigirGerir(body.user, alvo);
-            const codigoCargo = body?.codigoCargo ? String(body.codigoCargo) : null;
-            await this.exigirMexerNoPeriodo(gestor, params.codigoPeriodo);
-            await this.exigirDarCargoDe(gestor, codigoCargo);
-            return new GerirPeriodosArea(f).trocarCargo(
-                alvo.codigo,
-                params.codigoPeriodo,
-                { codigoCargo, data: lerDataObrigatoria(body?.data, "data") },
-                gestor.codigo,
-            );
-        });
-
-        this.http.route("delete", "/usuarios/:codigo/periodos/:codigoPeriodo", true, async (params: any, body: any) => {
-            const alvo = await this.buscarAlvo(params.codigo);
-            const gestor = await this.exigirGerir(body.user, alvo);
-            await this.exigirMexerNoPeriodo(gestor, params.codigoPeriodo);
-            await new GerirPeriodosArea(f).excluir(alvo.codigo, params.codigoPeriodo);
-            return new RespostaSemConteudo();
-        });
-
         this.http.route("get", "/senioridades", true, async () => f.criarSenioridadeRepository().listar());
 
         this.http.route("post", "/usuarios", true, async (_p: any, body: any) => {
-            // Pessoa nova entra sem cargo (abaixo de todos): basta gerir pessoas. O cargo vem depois, pelos períodos.
-            exigirPermissao(body.user, Permissao.PESSOAS_GERIR, MENSAGENS_DE_ERRO.HIERARQUIA.SEM_GERIR_PESSOAS);
-            const criado = await new CriarUsuario(f).execute({
-                nome: body.nome,
-                email: body.email,
-                senioridade: lerSenioridade(body),
-                status: lerStatusPessoa(body.status),
-                ...lerPerfil(body),
-            });
+            // Sessão 37: o convite já leva área e cargo (a tela sugere Projetos e Assessor); só cargos abaixo do seu.
+            const gestor = exigirPermissao(body.user, Permissao.PESSOAS_GERIR, MENSAGENS_DE_ERRO.HIERARQUIA.SEM_GERIR_PESSOAS);
+            const { codigoArea, codigoCargo } = lerAreaECargo(body);
+            if (!codigoArea) throw new ErroValidacao(MENSAGENS_DE_ERRO.PERIODO.AREA_OBRIGATORIA, "AREA_OBRIGATORIA");
+            if (!codigoCargo) throw new ErroValidacao(MENSAGENS_DE_ERRO.PERIODO.CARGO_OBRIGATORIO, "CARGO_OBRIGATORIO");
+            const criado = await new CriarUsuario(f).execute(
+                {
+                    nome: body.nome,
+                    email: body.email,
+                    senioridade: lerSenioridade(body),
+                    status: lerStatusPessoa(body.status),
+                    ...lerPerfil(body),
+                    codigoArea,
+                    codigoCargo,
+                },
+                gestor,
+            );
             return { ...(await this.responderComNascimento(criado.usuario)), conviteEnviado: criado.conviteEnviado };
         });
 
@@ -384,14 +323,18 @@ export default class UsuarioRoutes implements ModelRoutes {
 
         this.http.route("put", "/usuarios/:codigo", true, async (params: any, body: any) => {
             const alvo = await this.buscarAlvo(params.codigo);
-            await this.exigirGerir(body.user, alvo);
-            const editado = await new EditarUsuario(f).execute({
-                codigo: alvo.codigo,
-                nome: body.nome ?? alvo.nome,
-                email: body.email ?? alvo.email,
-                senioridade: lerSenioridade(body),
-                ...lerPerfil(body),
-            });
+            const gestor = await this.exigirGerir(body.user, alvo);
+            const editado = await new EditarUsuario(f).execute(
+                {
+                    codigo: alvo.codigo,
+                    nome: body.nome ?? alvo.nome,
+                    email: body.email ?? alvo.email,
+                    senioridade: lerSenioridade(body),
+                    ...lerPerfil(body),
+                    ...lerAreaECargo(body),
+                },
+                { gestor },
+            );
             return this.responderComNascimento(editado);
         });
 
@@ -399,14 +342,18 @@ export default class UsuarioRoutes implements ModelRoutes {
             const alvo = await this.buscarAlvo(params.codigo);
             const gestor = await this.exigirGerir(body.user, alvo);
             if (gestor.codigo === alvo.codigo) throw new ErroProibido("Você não pode alterar o próprio status.");
-            const resultado = await new AlterarStatusPessoa(f).execute({
-                codigo: alvo.codigo,
-                status: lerStatusPessoa(body.status)!,
-                dataSaida: lerData(body.dataSaida, "dataSaida"),
-                motivoSaida: body.motivoSaida,
-                encerrarParticipacoes: body.encerrarParticipacoes !== false,
-            });
-            // Trainee que vira Ativo continua nas áreas: a resposta traz as atuais.
+            const resultado = await new AlterarStatusPessoa(f).execute(
+                {
+                    codigo: alvo.codigo,
+                    status: lerStatusPessoa(body.status)!,
+                    dataSaida: lerData(body.dataSaida, "dataSaida"),
+                    motivoSaida: body.motivoSaida,
+                    encerrarParticipacoes: body.encerrarParticipacoes !== false,
+                    ...lerAreaECargo(body),
+                },
+                gestor,
+            );
+            // Trainee que vira Ativo continua na área; quem volta à EJ ganha área e cargo (sessão 37).
             return { ...resultado, usuario: await this.responderComNascimento(resultado.usuario) };
         });
 
