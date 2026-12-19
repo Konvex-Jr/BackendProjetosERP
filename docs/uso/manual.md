@@ -202,7 +202,6 @@ Clique na sua foto, no topo.
 
 - **Editar meus dados:** contato, curso, links e apresentação. Os outros veem só o dia e o mês do seu aniversário.
 - **Trocar foto:** JPEG, PNG ou WebP de até 5 MB.
-- **Pedir inclusão de período:** falta uma área ou cargo antigo na sua história? Informe as datas, e quem cuida do seu cadastro aprova ou recusa.
 - **Rever as boas-vindas e os passeios:** o Dash mostra tudo de novo.
 
 ## 9. Liderar um projeto
@@ -236,16 +235,16 @@ Esta parte é de gerentes e da diretoria, conforme as permissões de cada cargo.
 ### Cadastrar uma pessoa
 
 1. Em **Pessoas**, clique em **Nova pessoa**. O e-mail tem de ser da Konvex.
-2. Ela recebe o convite por e-mail. Para reenviar, use os três pontos na linha dela.
-3. No perfil dela, confira **Áreas e cargos**. O cargo define o que ela pode fazer.
+2. Escolha **Área** e **Cargo**. Já vêm Projetos e Assessor. O cargo define o que ela pode fazer.
+3. Ela recebe o convite por e-mail. Para reenviar, use os três pontos na linha dela.
 
 ![Lista de pessoas](../imagens/manual/pessoas.png)
 
 Você só gerencia quem está abaixo do seu cargo.
 
-### Promover ou mudar de cargo
+### Mudar a área ou o cargo
 
-No perfil da pessoa, em **Áreas e cargos**, use **Trocar cargo** no período atual. O histórico fica guardado.
+Em **Pessoas**, edite a pessoa e troque **Área** ou **Cargo**. O histórico fica guardado.
 
 ### Registrar uma saída
 

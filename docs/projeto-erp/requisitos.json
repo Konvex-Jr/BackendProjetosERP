@@ -33,7 +33,7 @@
     },
     {
         "tipo": "RF",
-        "texto": "Pessoas: a pessoa pede a inclusão de um período antigo de área e cargo, e a gestão aprova ou recusa."
+        "texto": "Pessoas: a gestão define a área e o cargo da pessoa no cadastro; o convite já pede os dois."
     },
     {
         "tipo": "RF",
@@ -185,7 +185,7 @@
     },
     {
         "tipo": "RN",
-        "texto": "Acesso: só o presidente altera o próprio cadastro, os próprios períodos e os diretores."
+        "texto": "Acesso: só o presidente altera o próprio cadastro, inclusive área e cargo, e os diretores."
     },
     {
         "tipo": "RN",
@@ -213,15 +213,15 @@
     },
     {
         "tipo": "RN",
-        "texto": "Pessoas: todos estão sempre na área Projetos ou numa subárea dela."
+        "texto": "Pessoas: quem é de outra área participa de Projetos como Assessor, se o cargo tem a permissão Participa da área Projetos."
     },
     {
         "tipo": "RN",
-        "texto": "Pessoas: a pessoa tem um cargo por área e pode estar em várias áreas ao mesmo tempo."
+        "texto": "Pessoas: cada pessoa tem uma área e um cargo só; a mudança fica guardada no histórico."
     },
     {
         "tipo": "RN",
-        "texto": "Pessoas: quem sai da EJ tem os períodos abertos encerrados na data de saída."
+        "texto": "Pessoas: quem sai da EJ deixa a área e o cargo na data de saída; quem volta recebe área e cargo de novo."
     },
     {
         "tipo": "RN",

@@ -7,7 +7,7 @@ Resumo de quem pode o quê. As regras completas, com os códigos de erro, estão
 1. **Permissões do cargo.** Cada cargo tem uma lista de permissões, editada em Configurações. A API lê essa lista do banco a cada requisição, então a mudança vale na hora.
 2. **Relação com o item.** Autor, responsável, líder, integrante da equipe e instrutor têm direitos sobre aquele item, seja qual for o cargo.
 
-O cargo vem do período aberto da pessoa numa área. Em projetos e tarefas vale o cargo na área Projetos; no resto, o cargo mais alto. A presidência pode tudo, e ninguém altera um cargo igual ou acima do seu.
+Cada pessoa tem uma área e um cargo só, e as permissões vêm desse cargo. Quem é de outra área participa de Projetos como Assessor, se o cargo tem a permissão "Participa da área Projetos"; nos projetos e tarefas, vale esse nível. A presidência pode tudo, e ninguém altera um cargo igual ou acima do seu.
 
 ## Quem abre um projeto
 

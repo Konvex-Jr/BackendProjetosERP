@@ -14,5 +14,25 @@
     {
         "tipo": "RN",
         "texto": "Capacitações: só a gestão cria, edita e inscreve outras pessoas."
+    },
+    {
+        "tipo": "RF",
+        "texto": "Pessoas: a pessoa pede a inclusão de um período antigo de área e cargo, e a gestão aprova ou recusa."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Acesso: só o presidente altera o próprio cadastro, os próprios períodos e os diretores."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: todos estão sempre na área Projetos ou numa subárea dela."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: a pessoa tem um cargo por área e pode estar em várias áreas ao mesmo tempo."
+    },
+    {
+        "tipo": "RN",
+        "texto": "Pessoas: quem sai da EJ tem os períodos abertos encerrados na data de saída."
     }
 ]
