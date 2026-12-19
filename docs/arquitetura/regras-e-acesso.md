@@ -54,7 +54,7 @@ Padrões da migração 030 (cada cargo recebeu as permissões do perfil mais bai
 - Permissões e cargo são lidos do banco **a cada requisição**, não do token. Pessoa sem lista de permissões recebe nada (na dúvida, nega).
 - 401 sem login, 403 sem permissão. Itens que a pessoa nem pode saber que existem respondem **404**: item da Biblioteca que ela não lê, tarefa de projeto que ela não abre, anexo de item que ela não lê. O projeto em si não some: quem não vê completo recebe só o cartão (nome, tipo, área do interno, situação, líder e equipe atual); as demais rotas do projeto respondem 403 `PROJETO_SEM_ACESSO`.
 - A API devolve booleanos por item (`podeAlterar`, `podeGerir`, `podeInscrever`…) e a tela obedece. O menu vem de `GET /auth/permissoes`, montado por `menuDoUsuario` em `source/modulos/registro.ts`; o `Layout` do frontend só abre telas que vieram no menu.
-- Login: 5 falhas bloqueiam aquele e-mail naquele IP, e 30 falhas bloqueiam o IP inteiro, por 15 minutos (429; `limiteTentativas.ts`, limites em `LoginUsuario.ts`). Sessão: JWT de 15 min + refresh de 7 dias.
+- Login: 5 falhas bloqueiam aquele e-mail naquele IP, e 30 falhas bloqueiam o IP inteiro, por 15 minutos (429; `limiteTentativas.ts`, limites em `LoginUsuario.ts`). Sessão: JWT de 15 min + refresh de 7 dias. O login leva o mesmo tempo para conta que existe e que não existe. Trocar a senha no perfil: 5 senhas atuais erradas bloqueiam a pessoa por 15 minutos (429).
 
 ## 2. Módulos e regras de negócio
 

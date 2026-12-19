@@ -4,6 +4,7 @@ O que mudou no sistema, nos dois repositórios. O formato segue o [Keep a Change
 
 ## Não publicado
 
+- **Teste de invasão:** o site passa a mandar HSTS e política de conteúdo, o login responde no mesmo tempo para conta que existe e que não existe, a troca de senha limita as tentativas, a busca de pessoas e de projetos procura o texto como foi digitado e as dependências com alerta foram atualizadas.
 - **Área e cargo só o atual:** Cada pessoa tem uma área e um cargo, escolhidos no cadastro; saem a lista de períodos, Trocar cargo e o pedido de período. Quem é de outra área participa de Projetos como Assessor pela permissão nova.
 - **Documentação reorganizada:** pastas por público, README novo e material interno fora do repositório.
 - **Documentos em PDF:** apresentação, manual de uso e documento técnico, anexados na Biblioteca do projeto ERP Konvex.

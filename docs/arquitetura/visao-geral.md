@@ -88,11 +88,11 @@ A própria API roda as rotinas, sem serviço à parte (`source/shared/agendador.
 ## Segurança
 
 - **Identidade.** Senha com bcrypt. O convite (72 horas) e a redefinição (1 hora) usam link de uso único. O token de acesso dura 15 minutos e é assinado com RS256. O de renovação é guardado só como hash. Reapresentar um token já trocado encerra todas as sessões da pessoa.
-- **Tentativas.** Cinco senhas erradas bloqueiam o e-mail naquele endereço de rede por 15 minutos; trinta bloqueiam o endereço.
+- **Tentativas.** Cinco senhas erradas bloqueiam o e-mail naquele endereço de rede por 15 minutos; trinta bloqueiam o endereço. Na troca de senha do perfil, cinco senhas atuais erradas bloqueiam a pessoa pelo mesmo tempo. O login leva o mesmo tempo para conta que existe e que não existe.
 - **Autorização.** Permissões lidas do banco a cada requisição ([ADR 011](../decisoes/011-permissoes-por-cargo.md)), somadas às regras por item. As duas camadas estão em [Regras e acesso](regras-e-acesso.md).
 - **Arquivos.** Até 20 MB, só tipos de uma lista, com o tipo decidido pela extensão. O download sai como anexo, com as regras de leitura do item dono. Fotos de perfil são regravadas pelo servidor e ficam em endereço público impossível de adivinhar.
 - **Google.** A permissão de cada pessoa é cifrada no banco. Só conecta a conta cujo e-mail é o do login.
-- **Navegador.** A API só aceita a origem configurada. API e interface mandam cabeçalhos contra abertura em outra página e contra adivinhação de tipo.
+- **Navegador.** A API só aceita a origem configurada. API e interface mandam cabeçalhos contra abertura em outra página e contra adivinhação de tipo, e pedem ao navegador que só use HTTPS. A interface manda uma política de conteúdo: só executa scripts do próprio endereço e só conversa com a própria API.
 - **Privacidade.** Telefone e e-mail de cliente exigem permissão própria. A data de nascimento inteira só aparece para a pessoa e para quem cuida do cadastro dela. O sistema pede aos buscadores para não ser listado.
 
 O que ainda falta está em [Dívida técnica](divida-tecnica.md).

@@ -377,6 +377,18 @@
     },
     {
         "tipo": "RNF",
+        "texto": "Segurança: o site só é aberto por HTTPS e só executa scripts do próprio endereço."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: o login responde no mesmo tempo para conta que existe e que não existe."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: trocar a senha no perfil bloqueia por 15 minutos depois de 5 senhas atuais erradas."
+    },
+    {
+        "tipo": "RNF",
         "texto": "Dados: backup do banco e dos anexos antes de cada publicação, com restauração testada a cada três meses."
     },
     {
