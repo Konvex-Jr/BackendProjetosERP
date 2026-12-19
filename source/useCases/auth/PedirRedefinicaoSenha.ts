@@ -23,6 +23,7 @@ export default class PedirRedefinicaoSenha {
             const minutos = Math.ceil(espera / 60);
             throw new ErroMuitasTentativas(
                 `Muitas tentativas de login. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`,
+                espera,
             );
         }
         this.limite.registrarFalha(ip);

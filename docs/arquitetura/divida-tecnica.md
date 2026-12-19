@@ -1,13 +1,13 @@
 # Dívida técnica
 
-O que está aberto, conferido no código em 15/12/2026. Resolveu um item? Tire daqui no mesmo PR.
+O que está aberto, conferido no código em 18/12/2026. Resolveu um item? Tire daqui no mesmo PR.
 
 ## Segurança
 
 | Item | Por que importa | Caminho |
 | --- | --- | --- |
 | Containers rodam como root | Uma falha na aplicação daria mais poder dentro do container | `USER` nos dois Dockerfiles, ajustando o dono da pasta de anexos |
-| Teste de invasão ainda não feito | A auditoria de novembro foi de código, não um ataque simulado | Está no plano do projeto |
+| Telefone e e-mail pessoal visíveis a todos os logados | São o contato entre colegas, mas são dado pessoal (teste de invasão de 18/12/2026; o motivo da saída já é só da gestão) | Decisão da diretoria; mostrar só à própria pessoa e a quem cuida do cadastro |
 | Sem política de guarda de dados (LGPD) | Dados pessoais de quem saiu ficam guardados sem prazo | Depende de decisão da diretoria |
 | Sem trilha de auditoria fora das tarefas | Mudança de permissão ou de cadastro não registra quem fez | Estender o histórico que as tarefas já têm |
 

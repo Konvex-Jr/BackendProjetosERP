@@ -33,8 +33,16 @@ describe("campos novos da pessoa (25b)", () => {
     });
     it("toJSON traz os campos", () => {
         const json = criar({ emailPessoal: "a@b.co", motivoSaida: "m", fimTrainee: new Date("2026-01-01") }).toJSON();
-        expect(json).toMatchObject({ emailPessoal: "a@b.co", motivoSaida: "m" });
+        expect(json).toMatchObject({ emailPessoal: "a@b.co" });
         expect(json.fimTrainee).toBeInstanceOf(Date);
+    });
+    // Teste de invasão de 18/12/2026: a pessoa vai embutida em equipes, responsáveis e autores.
+    it("toJSON não leva o motivo da saída nem o valor por hora da senioridade", () => {
+        const pessoa = criar({ motivoSaida: "m" });
+        expect(pessoa.motivoSaida).toBe("m");
+        const json = JSON.parse(JSON.stringify(pessoa));
+        expect(json).not.toHaveProperty("motivoSaida");
+        if (json.senioridade) expect(json.senioridade).not.toHaveProperty("valorHora");
     });
     it("status sem Alumni; cursos", () => {
         expect(Object.values(StatusPessoa)).toEqual(["ativo", "trainee", "inativo"]);

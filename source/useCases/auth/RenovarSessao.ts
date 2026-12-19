@@ -1,6 +1,6 @@
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import { ErroNaoAutorizado } from "../../shared/erros/ErroNaoAutorizado";
-import { emitirSessao, hashToken, Sessao } from "./emitirSessao";
+import { emitirSessao, encerrarTodasAsSessoes, hashToken, Sessao } from "./emitirSessao";
 
 /**
  * Troca um refresh token válido por uma sessão nova. O token usado é revogado (rotação).
@@ -21,7 +21,7 @@ export default class RenovarSessao {
 
         if (registro.revogadoEm) {
             // Só o girado indica vazamento; revogado por logout, troca de senha ou inativação é só 401.
-            if (registro.girado) await tokens.revogarTodosDoUsuario(registro.codigoUsuario);
+            if (registro.girado) await encerrarTodasAsSessoes(this.factory, registro.codigoUsuario);
             throw new ErroNaoAutorizado("Sessão expirada. Entre novamente.");
         }
         if (registro.expiraEm.getTime() <= Date.now()) {
@@ -29,16 +29,25 @@ export default class RenovarSessao {
             throw new ErroNaoAutorizado("Sessão expirada. Entre novamente.");
         }
 
-        const usuario = await this.factory.criarUsuarioRepository().buscarPorCodigo(registro.codigoUsuario);
-        // Revoga antes de conferir a pessoa: o token usado não vale de novo em nenhum caso.
-        // Duas chamadas simultâneas com o mesmo token: só a primeira marca; a outra é reapresentação.
-        if (!(await tokens.girar(registro.codigo))) {
+        // Gira o token e grava o novo com a pessoa travada: encerrar todas as sessões (troca de senha, link, inativação)
+        // espera e pega o token novo. Sem a trava, ele nascia logo depois da revogação e a sessão seguia viva.
+        const resultado = await this.factory.emTransacao(async (f) => {
+            const usuarios = f.criarUsuarioRepository();
+            await usuarios.travar(registro.codigoUsuario);
+            // Revoga antes de conferir a pessoa: o token usado não vale de novo em nenhum caso.
+            // Duas chamadas simultâneas com o mesmo token: só a primeira marca; a outra é reapresentação.
+            if (!(await f.criarRefreshTokenRepository().girar(registro.codigo))) return "reapresentado" as const;
+            const usuario = await usuarios.buscarPorCodigo(registro.codigoUsuario);
+            if (!usuario || !usuario.ativo) return "sem-acesso" as const;
+            // Mesma sessão: sair depois encerra também os tokens de acesso emitidos antes desta renovação.
+            return emitirSessao(f, usuario, registro.sessao ?? undefined);
+        });
+        if (resultado === "reapresentado") {
             const atual = await tokens.buscarPorHash(registro.tokenHash);
-            if (atual?.girado) await tokens.revogarTodosDoUsuario(registro.codigoUsuario);
+            if (atual?.girado) await encerrarTodasAsSessoes(this.factory, registro.codigoUsuario);
             throw new ErroNaoAutorizado("Sessão expirada. Entre novamente.");
         }
-        if (!usuario || !usuario.ativo) throw new ErroNaoAutorizado("Sessão expirada. Entre novamente.");
-
-        return emitirSessao(this.factory, usuario);
+        if (resultado === "sem-acesso") throw new ErroNaoAutorizado("Sessão expirada. Entre novamente.");
+        return resultado;
     }
 }

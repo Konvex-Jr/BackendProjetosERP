@@ -12,6 +12,7 @@ import RespostaRedirecionamento from "./RespostaRedirecionamento";
 import { formatarCookie, lerCookies } from "../../shared/seguranca/cookieLembrete";
 import HttpMethods from "./HttpMethods";
 import { ErroAplicacao } from "../../shared/erros/ErroAplicacao";
+import { ErroMuitasTentativas } from "../../shared/erros/ErroMuitasTentativas";
 
 /** Origens autorizadas a chamar a API pelo navegador (CORS_ORIGINS, separadas por vírgula). */
 export function origensCors(): string[] {
@@ -28,6 +29,9 @@ export function origensCors(): string[] {
  */
 export function responderErro(res: any, exception: any): void {
     if (exception instanceof ErroAplicacao) {
+        if (exception instanceof ErroMuitasTentativas && exception.esperaSegundos) {
+            res.setHeader("Retry-After", String(Math.ceil(exception.esperaSegundos)));
+        }
         res.status(exception.codigoHttp).json({ message: exception.message, codigo: exception.codigo });
         return;
     }
@@ -90,6 +94,9 @@ export default class ExpressHttp implements Http {
             res.setHeader("X-Content-Type-Options", "nosniff");
             res.setHeader("X-Frame-Options", "DENY");
             res.setHeader("Referrer-Policy", "no-referrer");
+            // Teste de invasão de 18/12/2026: o navegador passa a recusar HTTP neste endereço por um ano
+            // (em HTTP puro, como no desenvolvimento, ele ignora o cabeçalho).
+            res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
             next();
         });
         // Comprime as respostas (acima de 1 KB, só tipos compressíveis). /auth fica de fora: as respostas

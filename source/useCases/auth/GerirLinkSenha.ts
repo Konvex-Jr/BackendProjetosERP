@@ -7,7 +7,7 @@ import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactor
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { validarConfirmacao, validarNovaSenha } from "../../shared/seguranca/regraSenha";
-import { emitirSessao, hashToken, Sessao } from "./emitirSessao";
+import { emitirSessao, encerrarTodasAsSessoes, hashToken, Sessao } from "./emitirSessao";
 import { emailConvite, emailRedefinir, emailSenhaAlterada, linkSenha } from "./textosEmail";
 
 export { TipoLink };
@@ -58,7 +58,7 @@ export default class GerirLinkSenha {
 
         const salva = await this.factory.criarUsuarioRepository().editar(usuario.copiar({ senha: await hash(nova, 10) }));
         await links.invalidarDoUsuario(usuario.codigo);
-        await this.factory.criarRefreshTokenRepository().revogarTodosDoUsuario(usuario.codigo);
+        await encerrarTodasAsSessoes(this.factory, usuario.codigo);
         try {
             await this.factory.criarEnvioEmail().enviar({ para: usuario.email, ...emailSenhaAlterada(usuario.nome) });
         } catch (erro) {

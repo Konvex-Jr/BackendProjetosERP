@@ -30,7 +30,7 @@ export interface DetalhesPessoa {
     curso?: string | null;
     /** E-mail pessoal (opcional, visível a todos; sessão 25b). */
     emailPessoal?: string | null;
-    /** Motivo da saída; só a mudança de status grava. */
+    /** Motivo da saída; só a mudança de status grava. Não sai no `toJSON` (só a gestão de pessoas vê). */
     motivoSaida?: string | null;
     /** Quer receber os avisos de tarefa por e-mail (padrão sim); só definirAvisosEmail grava (sessão 32c). */
     avisosEmail?: boolean;
@@ -188,6 +188,11 @@ export default class Usuario {
         return { ...this.toJSON(), nascimento: this.nascimento ? this.nascimento.toISOString().slice(0, 10) : null };
     }
 
+    /**
+     * Sem o motivo da saída: só quem cuida do cadastro de pessoas recebe (as rotas de pessoas acrescentam para quem
+     * tem `pessoas.gerir`). Teste de invasão de 18/12/2026: ele ia para qualquer pessoa logada, embutido em equipes,
+     * responsáveis e autores.
+     */
     toJSON() {
         return {
             codigo: this.codigo,
@@ -206,7 +211,6 @@ export default class Usuario {
             githubUrl: this.githubUrl,
             curso: this.curso,
             emailPessoal: this.emailPessoal,
-            motivoSaida: this.motivoSaida,
             fimTrainee: this.fimTrainee,
             ingresso: this.ingresso,
             areaAtual: this.areaAtual,

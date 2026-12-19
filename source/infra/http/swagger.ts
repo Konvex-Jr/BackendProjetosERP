@@ -780,7 +780,13 @@ const rotasFase1: Record<string, Record<string, object>> = {
             parameters: [{ $ref: "#/components/parameters/codigo" }],
         }),
     },
-    "/auth/senha": { put: operation(["Autenticação"], "Trocar a própria senha", json) },
+    "/auth/senha": {
+        put: operation(
+            ["Autenticação"],
+            "Trocar a própria senha. Encerra na hora todas as sessões da pessoa (os tokens de acesso antigos passam a dar 401) e responde com token e refreshToken de uma sessão nova; 5 senhas atuais erradas = 429 por 15 minutos",
+            json,
+        ),
+    },
     "/auth/foto": {
         put: operation(
             ["Autenticação"],

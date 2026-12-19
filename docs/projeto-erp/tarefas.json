@@ -486,5 +486,13 @@
         "prontoQuando": "Área e cargo atuais no cadastro, histórico gravado sozinho e quem é de outra área participa de Projetos pela permissão",
         "inicio": "2026-12-15",
         "conclusao": "2026-12-18"
+    },
+    {
+        "titulo": "Sessão 30: teste de invasão",
+        "fase": "Acabamento",
+        "descricao": "",
+        "prontoQuando": "Produção atacada de fora sem brecha de acesso, relatório entregue à gestão e correções publicadas, com a sessão encerrada valendo na hora e os dados reservados só para a gestão",
+        "inicio": "2026-12-18",
+        "conclusao": "2026-12-18"
     }
 ]

@@ -9,7 +9,7 @@ import SalvarConfigAvisos from "../../../useCases/config/SalvarConfigAvisos";
 import SalvarPausas from "../../../useCases/config/SalvarPausas";
 import SalvarSenioridade from "../../../useCases/config/SalvarSenioridade";
 import SalvarClasseProjeto from "../../../useCases/config/SalvarClasseProjeto";
-import { exigirPermissao, Permissao } from "../../../shared/seguranca/permissoes";
+import { exigirPermissao, Permissao, temPermissao } from "../../../shared/seguranca/permissoes";
 import { lerBooleano, lerInteiro } from "../../../shared/entradas";
 
 const SO_DIRETOR = "Você não tem permissão para configurar áreas, cargos, senioridades e classes de projeto.";
@@ -45,7 +45,17 @@ export default class ConfiguracaoRoutes implements ModelRoutes {
             });
         });
 
-        this.http.route("get", "/cargos", true, async () => f.criarCargoRepository().listar());
+        // Teste de invasão de 18/12/2026: a lista de cargos é de todos (nome, posição), mas as permissões de cada
+        // cargo são da grade: só para quem a gere ou cuida da estrutura.
+        this.http.route("get", "/cargos", true, async (_p: any, body: any) => {
+            const cargos = await f.criarCargoRepository().listar();
+            if (temPermissao(body.user, Permissao.PERMISSOES_GERIR) || temPermissao(body.user, Permissao.CONFIG_ESTRUTURA)) return cargos;
+            return cargos.map((c) => {
+                // eslint-disable-next-line @typescript-eslint/no-unused-vars
+                const { permissoes, ...semPermissoes } = c.toJSON();
+                return semPermissoes;
+            });
+        });
         this.http.route("post", "/cargos", true, async (_p: any, body: any) => {
             const quem = exigirPermissao(body.user, Permissao.CONFIG_ESTRUTURA, SO_DIRETOR);
             return new SalvarCargo(f).execute({

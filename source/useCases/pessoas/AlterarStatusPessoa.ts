@@ -8,6 +8,7 @@ import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { removerContaGoogle } from "../google/acessoGoogle";
 import GerirPeriodosArea from "./GerirPeriodosArea";
 import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
+import { encerrarTodasAsSessoes } from "../auth/emitirSessao";
 
 export interface AlterarStatusPessoaInput {
     codigo: string;
@@ -101,7 +102,7 @@ export default class AlterarStatusPessoa {
         let revogarGoogle = async () => {};
         // Quem fica sem acesso (saída) tem as sessões encerradas na hora e perde a conta Google conectada.
         if (!usuario.ativo) {
-            await factory.criarRefreshTokenRepository().revogarTodosDoUsuario(usuario.codigo);
+            await encerrarTodasAsSessoes(factory, usuario.codigo);
         }
         if (!usuario.ativo || saindo) {
             revogarGoogle = await removerContaGoogle(factory, usuario.codigo);
