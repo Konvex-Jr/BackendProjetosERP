@@ -192,12 +192,24 @@ export default class UsuarioRoutes implements ModelRoutes {
             this.responderEu(await this.buscarAlvo(exigirAutenticado(body.user).codigo)),
         );
 
+        // Teste de invasão de 18/12/2026: a senha atual errada não tinha limite; quem pegasse uma sessão aberta
+        // podia testar senhas à vontade. 5 erros em 15 min por pessoa, como no login.
+        const limiteSenhaAtual = new LimiteTentativas(5, 15 * 60 * 1000);
         this.http.route("put", "/auth/senha", true, async (_p: any, body: any) => {
-            await new AlterarSenha(f).execute({
-                codigoUsuario: exigirAutenticado(body.user).codigo,
-                senhaAtual: body.senhaAtual,
-                novaSenha: body.novaSenha,
-            });
+            const codigoUsuario = exigirAutenticado(body.user).codigo;
+            const espera = limiteSenhaAtual.segundosBloqueado(codigoUsuario);
+            if (espera > 0) {
+                const minutos = Math.ceil(espera / 60);
+                throw new ErroMuitasTentativas(`Muitas tentativas. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`);
+            }
+            try {
+                await new AlterarSenha(f).execute({ codigoUsuario, senhaAtual: body.senhaAtual, novaSenha: body.novaSenha });
+            } catch (erro) {
+                if (erro instanceof ErroAplicacao && erro.codigo === "SENHA_ATUAL_INCORRETA")
+                    limiteSenhaAtual.registrarFalha(codigoUsuario);
+                throw erro;
+            }
+            limiteSenhaAtual.limpar(codigoUsuario);
             return { message: "Senha alterada. Entre novamente nos outros dispositivos." };
         });
 

@@ -1,4 +1,5 @@
-import { compare } from "bcrypt";
+import { compare, hash } from "bcrypt";
+import { randomBytes } from "crypto";
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import UsuarioRepositoryInterface from "../../domain/interfaces/UsuarioRepositoryInterface";
 import LoginUsuarioInput from "./LoginUsuarioInput";
@@ -12,6 +13,19 @@ import { LimiteTentativas } from "../../shared/seguranca/limiteTentativas";
 export const MENSAGEM_CREDENCIAIS_INVALIDAS = MENSAGENS_DE_ERRO.AUTENTICACAO.CREDENCIAIS_INVALIDAS;
 
 const QUINZE_MINUTOS = 15 * 60 * 1000;
+/** Maior e-mail que existe (RFC 5321). Acima disso não é conta nossa: nem vai ao banco. */
+const TAMANHO_MAXIMO_EMAIL = 254;
+
+/**
+ * Hash de uma senha que ninguém conhece, com o mesmo custo dos hashes de verdade. O login confere a senha contra
+ * ele quando a conta não existe, está inativa ou ainda não tem senha: assim a resposta demora o mesmo tanto e o
+ * tempo não revela quais e-mails têm conta (teste de invasão de 18/12/2026: 69 ms contra 4 ms).
+ */
+let hashFicticio: Promise<string> | null = null;
+function obterHashFicticio(): Promise<string> {
+    hashFicticio ??= hash(randomBytes(24).toString("base64"), 10);
+    return hashFicticio;
+}
 
 /**
  * Limites do login (auditoria de 13/11/2026). Por e-mail + IP: 5 erros em 15 min bloqueiam
@@ -54,9 +68,11 @@ export default class LoginUsuario {
             );
         }
 
-        const usuario = await this.usuarioRepository.buscarPorEmail(email);
-        // Mesma mensagem para e-mail inexistente, senha errada e pessoa sem acesso (CT-001).
-        const senhaConfere = !!usuario?.ativo && !!usuario.senha && (await compare(String(input.senha ?? ""), usuario.senha));
+        const usuario = email.length <= TAMANHO_MAXIMO_EMAIL ? await this.usuarioRepository.buscarPorEmail(email) : null;
+        // Mesma mensagem (e o mesmo tempo) para e-mail inexistente, senha errada e pessoa sem acesso (CT-001).
+        const podeEntrar = !!usuario?.ativo && !!usuario.senha;
+        const confere = await compare(String(input.senha ?? ""), podeEntrar ? usuario.senha : await obterHashFicticio());
+        const senhaConfere = podeEntrar && confere;
         if (!usuario || !senhaConfere) {
             this.limites.porEmailEIp.registrarFalha(chavePar);
             this.limites.porIp.registrarFalha(ip);

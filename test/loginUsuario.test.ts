@@ -1,9 +1,16 @@
 import RepositoryFactoryInterface from "../source/domain/interfaces/RepositoryFactoryInterface";
 import MemoryRepositoryFactory from "../source/infra/repository/MemoryRepositoryFactory";
 import CriarUsuario from "../source/useCases/pessoas/CriarUsuario";
+import { compare } from "bcrypt";
 import { cadastrarComSenha } from "./fixtures";
 import LoginUsuario, { MENSAGEM_CREDENCIAIS_INVALIDAS } from "../source/useCases/auth/LoginUsuario";
 import SenioridadeUsuario from "../source/domain/entity/SenioridadeUsuario";
+
+// O `compare` de verdade, só que contado: os testes de tempo igual conferem quantas senhas o login comparou.
+jest.mock("bcrypt", () => {
+    const real = jest.requireActual("bcrypt");
+    return { ...real, compare: jest.fn(real.compare) };
+});
 
 describe("Caso de uso LoginUsuario", () => {
     let repositoryFactory: RepositoryFactoryInterface;
@@ -73,5 +80,37 @@ describe("Caso de uso LoginUsuario", () => {
                 senha: senhaUsuario,
             }),
         ).rejects.toThrow(MENSAGEM_CREDENCIAIS_INVALIDAS);
+    });
+
+    // Teste de invasão de 18/12/2026: sem conferir senha nenhuma, a resposta de e-mail inexistente saía em 4 ms
+    // (contra 69 ms de conta real) e o tempo dizia quais e-mails têm conta.
+    describe("tempo igual para conta que existe e que não existe", () => {
+        const conferencias = compare as unknown as jest.Mock;
+
+        beforeEach(() => conferencias.mockClear());
+
+        test("e-mail inexistente também confere uma senha", async () => {
+            await expect(loginUsuario.execute({ email: "ninguem@gmail.com.br", senha: "Qualquer@1" })).rejects.toThrow(
+                MENSAGEM_CREDENCIAIS_INVALIDAS,
+            );
+            expect(conferencias).toHaveBeenCalledTimes(1);
+        });
+
+        test("conta inativa também confere uma senha, e a senha certa não entra", async () => {
+            await new CriarUsuario(repositoryFactory).execute({ ...dadosUsuario, ativo: false });
+            await expect(loginUsuario.execute({ email: dadosUsuario.email, senha: senhaUsuario })).rejects.toThrow(
+                MENSAGEM_CREDENCIAIS_INVALIDAS,
+            );
+            expect(conferencias).toHaveBeenCalledTimes(1);
+        });
+
+        test("e-mail maior que 254 caracteres nem vai ao banco", async () => {
+            const buscas = jest.spyOn(loginUsuario.usuarioRepository, "buscarPorEmail");
+            await expect(loginUsuario.execute({ email: "a".repeat(300) + "@gmail.com.br", senha: "Qualquer@1" })).rejects.toThrow(
+                MENSAGEM_CREDENCIAIS_INVALIDAS,
+            );
+            expect(buscas).not.toHaveBeenCalled();
+            expect(conferencias).toHaveBeenCalledTimes(1);
+        });
     });
 });

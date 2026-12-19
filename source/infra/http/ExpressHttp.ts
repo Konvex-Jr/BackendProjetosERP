@@ -90,6 +90,9 @@ export default class ExpressHttp implements Http {
             res.setHeader("X-Content-Type-Options", "nosniff");
             res.setHeader("X-Frame-Options", "DENY");
             res.setHeader("Referrer-Policy", "no-referrer");
+            // Teste de invasão de 18/12/2026: o navegador passa a recusar HTTP neste endereço por um ano
+            // (em HTTP puro, como no desenvolvimento, ele ignora o cabeçalho).
+            res.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
             next();
         });
         // Comprime as respostas (acima de 1 KB, só tipos compressíveis). /auth fica de fora: as respostas
