@@ -12,6 +12,9 @@ jest.mock("bcrypt", () => {
     return { ...real, compare: jest.fn(real.compare) };
 });
 
+// Cada tentativa confere uma senha com bcrypt (uns 70 ms); os testes de limite fazem dezenas.
+jest.setTimeout(30000);
+
 describe("Caso de uso LoginUsuario", () => {
     let repositoryFactory: RepositoryFactoryInterface;
     let loginUsuario: LoginUsuario;
@@ -111,6 +114,79 @@ describe("Caso de uso LoginUsuario", () => {
             );
             expect(buscas).not.toHaveBeenCalled();
             expect(conferencias).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    // Teste de invasão de 18/12/2026: o limite era só por endereço; vários endereços testavam a mesma conta sem parar.
+    describe("limite por conta", () => {
+        const errar = (email: string, ip: string) =>
+            loginUsuario.execute({ email, senha: "errada" }, ip).then(
+                () => "entrou",
+                (erro) => erro.codigo as string,
+            );
+
+        beforeEach(async () => {
+            await cadastrarComSenha(repositoryFactory as any, dadosUsuario, senhaUsuario);
+        });
+
+        test("20 erros na mesma conta, de endereços diferentes, param até a senha certa de um endereço novo", async () => {
+            for (let ip = 1; ip <= 4; ip++) {
+                for (let i = 0; i < 5; i++) expect(await errar(dadosUsuario.email, `10.0.0.${ip}`)).toBe("ACESSO_NAO_AUTORIZADO");
+            }
+            const bloqueado = await loginUsuario.execute({ email: dadosUsuario.email, senha: senhaUsuario }, "10.0.0.99").catch((e) => e);
+            expect(bloqueado.codigo).toBe("MUITAS_TENTATIVAS");
+            expect(bloqueado.esperaSegundos).toBeGreaterThan(0);
+            expect(bloqueado.esperaSegundos).toBeLessThanOrEqual(15 * 60);
+        });
+
+        test("maiúsculas e espaços no e-mail contam para a mesma conta", async () => {
+            const variantes = [dadosUsuario.email, dadosUsuario.email.toUpperCase(), ` ${dadosUsuario.email} `, "John.Doe@gmail.com.br"];
+            for (let ip = 0; ip < 4; ip++) {
+                for (let i = 0; i < 5; i++) await errar(variantes[ip], `10.0.1.${ip}`);
+            }
+            expect(await errar(dadosUsuario.email, "10.0.1.99")).toBe("MUITAS_TENTATIVAS");
+        });
+
+        test("a conta ao lado não é afetada, e e-mail que não existe bloqueia igual (sem revelar se existe)", async () => {
+            for (let ip = 1; ip <= 4; ip++) {
+                for (let i = 0; i < 5; i++) await errar("ninguem@konvexjr.com.br", `10.0.2.${ip}`);
+            }
+            expect(await errar("ninguem@konvexjr.com.br", "10.0.2.99")).toBe("MUITAS_TENTATIVAS");
+            const sessao = await loginUsuario.execute({ email: dadosUsuario.email, senha: senhaUsuario }, "10.0.2.99");
+            expect(sessao.token).toBeDefined();
+        });
+
+        test("19 erros não bloqueiam, e entrar zera a contagem da conta", async () => {
+            for (let ip = 1; ip <= 4; ip++) {
+                for (let i = 0; i < (ip === 4 ? 4 : 5); i++) await errar(dadosUsuario.email, `10.0.3.${ip}`);
+            }
+            expect((await loginUsuario.execute({ email: dadosUsuario.email, senha: senhaUsuario }, "10.0.3.50")).token).toBeDefined();
+            for (let ip = 5; ip <= 7; ip++) {
+                for (let i = 0; i < 5; i++) await errar(dadosUsuario.email, `10.0.3.${ip}`);
+            }
+            expect((await loginUsuario.execute({ email: dadosUsuario.email, senha: senhaUsuario }, "10.0.3.51")).token).toBeDefined();
+        });
+
+        // Revisão da sessão 30: o bloqueio era conferido antes de esperar a senha e a falha só contava depois.
+        test("rajada simultânea não passa pelo limite: só 5 senhas são conferidas", async () => {
+            (compare as jest.Mock).mockClear();
+            const respostas = await Promise.all(Array.from({ length: 40 }, () => errar(dadosUsuario.email, "10.0.4.1")));
+            expect(respostas.filter((r) => r === "ACESSO_NAO_AUTORIZADO")).toHaveLength(5);
+            expect(respostas.filter((r) => r === "MUITAS_TENTATIVAS")).toHaveLength(35);
+            expect(compare).toHaveBeenCalledTimes(5);
+        });
+
+        test("rajada de endereços diferentes para na conta: 20 senhas conferidas", async () => {
+            (compare as jest.Mock).mockClear();
+            const respostas = await Promise.all(Array.from({ length: 60 }, (_, i) => errar(dadosUsuario.email, `10.0.5.${i}`)));
+            expect(respostas.filter((r) => r === "ACESSO_NAO_AUTORIZADO")).toHaveLength(20);
+            expect(compare).toHaveBeenCalledTimes(20);
+        });
+
+        test("login certo não conta contra o endereço", async () => {
+            for (let i = 0; i < 40; i++) {
+                expect((await loginUsuario.execute({ email: dadosUsuario.email, senha: senhaUsuario }, "10.0.6.1")).token).toBeDefined();
+            }
         });
     });
 });

@@ -32,4 +32,14 @@ export default class RefreshTokenRepositoryMemory implements RefreshTokenReposit
             if (registro.codigoUsuario === codigoUsuario && !registro.revogadoEm) registro.revogadoEm = new Date();
         }
     }
+
+    async revogarSessao(sessao: string): Promise<void> {
+        for (const registro of this.registros) {
+            if (registro.sessao === sessao && !registro.revogadoEm) registro.revogadoEm = new Date();
+        }
+    }
+
+    async sessaoEncerrada(sessao: string): Promise<boolean> {
+        return this.registros.some((r) => r.sessao === sessao && !!r.revogadoEm && !r.girado);
+    }
 }

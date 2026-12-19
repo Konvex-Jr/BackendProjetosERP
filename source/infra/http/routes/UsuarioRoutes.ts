@@ -184,14 +184,17 @@ export default class UsuarioRoutes implements ModelRoutes {
             const espera = limiteLinks.segundosBloqueado(ip);
             if (espera > 0) {
                 const minutos = Math.ceil(espera / 60);
-                throw new ErroMuitasTentativas(`Muitas tentativas. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`);
+                throw new ErroMuitasTentativas(
+                    `Muitas tentativas. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`,
+                    espera,
+                );
             }
             try {
                 // Usar o link revoga todas as sessões da pessoa: o cookie de lembrete sai junto.
-                return new RespostaComCookies(
-                    await this.comPendencias(await new GerirLinkSenha(f).usar(params.token, body?.senha, body?.confirmacao)),
-                    [apagarCookieLembrete()],
-                );
+                const sessao = await new GerirLinkSenha(f).usar(params.token, body?.senha, body?.confirmacao);
+                // Quem ficou barrado pelo limite por conta (alguém errando a senha dela) volta a entrar por aqui.
+                limitesLogin.porConta.limpar(sessao.usuario.email.trim().toLowerCase());
+                return new RespostaComCookies(await this.comPendencias(sessao), [apagarCookieLembrete()]);
             } catch (erro) {
                 if (erro instanceof ErroValidacao) limiteLinks.registrarFalha(ip);
                 throw erro;
@@ -212,22 +215,44 @@ export default class UsuarioRoutes implements ModelRoutes {
         // Teste de invasão de 18/12/2026: a senha atual errada não tinha limite; quem pegasse uma sessão aberta
         // podia testar senhas à vontade. 5 erros em 15 min por pessoa, como no login.
         const limiteSenhaAtual = new LimiteTentativas(5, 15 * 60 * 1000);
-        this.http.route("put", "/auth/senha", true, async (_p: any, body: any) => {
+        this.http.route("put", "/auth/senha", true, async (_p: any, body: any, _q: any, contexto: ContextoRequisicao) => {
             const codigoUsuario = exigirAutenticado(body.user).codigo;
             const espera = limiteSenhaAtual.segundosBloqueado(codigoUsuario);
             if (espera > 0) {
                 const minutos = Math.ceil(espera / 60);
-                throw new ErroMuitasTentativas(`Muitas tentativas. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`);
+                throw new ErroMuitasTentativas(
+                    `Muitas tentativas. Tente de novo em ${minutos} ${minutos === 1 ? "minuto" : "minutos"}.`,
+                    espera,
+                );
             }
+            // A tentativa conta antes de conferir a senha (a conferência demora e uma rajada simultânea passava
+            // inteira pelo limite); o que não era senha atual errada é desfeito.
+            limiteSenhaAtual.registrarFalha(codigoUsuario);
+            let nova;
             try {
-                await new AlterarSenha(f).execute({ codigoUsuario, senhaAtual: body.senhaAtual, novaSenha: body.novaSenha });
+                nova = await new AlterarSenha(f).execute(
+                    { codigoUsuario, senhaAtual: body.senhaAtual, novaSenha: body.novaSenha },
+                    contexto?.cookies?.[NOME_COOKIE_LEMBRETE],
+                );
             } catch (erro) {
-                if (erro instanceof ErroAplicacao && erro.codigo === "SENHA_ATUAL_INCORRETA")
-                    limiteSenhaAtual.registrarFalha(codigoUsuario);
+                if (!(erro instanceof ErroAplicacao && erro.codigo === "SENHA_ATUAL_INCORRETA"))
+                    limiteSenhaAtual.desfazerFalha(codigoUsuario);
                 throw erro;
             }
             limiteSenhaAtual.limpar(codigoUsuario);
-            return { message: "Senha alterada. Entre novamente nos outros dispositivos." };
+            // Todas as sessões caem na hora, inclusive os tokens de acesso. Esta aba segue com a sessão nova do corpo
+            // (sem os dados da pessoa, que a tela já tem); o "Manter conectado" deste navegador é refeito. O cookie só
+            // muda se era desta pessoa: o de outra, que entrou noutra aba, fica como está.
+            const { sessao, lembrete, cookieEraDaPessoa } = nova;
+            return new RespostaComCookies(
+                {
+                    message: "Senha alterada. Entre novamente nos outros dispositivos.",
+                    token: sessao.token,
+                    refreshToken: sessao.refreshToken,
+                    refreshTokenExpiraEm: sessao.refreshTokenExpiraEm,
+                },
+                cookieEraDaPessoa ? [lembrete ? cookieLembrete(lembrete.token, lembrete.expiraEm) : apagarCookieLembrete()] : [],
+            );
         });
 
         // A própria pessoa edita os dados de contato, a apresentação e a data de entrada na EJ (25/11);

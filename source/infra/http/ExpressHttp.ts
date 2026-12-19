@@ -12,6 +12,7 @@ import RespostaRedirecionamento from "./RespostaRedirecionamento";
 import { formatarCookie, lerCookies } from "../../shared/seguranca/cookieLembrete";
 import HttpMethods from "./HttpMethods";
 import { ErroAplicacao } from "../../shared/erros/ErroAplicacao";
+import { ErroMuitasTentativas } from "../../shared/erros/ErroMuitasTentativas";
 
 /** Origens autorizadas a chamar a API pelo navegador (CORS_ORIGINS, separadas por vírgula). */
 export function origensCors(): string[] {
@@ -28,6 +29,9 @@ export function origensCors(): string[] {
  */
 export function responderErro(res: any, exception: any): void {
     if (exception instanceof ErroAplicacao) {
+        if (exception instanceof ErroMuitasTentativas && exception.esperaSegundos) {
+            res.setHeader("Retry-After", String(Math.ceil(exception.esperaSegundos)));
+        }
         res.status(exception.codigoHttp).json({ message: exception.message, codigo: exception.codigo });
         return;
     }

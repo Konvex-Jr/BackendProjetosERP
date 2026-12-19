@@ -58,4 +58,16 @@ describe("LimiteTentativas", () => {
         limite.registrarFalha("outra|ip");
         expect(limite.tamanho).toBe(1);
     });
+
+    it("desfazerFalha tira só a tentativa mais recente", () => {
+        const limite = new LimiteTentativas(2, 1000);
+        limite.registrarFalha("a");
+        limite.registrarFalha("a");
+        expect(limite.segundosBloqueado("a")).toBeGreaterThan(0);
+        limite.desfazerFalha("a");
+        expect(limite.segundosBloqueado("a")).toBe(0);
+        limite.desfazerFalha("a");
+        limite.desfazerFalha("a");
+        expect(limite.tamanho).toBe(0);
+    });
 });

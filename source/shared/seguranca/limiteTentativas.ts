@@ -55,6 +55,19 @@ export class LimiteTentativas {
         if (this.falhas.size > 10_000 || this.agora() - this.ultimaLimpeza >= this.janelaMs) this.limparVencidas();
     }
 
+    /**
+     * Tira a tentativa mais recente da chave. Quem confere algo demorado (senha) registra a tentativa ANTES de
+     * conferir, para uma rajada simultânea não passar inteira pelo limite, e desfaz aqui quando ela não era falha.
+     */
+    desfazerFalha(chave: string): void {
+        const curta = this.resumir(chave);
+        const lista = this.recentes(curta);
+        if (!lista.length) return;
+        lista.pop();
+        if (lista.length) this.falhas.set(curta, lista);
+        else this.falhas.delete(curta);
+    }
+
     limpar(chave: string): void {
         this.falhas.delete(this.resumir(chave));
     }

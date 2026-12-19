@@ -35,16 +35,22 @@ export function hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
 }
 
-/** O token leva só código e e-mail; papel e status são relidos do banco a cada requisição (AuthExpress). */
-export function gerarTokenAcesso(usuario: Usuario): string {
-    return sign({ codigo: usuario.codigo, email: usuario.email }, obterChavePrivada(), {
+/**
+ * O token leva código, e-mail e a sessão; papel e status são relidos do banco a cada requisição (AuthExpress), que
+ * também recusa o token de uma sessão encerrada (teste de invasão de 18/12/2026: valia até 15 minutos depois).
+ */
+export function gerarTokenAcesso(usuario: Usuario, sessao?: string): string {
+    return sign({ codigo: usuario.codigo, email: usuario.email, ...(sessao ? { sessao } : {}) }, obterChavePrivada(), {
         algorithm: "RS256",
         expiresIn: DURACAO_ACESSO as any,
     });
 }
 
-/** Emite um token de acesso e um refresh token novo (RF-001). */
-export async function emitirSessao(factory: RepositoryFactoryInterface, usuario: Usuario): Promise<Sessao> {
+/**
+ * Emite um token de acesso e um refresh token novo (RF-001). Sem `sessao`, abre uma sessão nova; a renovação passa
+ * a sessão do token trocado, para a saída encerrar também os tokens de acesso emitidos antes dela.
+ */
+export async function emitirSessao(factory: RepositoryFactoryInterface, usuario: Usuario, sessao: string = uuid()): Promise<Sessao> {
     const refreshToken = randomBytes(48).toString("base64url");
     const expiraEm = new Date(Date.now() + DIAS_REFRESH * 24 * 60 * 60 * 1000);
     await factory.criarRefreshTokenRepository().criar({
@@ -55,8 +61,9 @@ export async function emitirSessao(factory: RepositoryFactoryInterface, usuario:
         revogadoEm: null,
         lembrar: false,
         girado: false,
+        sessao,
     });
-    return { token: gerarTokenAcesso(usuario), refreshToken, refreshTokenExpiraEm: expiraEm, usuario };
+    return { token: gerarTokenAcesso(usuario, sessao), refreshToken, refreshTokenExpiraEm: expiraEm, usuario };
 }
 
 /**
@@ -77,6 +84,18 @@ export async function emitirLembrete(factory: RepositoryFactoryInterface, usuari
         girado: false,
     });
     return { token, expiraEm: prazo };
+}
+
+/**
+ * Encerra todas as sessões da pessoa (troca de senha, link de senha, inativação, token reapresentado), com a
+ * pessoa travada. A renovação e o login gravam o token novo com a mesma trava: sem ela, um token gravado logo
+ * depois desta revogação escapava e a sessão seguia viva.
+ */
+export async function encerrarTodasAsSessoes(factory: RepositoryFactoryInterface, codigoUsuario: string): Promise<void> {
+    await factory.emTransacao(async (f) => {
+        await f.criarUsuarioRepository().travar(codigoUsuario);
+        await f.criarRefreshTokenRepository().revogarTodosDoUsuario(codigoUsuario);
+    });
 }
 
 /** Revoga o lembrete informado (cookie), se for mesmo um lembrete. Não falha se já não valer. */

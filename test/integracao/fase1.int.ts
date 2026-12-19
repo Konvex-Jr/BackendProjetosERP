@@ -106,13 +106,17 @@ descrever("fase 1 contra PostgreSQL", () => {
         // Sessão da diretora
         const login = await entrar("diretora@teste.com", "SenhaDiretora1");
         expect(login.status).toBe(200);
-        const dir = login.corpo.token as string;
         expect(login.corpo.refreshToken).toBeTruthy();
 
         const renovado = await chamar("POST", "/auth/refresh", undefined, { refreshToken: login.corpo.refreshToken });
         expect(renovado.status).toBe(200);
         // refresh token antigo foi rotacionado
         expect((await chamar("POST", "/auth/refresh", undefined, { refreshToken: login.corpo.refreshToken })).status).toBe(401);
+        // Reapresentar um token já trocado indica vazamento: caem todas as sessões da pessoa, e desde a migração 043
+        // também os tokens de acesso já emitidos. A diretora entra de novo.
+        expect((await chamar("GET", "/auth/permissoes", login.corpo.token)).status).toBe(401);
+        expect((await chamar("GET", "/auth/permissoes", renovado.corpo.token)).status).toBe(401);
+        const dir = (await entrar("diretora@teste.com", "SenhaDiretora1")).corpo.token as string;
 
         const perms = await chamar("GET", "/auth/permissoes", dir);
         expect(perms.status).toBe(200);
@@ -227,6 +231,9 @@ descrever("fase 1 contra PostgreSQL", () => {
         const novo = await entrar("diretora@teste.com", "SenhaDiretora1");
         expect((await chamar("POST", "/auth/logout", novo.corpo.token, { refreshToken: novo.corpo.refreshToken })).status).toBe(200);
         expect((await chamar("POST", "/auth/refresh", undefined, { refreshToken: novo.corpo.refreshToken })).status).toBe(401);
+        // Migração 043: o token de acesso da sessão encerrada cai na hora; a outra sessão da diretora segue.
+        expect((await chamar("GET", "/auth/me", novo.corpo.token)).status).toBe(401);
+        expect((await chamar("GET", "/auth/me", dir)).status).toBe(200);
     }, 60000);
 
     test("sessão 8b: líder, concluída por e comentários gravados no banco", async () => {
