@@ -34,8 +34,9 @@ export default class GerirPeriodosArea {
      * = a da transação): a pessoa fica travada até o COMMIT. `quem` null = o próprio sistema (sem hierarquia).
      */
     async mudarAreaECargo(codigoUsuario: string, entrada: AreaECargoEntrada, quem: UsuarioAutenticado | null): Promise<PeriodoArea | null> {
-        const pessoa = await this.pessoa(codigoUsuario);
+        // Trava antes de ler: uma saída da EJ que terminou enquanto esperávamos já aparece no status lido.
         await this.factory.criarUsuarioRepository().travar(codigoUsuario);
+        const pessoa = await this.pessoa(codigoUsuario);
         const atual = await this.abertoDe(codigoUsuario);
         const codigoArea = texto(entrada.codigoArea) ?? atual?.area.codigo ?? null;
         const codigoCargo = texto(entrada.codigoCargo) ?? atual?.cargo?.codigo ?? null;
@@ -75,9 +76,14 @@ export default class GerirPeriodosArea {
         await periodos.criar(new PeriodoArea(usuario.codigo, destino.area, destino.cargo, comeco, null, quem?.codigo ?? null));
     }
 
-    /** Lê e confere a área e o cargo pedidos na entrada ou na volta (nenhum dos dois = o padrão, null aqui). */
+    /** Lê e confere a área e o cargo pedidos na entrada ou na volta (nenhum dos dois = o padrão, conferido e null aqui). */
     async conferirEntrada(entrada: AreaECargoEntrada, quem: UsuarioAutenticado | null): Promise<{ area: Area; cargo: Cargo } | null> {
-        if (!texto(entrada.codigoArea) && !texto(entrada.codigoCargo)) return null;
+        if (!texto(entrada.codigoArea) && !texto(entrada.codigoCargo)) {
+            // O padrão (Assessor) também é cargo dado: quem está abaixo dele não o dá na volta à EJ.
+            const padrao = await this.padrao();
+            if (quem && padrao) exigirDarCargo(quem, padrao.cargo);
+            return null;
+        }
         const escolha = await this.lerAreaECargo({ codigoArea: texto(entrada.codigoArea), codigoCargo: texto(entrada.codigoCargo) }, null);
         if (quem) exigirDarCargo(quem, escolha.cargo);
         return escolha;

@@ -61,11 +61,14 @@ export default class CriarUsuario {
             { ...detalhes, status, dataEntrada: detalhes.dataEntrada ?? hoje() },
         );
 
-        const criado = await this.usuarioRepository.criar(usuario);
-        if (!criado) {
-            throw new ErroConflito(MENSAGENS_DE_ERRO.USUARIO.EMAIL_JA_CADASTRADO, "EMAIL_JA_CADASTRADO");
-        }
-        await periodos.abrir(usuario, areaECargo, usuario.dataEntrada ?? hoje(), quem);
+        // Pessoa e período na mesma transação: falha ao abrir o período não deixa pessoa sem área e cargo.
+        await this.repositoryFactory.emTransacao(async (tx) => {
+            const criado = await tx.criarUsuarioRepository().criar(usuario);
+            if (!criado) {
+                throw new ErroConflito(MENSAGENS_DE_ERRO.USUARIO.EMAIL_JA_CADASTRADO, "EMAIL_JA_CADASTRADO");
+            }
+            await new GerirPeriodosArea(tx).abrir(usuario, areaECargo, usuario.dataEntrada ?? hoje(), quem);
+        });
         const conviteEnviado = usuario.ativo ? await new GerirLinkSenha(this.repositoryFactory).emitir(usuario, "convite") : false;
         return { usuario, conviteEnviado };
     }

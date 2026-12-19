@@ -153,6 +153,16 @@ describe("saída e volta à EJ", () => {
         expect(aberto).toMatchObject({ area: { nome: "Pessoas" }, cargo: { nome: "Gerente" } });
     });
 
+    test("volta sem área nem cargo: o Assessor padrão também é cargo dado (quem é Assessor não o dá)", async () => {
+        const e = await contexto();
+        await new AlterarStatusPessoa(e.factory).execute({ codigo: e.membro.codigo, status: StatusPessoa.INATIVO, motivoSaida: "Saiu" });
+        const assessorGestor = { ...e.quem("gerente"), cargo: { codigo: "c-ass", nome: "Assessor", posicao: 4 } };
+        await expect(
+            new AlterarStatusPessoa(e.factory).execute({ codigo: e.membro.codigo, status: StatusPessoa.ATIVO }, assessorGestor as any),
+        ).rejects.toMatchObject({ codigoHttp: 403 });
+        expect((await e.factory.criarUsuarioRepository().buscarPorCodigo(e.membro.codigo))?.status).toBe(StatusPessoa.INATIVO);
+    });
+
     test("saída da EJ com data no futuro: 400 SAIDA_NO_FUTURO", async () => {
         const { factory, membro } = await contexto();
         await expect(
