@@ -242,6 +242,9 @@ describe("Agenda com Google (HTTP)", () => {
             return original(...a);
         };
         await ler(gestora);
-        expect(recebido).toBe(8000);
+        // O que chega ao Google é o que resta do prazo: alguns milissegundos já passaram entre marcar o prazo e
+        // chamar. Comparar com 8000 exatos falhava de vez em quando (7999).
+        expect(recebido).toBeGreaterThan(7500);
+        expect(recebido).toBeLessThanOrEqual(8000);
     });
 });
