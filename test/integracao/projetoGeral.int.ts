@@ -63,14 +63,15 @@ descrever("projeto geral da área contra PostgreSQL", () => {
         const projetosArea = await areas.criar(new Area("Projetos"));
         inovacao = await areas.criar(new Area("Inovação", projetosArea.codigo));
         const gerente = await factory.criarCargoRepository().criar(new Cargo("Gerente", true, undefined, true));
+        const membro = await factory.criarCargoRepository().criar(new Cargo("Membro 37", true, undefined, false, 4));
 
         ana = await novaPessoa("Ana");
         bia = await novaPessoa("Bia");
         caio = await novaPessoa("Caio");
         duda = await novaPessoa("Duda");
         const periodos = factory.criarPeriodoAreaRepository();
-        await periodos.criar(new PeriodoArea(ana.codigo, inovacao, null, dia("2026-01-10"), null, null));
-        await periodos.criar(new PeriodoArea(bia.codigo, inovacao, null, dia("2025-01-10"), dia("2026-01-10"), null));
+        await periodos.criar(new PeriodoArea(ana.codigo, inovacao, membro, dia("2026-01-10"), null, null));
+        await periodos.criar(new PeriodoArea(bia.codigo, inovacao, membro, dia("2025-01-10"), dia("2026-01-10"), null));
         await periodos.criar(new PeriodoArea(caio.codigo, projetosArea, gerente, dia("2026-01-10"), null, null));
 
         const repo = factory.criarProjetoRepository();
@@ -270,6 +271,49 @@ descrever("projeto geral da área contra PostgreSQL", () => {
             expect(await existe("biblioteca_itens", item.codigo)).toBe(true);
             expect((await pool.query("SELECT 1 FROM anexos WHERE dono_codigo = $1", [item.codigo])).rowCount).toBe(1);
             expect(existsSync(arquivo)).toBe(true);
+        });
+    });
+    describe("geral de Projetos com quem participa de outra área (sessão 37)", () => {
+        test("Assessor virtual na equipe do geral de Projetos; some sem a permissão; quem é de Projetos fica", async () => {
+            const areas = factory.criarAreaRepository();
+            const projetos = (await areas.listar()).find((a) => a.nome === "Projetos")!;
+            await pool.query("UPDATE areas SET obrigatoria = (codigo = $1)", [projetos.codigo]);
+            const pessoasArea = await areas.criar(new Area("Pessoas 37"));
+            const cargos = factory.criarCargoRepository();
+            const assessor =
+                (await cargos.listar()).find((c) => c.nome === "Assessor") ??
+                (await cargos.criar(new Cargo("Assessor", true, undefined, false, 4)));
+            const gerente37 = await cargos.criar(new Cargo("Gerente 37", true, undefined, true, 3));
+            await pool.query(
+                "INSERT INTO cargo_permissoes (cargo_codigo, permissao) VALUES ($1, 'projetos.participar'), ($2, 'projetos.participar') ON CONFLICT DO NOTHING",
+                [assessor.codigo, gerente37.codigo],
+            );
+            const gui = await novaPessoa("Gui37");
+            const gabi = await novaPessoa("Gabi37");
+            const periodos = factory.criarPeriodoAreaRepository();
+            await periodos.criar(new PeriodoArea(gui.codigo, pessoasArea, gerente37, dia("2026-02-01"), null, null));
+            await periodos.criar(new PeriodoArea(gabi.codigo, projetos, gerente37, dia("2026-02-01"), null, null));
+            const repo = factory.criarProjetoRepository();
+            const geralProjetos = await repo.criar(novoGeral(projetos, dia("2026-11-19")));
+
+            const equipe = async () =>
+                (await repo.buscarPorCodigo(geralProjetos.codigo))!.participacoes.map((m) => [m.usuario.codigo, m.funcao]);
+            expect(await equipe()).toEqual(
+                expect.arrayContaining([
+                    [gui.codigo, "Assessor"],
+                    [gabi.codigo, "Gerente 37"],
+                ]),
+            );
+            const outro = (await repo.buscarPorCodigo(geral.codigo))!;
+            expect(outro.membros.map((m) => m.codigo)).not.toContain(gui.codigo);
+            expect((await pool.query("SELECT 1 FROM periodos_area WHERE codigo::text LIKE 'virtual:%'")).rowCount).toBe(0);
+
+            await pool.query("DELETE FROM cargo_permissoes WHERE cargo_codigo = $1 AND permissao = 'projetos.participar'", [
+                gerente37.codigo,
+            ]);
+            const depois = (await equipe()).map(([c]) => c);
+            expect(depois).not.toContain(gui.codigo);
+            expect(depois).toContain(gabi.codigo);
         });
     });
 });

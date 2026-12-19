@@ -90,3 +90,45 @@ describe("projeto geral no repositório em memória", () => {
         expect((await repo.listar({ tipo: TipoProjeto.CLIENTE })).map((p) => p.codigo)).toEqual([cliente.codigo]);
     });
 });
+
+describe("geral de Projetos com quem participa de outra área (sessão 37, memória)", () => {
+    test("Assessor virtual no geral de Projetos, não no de Execução; some sem a permissão; quem é Gerente em Projetos fica", async () => {
+        const f = new MemoryRepositoryFactory();
+        const areas = f.criarAreaRepository();
+        const projetos = await areas.criar(new Area("Projetos", null, true, undefined, true, true));
+        const execucao = await areas.criar(new Area("Execução", projetos.codigo));
+        const pessoasArea = await areas.criar(new Area("Pessoas"));
+        const cargos = f.criarCargoRepository();
+        await cargos.criar(new Cargo("Assessor", true, undefined, false, 4));
+        const gerente = await cargos.criar(new Cargo("Gerente", true, undefined, true, 3));
+        const periodos = f.criarPeriodoAreaRepository();
+        const pessoa = async (nome: string, area: Area) => {
+            const u = comPapel(new Usuario(nome, `${nome}@t.com`, true, "h", new SenioridadeUsuario("pleno", "Pleno", 75)), "membro");
+            await f.criarUsuarioRepository().criar(u);
+            await periodos.criar(new PeriodoArea(u.codigo, area, gerente, dia("2026-02-01"), null, null));
+            return u;
+        };
+        const gui = await pessoa("gui", pessoasArea);
+        const gabi = await pessoa("gabi", projetos);
+        const repo = f.criarProjetoRepository();
+        const geralProjetos = await repo.criar(novoGeral(projetos, dia("2026-11-19")));
+        const geralExecucao = await repo.criar(novoGeral(execucao, dia("2026-11-19")));
+
+        const equipe = async (g: Projeto) =>
+            (await repo.buscarPorCodigo(g.codigo))!.participacoes.map((m) => [m.usuario.codigo, m.funcao] as const);
+        expect(await equipe(geralProjetos)).toEqual(
+            expect.arrayContaining([
+                [gui.codigo, "Assessor"],
+                [gabi.codigo, "Gerente"],
+            ]),
+        );
+        expect((await equipe(geralExecucao)).map(([c]) => c)).not.toContain(gui.codigo);
+
+        // O cargo Gerente perde a permissão: o gerente de Pessoas sai, o de Projetos fica.
+        const atual = await cargos.buscarPorCodigo(gerente.codigo);
+        await cargos.editar(new Cargo(atual!.nome, true, atual!.codigo, true, 3, ["projetos.ver"] as never));
+        const depois = (await equipe(geralProjetos)).map(([c]) => c);
+        expect(depois).not.toContain(gui.codigo);
+        expect(depois).toContain(gabi.codigo);
+    });
+});

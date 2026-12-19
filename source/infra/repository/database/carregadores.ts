@@ -153,6 +153,10 @@ export async function carregarProjetos(conexao: ConexaoBanco, codigos: string[])
         areas = await new AreaRepositoryDatabase(conexao).listar();
         const daEquipe = gerais.flatMap((l) => [...areasDaEquipeDoGeral(l.area_codigo, areas)]);
         periodosDosGerais = await periodos.listarDasAreas([...new Set(daEquipe)]);
+        // Quem é de outra área e participa de Projetos entra na equipe do geral da área obrigatória (virtual, nunca gravado).
+        if (gerais.some((l) => areas.find((a) => a.codigo === l.area_codigo)?.obrigatoria)) {
+            periodosDosGerais = [...periodosDosGerais, ...(await periodos.listarParticipantesDeProjetos())];
+        }
         periodosQueLideram = await periodos.listarAbertosQueLideram();
     }
 

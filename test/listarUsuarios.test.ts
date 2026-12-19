@@ -1,4 +1,5 @@
 import Area from "../source/domain/entity/Area";
+import Cargo from "../source/domain/entity/Cargo";
 import PeriodoArea from "../source/domain/entity/PeriodoArea";
 import ListarUsuarios from "../source/useCases/pessoas/ListarUsuarios";
 import { criarContexto } from "./fixtures";
@@ -18,11 +19,11 @@ test("filtro por área acha a pessoa pela área atual, e não pela encerrada", a
     const atual = new Area("Projetos");
     const periodos = factory.criarPeriodoAreaRepository();
     await periodos.criar(new PeriodoArea(membro.codigo, antiga, null, dia("2025-01-01"), dia("2026-01-01"), null));
-    await periodos.criar(new PeriodoArea(membro.codigo, atual, null, dia("2026-01-01"), null, null));
+    await periodos.criar(new PeriodoArea(membro.codigo, atual, new Cargo("Assessor"), dia("2026-01-01"), null, null));
 
     const listar = new ListarUsuarios(factory);
     expect((await listar.execute({ codigoArea: atual.codigo })).map((u) => u.codigo)).toEqual([membro.codigo]);
     expect(await listar.execute({ codigoArea: antiga.codigo })).toEqual([]);
     const todos = await listar.execute();
-    expect(todos.find((u) => u.codigo === membro.codigo)!.areas.map((a) => a.area.nome)).toEqual(["Projetos"]);
+    expect(todos.find((u) => u.codigo === membro.codigo)!.areaAtual?.nome).toBe("Projetos");
 });

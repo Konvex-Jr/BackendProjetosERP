@@ -3,7 +3,6 @@
  * Uso: DATABASE_URL_TESTE=postgresql://... npm run test:integracao
  * ATENÇÃO: apaga e recria o schema "public" do banco informado.
  */
-import path from "path";
 import { Pool } from "pg";
 import { aplicarMigracoes } from "../../source/infra/database/migracoes";
 import { pastaAte } from "./pastaMigracoes";
@@ -44,7 +43,7 @@ descrever("migração 037", () => {
         id.avisoAntigo = (
             await um("INSERT INTO avisos (usuario_codigo, tipo) VALUES ($1, 'capacitacao_nova') RETURNING codigo", [id.pessoa])
         ).codigo;
-        await aplicarMigracoes(pool, path.resolve(__dirname, "../../migrations"), silencio);
+        await aplicarMigracoes(pool, pastaAte("042"), silencio);
     });
 
     afterAll(async () => {

@@ -1,3 +1,4 @@
+import Cargo from "../../source/domain/entity/Cargo";
 import Area from "../../source/domain/entity/Area";
 import PeriodoArea from "../../source/domain/entity/PeriodoArea";
 import ClasseProjeto from "../../source/domain/entity/ClasseProjeto";
@@ -38,7 +39,7 @@ describe("Relatórios (HTTP)", () => {
         ana = await pessoa("Ana Projetos", "usr-ana-p", "membro");
         rui = await pessoa("Rui Marketing", "usr-rui-m", "membro");
         const areas = ctx.factory.criarAreaRepository();
-        const projetos = await areas.criar(new Area("Projetos", null, true, "area-projetos-teste"));
+        const projetos = await areas.criar(new Area("Projetos", null, true, "area-projetos-teste", true, true));
         const marketing = await areas.criar(new Area("Marketing", null, true, "area-marketing-teste"));
         const periodos = ctx.factory.criarPeriodoAreaRepository();
         await periodos.criar(new PeriodoArea(ana.codigo, projetos, null, d("2026-01-01"), null, null));
@@ -137,6 +138,25 @@ describe("Relatórios (HTTP)", () => {
 
     it("sem permissão a classe inválida continua 403", async () => {
         expect((await get(`/relatorios/resumo?${OUTUBRO}&classe=nada`, ana)).status).toBe(403);
+    });
+
+    it("quem é de outra área e participa de Projetos aparece na alçada de Projetos (sessão 37)", async () => {
+        const areas = ctx.factory.criarAreaRepository();
+        const pessoasArea = await areas.criar(new Area("Pessoas", null, true, "area-pessoas-teste"));
+        const cargos = ctx.factory.criarCargoRepository();
+        await cargos.criar(new Cargo("Assessor", true, undefined, false, 4));
+        const gerentePessoas = await cargos.criar(new Cargo("Gerente", true, undefined, true, 3));
+        const pri = await pessoa("Pri Pessoas", "usr-pri-p", "membro");
+        await ctx.factory
+            .criarPeriodoAreaRepository()
+            .criar(new PeriodoArea(pri.codigo, pessoasArea, gerentePessoas, d("2026-01-01"), null, null));
+        const site = (await ctx.factory.criarProjetoRepository().buscarPorCodigo("proj-site"))!;
+        await concluida(site, pri, "2026-10-12");
+
+        const r = await get(`/relatorios/contribuicao?${OUTUBRO}`, gerente);
+        expect(r.corpo.pessoas.find((p: any) => p.codigo === pri.codigo)).toMatchObject({ concluidas: 1 });
+        const marketing = await get(`/relatorios/contribuicao?${OUTUBRO}`, diretor);
+        expect(marketing.corpo.pessoas.filter((p: any) => p.codigo === pri.codigo)).toHaveLength(1);
     });
 
     it("conclusão no último dia do intervalo conta", async () => {

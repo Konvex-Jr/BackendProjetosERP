@@ -13,6 +13,7 @@ export const Permissao = {
     PROJETOS_EDITAR: "projetos.editar",
     PROJETOS_EXCLUIR: "projetos.excluir",
     PROJETOS_LIDERAR: "projetos.liderar",
+    PROJETOS_PARTICIPAR: "projetos.participar",
     CLIENTES_VER: "clientes.ver",
     TAREFAS_VER: "tarefas.ver",
     TAREFAS_GERIR_TODAS: "tarefas.gerirTodas",
@@ -89,6 +90,12 @@ export const CATALOGO: readonly InfoPermissao[] = [
         grupo: "Projetos",
         rotulo: "Pode ser líder de projeto",
         descricao: "Pode ser escolhido como líder.",
+    },
+    {
+        chave: Permissao.PROJETOS_PARTICIPAR,
+        grupo: "Projetos",
+        rotulo: "Participa da área Projetos",
+        descricao: "Quem é de outra área também aparece na equipe de Projetos, como Assessor.",
     },
     {
         chave: Permissao.CLIENTES_VER,
@@ -230,6 +237,7 @@ export const PADRAO_GERENTE: readonly Permissao[] = TODAS_AS_PERMISSOES.filter((
 export const PADRAO_MEMBRO: readonly Permissao[] = [
     P.PROJETOS_VER,
     P.PROJETOS_LIDERAR,
+    P.PROJETOS_PARTICIPAR,
     P.TAREFAS_VER,
     P.AGENDA_VER,
     P.REUNIOES_CRIAR,

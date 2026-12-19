@@ -1,11 +1,13 @@
 import RepositoryFactoryInterface from "../../domain/interfaces/RepositoryFactoryInterface";
 import Usuario from "../../domain/entity/Usuario";
 import { hoje } from "../../domain/entity/Participacao";
-import StatusPessoa, { STATUS_DE_SAIDA } from "../../domain/enum/StatusPessoa";
+import StatusPessoa, { STATUS_DE_SAIDA, STATUS_NA_EJ } from "../../domain/enum/StatusPessoa";
 import { ErroNaoEncontrado } from "../../shared/erros/ErroNaoEncontrado";
 import { MENSAGENS_DE_ERRO } from "../../shared/erros/mensagensDeErro";
 import { ErroValidacao } from "../../shared/erros/ErroValidacao";
 import { removerContaGoogle } from "../google/acessoGoogle";
+import GerirPeriodosArea from "./GerirPeriodosArea";
+import { UsuarioAutenticado } from "../../shared/seguranca/permissoes";
 
 export interface AlterarStatusPessoaInput {
     codigo: string;
@@ -19,6 +21,9 @@ export interface AlterarStatusPessoaInput {
      * A decisão final está em aberto (QA-31); por isso a pessoa que faz a mudança escolhe.
      */
     encerrarParticipacoes?: boolean;
+    /** Sessão 37: na volta à EJ (fora → Ativo); sem eles, Assessor na área obrigatória. */
+    codigoArea?: string | null;
+    codigoCargo?: string | null;
 }
 
 export interface AlterarStatusPessoaOutput {
@@ -36,10 +41,10 @@ export interface AlterarStatusPessoaOutput {
 export default class AlterarStatusPessoa {
     constructor(private readonly factory: RepositoryFactoryInterface) {}
 
-    async execute(input: AlterarStatusPessoaInput): Promise<AlterarStatusPessoaOutput> {
+    async execute(input: AlterarStatusPessoaInput, quem: UsuarioAutenticado | null = null): Promise<AlterarStatusPessoaOutput> {
         let revogarGoogle = async () => {};
         const saida = await this.factory.emTransacao(async (tx) => {
-            const r = await this.alterar(tx, input);
+            const r = await this.alterar(tx, input, quem);
             revogarGoogle = r.revogarGoogle;
             return r.saida;
         });
@@ -50,6 +55,7 @@ export default class AlterarStatusPessoa {
     private async alterar(
         factory: RepositoryFactoryInterface,
         input: AlterarStatusPessoaInput,
+        quem: UsuarioAutenticado | null,
     ): Promise<{ saida: AlterarStatusPessoaOutput; revogarGoogle: () => Promise<void> }> {
         if (!Object.values(StatusPessoa).includes(input.status)) {
             throw new ErroValidacao("Status de pessoa inválido.", "STATUS_PESSOA_INVALIDO");
@@ -80,8 +86,15 @@ export default class AlterarStatusPessoa {
         const motivoSaida = saindo ? motivoInformado || atual.motivoSaida : null;
         // O fim do período de trainee vale só na passagem de Trainee para Ativo.
         const fimTrainee = atual.status === StatusPessoa.TRAINEE && input.status === StatusPessoa.ATIVO ? hoje() : undefined;
+        // Volta à EJ: área e cargo conferidos antes de gravar o status.
+        const voltando = !STATUS_NA_EJ.includes(atual.status) && STATUS_NA_EJ.includes(input.status);
+        const periodos = new GerirPeriodosArea(factory);
+        const areaECargo = voltando
+            ? await periodos.conferirEntrada({ codigoArea: input.codigoArea, codigoCargo: input.codigoCargo }, quem)
+            : null;
         const usuario = atual.copiar({ status: input.status, dataSaida, motivoSaida, fimTrainee });
         await usuarios.editar(usuario);
+        if (voltando) await periodos.abrir(usuario, areaECargo, hoje(), quem);
 
         let participacoesEncerradas = 0;
         let periodosEncerrados = 0;

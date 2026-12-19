@@ -102,14 +102,6 @@ describe("Geral da área: subáreas, quem está fora e troca de tipo do projeto"
             expect(doComercial.lideresDaArea).toEqual([lia.codigo]);
         });
 
-        it("quem está nas duas (Projetos e uma subárea) aparece uma vez, com o período da própria área", async () => {
-            await periodo(ana, projetos);
-            const lido = (await ctx.factory.criarProjetoRepository().buscarGeralDaArea(projetos.codigo))!;
-            const daAna = lido.participacoes.filter((p) => p.usuario.codigo === ana.codigo);
-            expect(daAna).toHaveLength(1);
-            expect(lido.membros.map((m) => m.codigo).sort()).toEqual([ana.codigo, beto.codigo].sort());
-        });
-
         it("acesso ao geral de Projetos: subárea e a própria área abrem; quem está noutra árvore vê o cartão", async () => {
             const geral = gerais["Projetos"];
             expect(await acesso(ana, geral)).toBe("completo");

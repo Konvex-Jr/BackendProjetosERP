@@ -224,13 +224,15 @@ const swaggerSpecification = {
             get: operation(["Usuários"], "Listar usuários"),
             post: operation(
                 ["Usuários"],
-                "Cadastrar usuário sem senha (somente diretor/gerente); envia o convite por e-mail e devolve conviteEnviado",
+                "Cadastrar usuário sem senha (pessoas.gerir); envia o convite por e-mail e devolve conviteEnviado. Sessão 37: codigoArea e codigoCargo obrigatórios (400 AREA_OBRIGATORIA, CARGO_OBRIGATORIO, AREA_INVALIDA, CARGO_INVALIDO; 403 com cargo igual ou acima do seu)",
                 {
                     requestBody: jsonBody({
                         type: "object",
-                        required: ["nome", "email"],
+                        required: ["nome", "email", "codigoArea", "codigoCargo"],
                         properties: {
                             nome: { type: "string" },
+                            codigoArea: { type: "string" },
+                            codigoCargo: { type: "string" },
                             email: { type: "string", format: "email" },
                             senioridade: { type: "object", nullable: true },
                             status: { type: "string", enum: ["ativo", "trainee"], description: "Status inicial (padrão ativo)" },
@@ -259,36 +261,42 @@ const swaggerSpecification = {
             get: operation(["Usuários"], "Listar senioridades e valores-hora"),
         },
         "/usuarios/{codigo}": {
-            put: operation(["Usuários"], "Editar usuário", {
-                parameters: [{ $ref: "#/components/parameters/codigo" }],
-                requestBody: jsonBody({
-                    type: "object",
-                    required: ["nome", "email"],
-                    properties: {
-                        nome: { type: "string" },
-                        email: { type: "string", format: "email" },
-                        senioridade: { type: "object", nullable: true },
-                        curso: {
-                            type: "string",
-                            enum: [
-                                "Análise e Desenvolvimento de Sistemas",
-                                "Ciência da Computação",
-                                "Engenharia Elétrica",
-                                "Engenharia Mecânica",
-                            ],
-                            description: "Conferido só quando muda",
+            put: operation(
+                ["Usuários"],
+                "Editar usuário. Sessão 37: codigoArea e codigoCargo opcionais (área e cargo atuais; mudar encerra o período aberto hoje e abre outro, ou atualiza o que começou hoje). 400 AREA_INVALIDA, CARGO_INVALIDO, PESSOA_FORA_DA_EJ, PRESIDENTE_VAGO; 403 com cargo igual ou acima do seu",
+                {
+                    parameters: [{ $ref: "#/components/parameters/codigo" }],
+                    requestBody: jsonBody({
+                        type: "object",
+                        required: ["nome", "email"],
+                        properties: {
+                            nome: { type: "string" },
+                            codigoArea: { type: "string" },
+                            codigoCargo: { type: "string" },
+                            email: { type: "string", format: "email" },
+                            senioridade: { type: "object", nullable: true },
+                            curso: {
+                                type: "string",
+                                enum: [
+                                    "Análise e Desenvolvimento de Sistemas",
+                                    "Ciência da Computação",
+                                    "Engenharia Elétrica",
+                                    "Engenharia Mecânica",
+                                ],
+                                description: "Conferido só quando muda",
+                            },
+                            telefone: { type: "string", description: "10 ou 11 dígitos; conferido só quando muda" },
+                            emailPessoal: { type: "string", format: "email", maxLength: 254, nullable: true },
+                            fimTrainee: {
+                                type: "string",
+                                format: "date",
+                                nullable: true,
+                                description: "Só a gestão; não antes da entrada nem no futuro (a troca Trainee para Ativo grava hoje)",
+                            },
                         },
-                        telefone: { type: "string", description: "10 ou 11 dígitos; conferido só quando muda" },
-                        emailPessoal: { type: "string", format: "email", maxLength: 254, nullable: true },
-                        fimTrainee: {
-                            type: "string",
-                            format: "date",
-                            nullable: true,
-                            description: "Só a gestão; não antes da entrada nem no futuro (a troca Trainee para Ativo grava hoje)",
-                        },
-                    },
-                }),
-            }),
+                    }),
+                },
+            ),
             delete: operation(["Usuários"], "Inativar usuário (motivo da saída obrigatório; ninguém é excluído)", {
                 parameters: [{ $ref: "#/components/parameters/codigo" }],
                 requestBody: jsonBody({
@@ -511,7 +519,7 @@ const swaggerSpecification = {
         "/avisos": {
             get: operation(
                 ["Painel"],
-                "Sininho de quem está logado (sessão 32c): { numero, acao (no máximo 30: atrasada, para_aprovar, periodo_para_aprovar (sessão 34a: { pessoa, pedido, pedidoEm }), vence_hoje, vence_amanha, capacitacao), novidades (no máximo 30 avisos gravados, autor com foto; periodo_aprovado e periodo_recusado trazem pedido, e o recusado, motivo), equipe (só com gestao.visoes: carga da semana acima do limite), limiteSobrecarga (null sem gestao.visoes) }. numero = itens de ação + novidades não lidas. Tarefas só de projetos com acesso completo",
+                "Sininho de quem está logado (sessão 32c): { numero, acao (no máximo 30: atrasada, para_aprovar, vence_hoje, vence_amanha, capacitacao), novidades (no máximo 30 avisos gravados, autor com foto), equipe (só com gestao.visoes: carga da semana acima do limite), limiteSobrecarga (null sem gestao.visoes) }. numero = itens de ação + novidades não lidas. Tarefas só de projetos com acesso completo",
             ),
         },
         "/avisos/lidos": {
@@ -729,12 +737,6 @@ const comCodigo = (extra: object = {}) => ({ parameters: [codigo], ...extra });
 const participacao = {
     parameters: [codigo, { name: "codigoParticipacao", in: "path", required: true, schema: { type: "string" } }],
 };
-const periodo = {
-    parameters: [codigo, { name: "codigoPeriodo", in: "path", required: true, schema: { type: "string" } }],
-};
-const pedidoPeriodo = {
-    parameters: [codigo, { name: "pedido", in: "path", required: true, schema: { type: "string" } }],
-};
 const rotasFase1: Record<string, Record<string, object>> = {
     "/auth/refresh": { post: operation(["Autenticação"], "Renovar a sessão com o refresh token", { security: [], ...json }) },
     "/auth/logout": {
@@ -808,7 +810,7 @@ const rotasFase1: Record<string, Record<string, object>> = {
     "/usuarios/{codigo}/perfil": {
         get: operation(
             ["Usuários"],
-            "Perfil: projetos, períodos nas áreas, capacitações e podeGerir (RF-013). usuario.aniversario (MM-DD) para todos; usuario.nascimento (AAAA-MM-DD) só para a própria pessoa e para quem gere o cadastro dela",
+            "Perfil: projetos, capacitações e podeGerir (RF-013); usuario.areaAtual e usuario.cargoAtual. usuario.aniversario (MM-DD) para todos; usuario.nascimento (AAAA-MM-DD) só para a própria pessoa e para quem gere o cadastro dela",
             comCodigo(),
         ),
     },
@@ -879,58 +881,10 @@ const rotasFase1: Record<string, Record<string, object>> = {
             "Desconectar: revoga a chave no Google (se falhar, segue) e apaga a conta. 204, também sem conta conectada. Os eventos já criados continuam no Google",
         ),
     },
-    "/usuarios/{codigo}/periodos": {
-        get: operation(["Usuários"], "Períodos da pessoa nas áreas (abertos primeiro; todos os logados)", comCodigo()),
-        post: operation(
-            ["Usuários"],
-            "Lançar período: { codigoArea, codigoCargo?, inicio, fim? } (gestores; 400 PERIODO_SOBREPOSTO)",
-            comCodigo(json),
-        ),
-    },
-    "/usuarios/{codigo}/periodos/{codigoPeriodo}": {
-        put: operation(["Usuários"], "Corrigir período: área, cargo e datas (gestores)", { ...periodo, ...json }),
-        delete: operation(["Usuários"], "Excluir período (gestores)", periodo),
-    },
-    "/usuarios/{codigo}/periodos/{codigoPeriodo}/troca": {
-        post: operation(
-            ["Usuários"],
-            "Trocar o cargo de um período aberto, guardando o histórico (sessão 32a; gestores): { codigoCargo, data }. O período atual termina em data e outro, na mesma área com o cargo novo, começa em data. 400 TROCA_SO_ABERTO, TROCA_MESMO_CARGO, TROCA_DATA",
-            { ...periodo, ...json },
-        ),
-    },
-    "/usuarios/{codigo}/pedidos-periodo": {
-        get: operation(
-            ["Usuários"],
-            "Pedidos de período da pessoa (sessão 34a): pendentes e recusados dos últimos 30 dias, cada um com podeDecidir e decididoPorNome. Só a própria pessoa e quem gere o cadastro dela (403 para os demais)",
-            comCodigo(),
-        ),
-        post: operation(
-            ["Usuários"],
-            "Pedir a inclusão de um período passado: { codigoArea, codigoCargo?, inicio, fim }. Só a própria pessoa (403). 400 PEDIDO_SO_PASSADO (sem fim ou fim depois de hoje), PEDIDO_LIMITE (20 pendentes); 409 PEDIDO_SOBREPOSTO (cruza com período ou com outro pedido pendente na mesma área). O pedido não vira período até ser aprovado",
-            comCodigo(json),
-        ),
-    },
-    "/usuarios/{codigo}/pedidos-periodo/{pedido}": {
-        delete: operation(["Usuários"], "Cancelar um pedido pendente (só a própria pessoa). 204; 409 PEDIDO_JA_DECIDIDO", pedidoPeriodo),
-    },
-    "/usuarios/{codigo}/pedidos-periodo/{pedido}/aprovar": {
-        post: operation(
-            ["Usuários"],
-            "Aprovar o pedido: cria o período e devolve { pedido, periodo }. Quem gere a pessoa e, se o pedido tem cargo, está acima dele (403). 409 PEDIDO_JA_DECIDIDO; 409 com o código da regra do período (ex.: PERIODO_SOBREPOSTO) se ele já não cabe, e o pedido segue pendente",
-            pedidoPeriodo,
-        ),
-    },
-    "/usuarios/{codigo}/pedidos-periodo/{pedido}/recusar": {
-        post: operation(
-            ["Usuários"],
-            "Recusar o pedido: { motivo } (obrigatório, até 500; 400 MOTIVO_OBRIGATORIO, MOTIVO_LONGO). Mesma permissão do aprovar. 409 PEDIDO_JA_DECIDIDO",
-            { ...pedidoPeriodo, ...json },
-        ),
-    },
     "/usuarios/{codigo}/status": {
         patch: operation(
             ["Usuários"],
-            "Mudar status: ativo, trainee, inativo (RF-011). { status, motivoSaida?, dataSaida?, encerrarParticipacoes? }: motivoSaida obrigatório ao mudar para inativo (até 500; 400 MOTIVO_SAIDA_OBRIGATORIO). Trainee para ativo grava fimTrainee; voltar a ativo apaga motivo e data de saída",
+            "Mudar status: ativo, trainee, inativo (RF-011). { status, motivoSaida?, dataSaida?, encerrarParticipacoes? }: motivoSaida obrigatório ao mudar para inativo (até 500; 400 MOTIVO_SAIDA_OBRIGATORIO). Trainee para ativo grava fimTrainee; voltar a ativo apaga motivo e data de saída e abre área e cargo (codigoArea e codigoCargo opcionais; sem eles, Assessor na área obrigatória)",
             comCodigo(json),
         ),
     },

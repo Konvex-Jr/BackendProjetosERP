@@ -16,7 +16,6 @@ import { cargoExibido, permissoesEfetivas } from "../source/shared/seguranca/per
 import { acessoAoProjeto } from "../source/shared/seguranca/visibilidadeProjetos";
 import { UsuarioAutenticado } from "../source/shared/seguranca/permissoes";
 import CriarUsuario from "../source/useCases/pessoas/CriarUsuario";
-import GerirPeriodosArea from "../source/useCases/pessoas/GerirPeriodosArea";
 import SalvarArea from "../source/useCases/config/SalvarArea";
 import { preencherAreasAtuais } from "../source/useCases/pessoas/areasAtuais";
 
@@ -46,11 +45,10 @@ async function estrutura() {
 }
 
 describe("permissões pelo cargo de cada área", () => {
-    test("Diretor de GIF + Assessor em Projetos: assessor nos projetos, diretor no resto", async () => {
+    test("Diretor de GIF com participar: assessor nos projetos, diretor no resto", async () => {
         const e = await estrutura();
         const dora = await e.pessoa("Dora");
         await e.periodo(dora, e.gif, e.diretor);
-        await e.periodo(dora, e.projetos, e.assessor);
         const r = await permissoesEfetivas(dora, e.factory);
         expect(r.cargo).toMatchObject({ nome: "Diretor", posicao: 2, codigoArea: e.gif.codigo });
         expect(r.cargoEmProjetos).toMatchObject({ nome: "Assessor", posicao: 4, codigoArea: e.projetos.codigo });
@@ -72,17 +70,16 @@ describe("permissões pelo cargo de cada área", () => {
         expect(r.permissoes).toContain(P.PROJETOS_ABRIR_DA_AREA);
     });
 
-    test("Presidente pode tudo, mesmo sendo Assessor em Projetos", async () => {
+    test("Presidente pode tudo", async () => {
         const e = await estrutura();
         const pres = await e.pessoa("Pres");
         await e.periodo(pres, e.presidencia, e.presidente);
-        await e.periodo(pres, e.projetos, e.assessor);
         const r = await permissoesEfetivas(pres, e.factory);
         expect(r.permissoes).toContain(P.PROJETOS_ABRIR_TODOS);
         expect(r.permissoes).toContain(P.TAREFAS_GERIR_TODAS);
     });
 
-    test("cargo que aparece: gestão em qualquer área; senão assessor de outra área; senão Assessor · Projetos", () => {
+    test("cargo que aparece: o do período aberto e a área dele", () => {
         const e = { a: (nome: string, pai: string | null = null) => new Area(nome, pai) };
         const projetos = e.a("Projetos");
         const pessoasA = e.a("Pessoas");
@@ -94,10 +91,10 @@ describe("permissões pelo cargo de cada área", () => {
         const p = (area: Area, cargo: Cargo | null) => new PeriodoArea("u", area, cargo, dia("2026-01-01"), null, null);
         const areas = [projetos, pessoasA, mkt, presid];
         const comObrigatoria = [new Area("Projetos", null, true, projetos.codigo, true, true), pessoasA, mkt, presid];
-        expect(cargoExibido([p(projetos, assessor), p(pessoasA, gerente)], comObrigatoria)).toEqual({ nome: "Gerente", area: "Pessoas" });
-        expect(cargoExibido([p(projetos, assessor), p(mkt, assessor)], comObrigatoria)).toEqual({ nome: "Assessor", area: "Marketing" });
+        expect(cargoExibido([p(pessoasA, gerente)], comObrigatoria)).toEqual({ nome: "Gerente", area: "Pessoas" });
+        expect(cargoExibido([p(mkt, assessor)], comObrigatoria)).toEqual({ nome: "Assessor", area: "Marketing" });
         expect(cargoExibido([p(projetos, assessor)], comObrigatoria)).toEqual({ nome: "Assessor", area: "Projetos" });
-        expect(cargoExibido([p(presid, presidente), p(projetos, assessor)], areas)).toEqual({
+        expect(cargoExibido([p(presid, presidente)], areas)).toEqual({
             nome: "Presidente",
             area: "Presidência Executiva",
         });
@@ -111,49 +108,10 @@ describe("cargo que aparece na lista de pessoas", () => {
         const gil = await e.pessoa("Gil");
         const ana = await e.pessoa("Ana");
         await e.periodo(gil, e.pessoas, e.gerente);
-        await e.periodo(gil, e.projetos, e.assessor);
         await e.periodo(ana, e.projetos, e.assessor);
         const [g, a] = await preencherAreasAtuais(e.factory, [gil, ana]);
         expect(g.toJSON().cargoExibido).toEqual({ nome: "Gerente", area: "Pessoas" });
         expect(a.toJSON().cargoExibido).toEqual({ nome: "Assessor", area: "Projetos" });
-    });
-});
-
-describe("um cargo por área", () => {
-    test("Gerente em Pessoas e Assessor em Projetos ao mesmo tempo: passa", async () => {
-        const e = await estrutura();
-        const gil = await e.pessoa("Gil");
-        const gerir = new GerirPeriodosArea(e.factory);
-        await gerir.criar(
-            gil.codigo,
-            { codigoArea: e.pessoas.codigo, codigoCargo: e.gerente.codigo, inicio: dia("2026-02-01") },
-            gil.codigo,
-        );
-        await expect(
-            gerir.criar(
-                gil.codigo,
-                { codigoArea: e.projetos.codigo, codigoCargo: e.assessor.codigo, inicio: dia("2026-02-01") },
-                gil.codigo,
-            ),
-        ).resolves.toBeDefined();
-    });
-
-    test("dois períodos na mesma área ao mesmo tempo: 400 PERIODO_SOBREPOSTO", async () => {
-        const e = await estrutura();
-        const gil = await e.pessoa("Gil");
-        const gerir = new GerirPeriodosArea(e.factory);
-        await gerir.criar(
-            gil.codigo,
-            { codigoArea: e.marketing.codigo, codigoCargo: e.gerente.codigo, inicio: dia("2026-02-01") },
-            gil.codigo,
-        );
-        await expect(
-            gerir.criar(
-                gil.codigo,
-                { codigoArea: e.marketing.codigo, codigoCargo: e.assessor.codigo, inicio: dia("2026-03-01") },
-                gil.codigo,
-            ),
-        ).rejects.toMatchObject({ codigo: "PERIODO_SOBREPOSTO" });
     });
 });
 
@@ -171,25 +129,6 @@ describe("área Projetos obrigatória", () => {
         expect(periodos.map((p) => [p.area.nome, p.cargo?.nome, p.inicio, p.fim])).toEqual([
             ["Projetos", "Assessor", dia("2026-03-02"), null],
         ]);
-    });
-
-    test("encerrar ou excluir o único período na árvore de Projetos de quem está na EJ: 400 PERIODO_AREA_OBRIGATORIA", async () => {
-        const e = await estrutura();
-        const ana = await e.pessoa("Ana");
-        const noProjetos = await e.periodo(ana, e.projetos, e.assessor);
-        const gerir = new GerirPeriodosArea(e.factory);
-        await expect(
-            gerir.editar(ana.codigo, noProjetos.codigo, {
-                codigoArea: e.projetos.codigo,
-                codigoCargo: e.assessor.codigo,
-                inicio: dia("2026-02-01"),
-                fim: dia("2026-05-01"),
-            }),
-        ).rejects.toMatchObject({ codigo: "PERIODO_AREA_OBRIGATORIA", codigoHttp: 400 });
-        await expect(gerir.excluir(ana.codigo, noProjetos.codigo)).rejects.toMatchObject({ codigo: "PERIODO_AREA_OBRIGATORIA" });
-        // Com período aberto em Inovação (subárea), pode encerrar o de Projetos.
-        await e.periodo(ana, e.inovacao, e.assessor);
-        await expect(gerir.excluir(ana.codigo, noProjetos.codigo)).resolves.toBeUndefined();
     });
 });
 

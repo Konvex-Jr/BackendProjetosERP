@@ -2,6 +2,8 @@ import Area from "../../../domain/entity/Area";
 import Cargo from "../../../domain/entity/Cargo";
 import PeriodoArea, { erroSobreposicao } from "../../../domain/entity/PeriodoArea";
 import PeriodoAreaRepositoryInterface from "../../../domain/interfaces/PeriodoAreaRepositoryInterface";
+import { ErroConflito } from "../../../shared/erros/ErroConflito";
+import { MENSAGENS_DE_ERRO } from "../../../shared/erros/mensagensDeErro";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
 import ConexaoBanco from "../../database/ConexaoBanco";
 import { dataParaSql, dataParaSqlOuNulo } from "../../database/conversoes";
@@ -20,6 +22,12 @@ const SELECT = `
 /** 23P01 é "exclusion_violation": a constraint periodos_area_sem_sobreposicao (migração 017). */
 function violacaoDeExclusao(erro: unknown): boolean {
     return typeof erro === "object" && erro !== null && (erro as { code?: string }).code === "23P01";
+}
+
+/** 23505 no índice periodos_area_um_aberto (migração 042). */
+function violacaoDeAbertoUnico(erro: unknown): boolean {
+    const e = erro as { code?: string; constraint?: string } | null;
+    return e?.code === "23505" && e.constraint === "periodos_area_um_aberto";
 }
 
 function paraEntidade(l: any): PeriodoArea {
@@ -67,6 +75,41 @@ export default class PeriodoAreaRepositoryDatabase implements PeriodoAreaReposit
     async listarAbertosQueLideram(): Promise<PeriodoArea[]> {
         const linhas = await this.conexao.consultar(`${SELECT} WHERE p.fim IS NULL AND c.lidera_area ORDER BY p.inicio, p.codigo`);
         return linhas.map(paraEntidade);
+    }
+
+    async listarParticipantesDeProjetos(): Promise<PeriodoArea[]> {
+        const linhas = await this.conexao.consultar(
+            `WITH RECURSIVE obrig AS (
+                 SELECT codigo, nome, area_pai_codigo, ativa, tem_geral FROM areas WHERE obrigatoria AND ativa ORDER BY nome LIMIT 1
+             ), arvore AS (
+                 SELECT codigo FROM obrig
+                 UNION
+                 SELECT a.codigo FROM areas a JOIN arvore r ON a.area_pai_codigo = r.codigo
+             ), assessor AS (
+                 SELECT c.codigo, c.nome, c.ativo, c.lidera_area, c.posicao,
+                        ARRAY(SELECT cp.permissao FROM cargo_permissoes cp WHERE cp.cargo_codigo = c.codigo ORDER BY cp.permissao) AS permissoes
+                 FROM cargos c WHERE c.ativo AND c.posicao = 4 AND lower(c.nome) = 'assessor' ORDER BY c.nome LIMIT 1
+             )
+             SELECT p.usuario_codigo, p.inicio, o.codigo AS area_codigo, o.nome AS area_nome, o.area_pai_codigo, o.ativa AS area_ativa,
+                    o.tem_geral AS area_tem_geral, s.codigo AS cargo_codigo, s.nome AS cargo_nome, s.ativo AS cargo_ativo,
+                    s.lidera_area AS cargo_lidera_area, s.posicao AS cargo_posicao, s.permissoes AS cargo_permissoes
+             FROM periodos_area p
+             JOIN usuarios u ON u.codigo = p.usuario_codigo
+             CROSS JOIN obrig o
+             CROSS JOIN assessor s
+             WHERE p.fim IS NULL AND u.status::text IN ('ativo', 'trainee')
+               AND p.area_codigo NOT IN (SELECT codigo FROM arvore)
+               AND CASE
+                     WHEN u.status::text = 'trainee' THEN EXISTS (
+                         SELECT 1 FROM conjunto_permissoes WHERE conjunto = 'trainee' AND permissao = 'projetos.participar')
+                     WHEN p.cargo_codigo IS NULL THEN EXISTS (
+                         SELECT 1 FROM conjunto_permissoes WHERE conjunto = 'sem_cargo' AND permissao = 'projetos.participar')
+                     ELSE EXISTS (
+                         SELECT 1 FROM cargo_permissoes WHERE cargo_codigo = p.cargo_codigo AND permissao = 'projetos.participar')
+                   END
+             ORDER BY p.inicio, p.usuario_codigo`,
+        );
+        return linhas.map((l: any) => paraEntidade({ ...l, codigo: `virtual:${l.usuario_codigo}`, fim: null, registrado_por: null }));
     }
 
     async buscarPorCodigo(codigo: string): Promise<PeriodoArea | null> {
@@ -127,7 +170,15 @@ export default class PeriodoAreaRepositoryDatabase implements PeriodoAreaReposit
                 ...extras,
             ]);
         } catch (erro) {
+            if (violacaoDeAbertoUnico(erro)) {
+                throw new ErroConflito(MENSAGENS_DE_ERRO.PERIODO.ABERTO_DUPLICADO, "PERIODO_ABERTO_DUPLICADO");
+            }
             if (violacaoDeExclusao(erro)) throw erroSobreposicao(await this.conflitoCom(periodo));
+            // Dois abertos da mesma pessoa gravados ao mesmo tempo: o índice da 042 e a exclusão de sobreposição podem
+            // travar um ao outro (40P01). É a mesma corrida do índice; a outra gravação passou.
+            if (periodo.aberto && (erro as { code?: string } | null)?.code === "40P01") {
+                throw new ErroConflito(MENSAGENS_DE_ERRO.PERIODO.ABERTO_DUPLICADO, "PERIODO_ABERTO_DUPLICADO");
+            }
             throw erro;
         }
     }

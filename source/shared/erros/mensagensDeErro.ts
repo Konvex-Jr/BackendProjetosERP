@@ -98,14 +98,14 @@ export const MENSAGENS_DE_ERRO = {
 
     HIERARQUIA: {
         SEM_GERIR_PESSOAS: "Você não tem permissão para gerir pessoas.",
-        PROPRIO: "Você não pode alterar o próprio cadastro nem os próprios períodos pela gestão; peça a quem está acima de você.",
+        PROPRIO: "Você não pode alterar o próprio cadastro pela gestão; peça a quem está acima de você.",
         PESSOA_ACIMA: "Você só gere pessoas com cargo abaixo do seu.",
         SO_ABAIXO: "Você só altera cargos abaixo do seu.",
         CARGO_ACIMA: "Você só dá cargos abaixo do seu.",
         POSICAO_ACIMA: "A posição do cargo precisa ficar abaixo da sua.",
         PRESIDENTE_FIXO: "O cargo do presidente pode tudo e fica sempre na posição 1.",
         NAO_PODE_CONCEDER: (rotulo: string) => `Você não pode dar a permissão "${rotulo}", porque não a tem.`,
-        PRESIDENTE_VAGO: "O cargo do presidente não pode ficar vago: dê o cargo a outra pessoa antes de encerrar este período.",
+        PRESIDENTE_VAGO: "O cargo do presidente não pode ficar vago: dê o cargo a outra pessoa antes de mudar este.",
     },
 
     CARGO: {
@@ -120,35 +120,18 @@ export const MENSAGENS_DE_ERRO = {
     },
 
     PERIODO: {
-        SEMPRE_EM_PROJETOS:
-            "Todos ficam sempre na área Projetos (ou numa subárea dela). Abra o período na outra área de Projetos antes de encerrar este.",
         INICIO_NO_FUTURO: "O início do período na área não pode ser no futuro.",
         FIM_NO_FUTURO: "O fim do período na área não pode ser no futuro.",
         FIM_NAO_DEPOIS_DO_INICIO: "O fim do período na área deve ser depois do início.",
         SOBREPOSTO: (inicio: string, fim: string | null) =>
             `Já existe um período nesta área que se sobrepõe a este (de ${inicio} ${fim ? `até ${fim}` : "em aberto"}).`,
         SOBREPOSTO_SEM_DATAS: "Já existe um período nesta área que se sobrepõe a este.",
-        AREA_INATIVA: "A área informada está inativa.",
-        AREA_INATIVA_NAO_REABRE: "A área deste período está inativa: o período não pode ser reaberto. Informe a data de fim.",
-        AREA_OBRIGATORIA: "Informe a área do período (campo codigoArea).",
-        CARGO_INATIVO: "O cargo informado está inativo.",
-        PESSOA_FORA_DA_EJ: "Só pessoas Ativas ou Trainees têm período em aberto; informe a data de fim.",
-        FIM_DEPOIS_DA_SAIDA: "O fim do período na área não pode ser depois da saída da pessoa.",
-        TROCA_SO_ABERTO: "Só dá para trocar o cargo de um período em aberto.",
-        TROCA_MESMO_CARGO: "Escolha um cargo diferente do atual (campo codigoCargo).",
-        TROCA_DATA: (inicio: string) => `A data da troca (campo data) deve ser depois do início do período atual (${inicio}).`,
-    },
-
-    PEDIDO_PERIODO: {
-        SO_A_PROPRIA_PESSOA: "Só a própria pessoa pede a inclusão de um período ou cancela o pedido.",
-        SEM_ACESSO: "Só a própria pessoa e quem gere o cadastro dela veem os pedidos de período.",
-        SO_PASSADO: "O pedido é só para períodos já encerrados: informe o fim (fim), até hoje. O período atual é com a gestão.",
-        SOBREPOSTO_A_PEDIDO: (inicio: string, fim: string) =>
-            `Você já tem um pedido aguardando aprovação nesta área que se sobrepõe a este (de ${inicio} até ${fim}).`,
-        LIMITE: (maximo: number) => `Você já tem ${maximo} pedidos aguardando aprovação. Espere a decisão ou cancele algum.`,
-        JA_DECIDIDO: "Este pedido já foi decidido ou cancelado. Recarregue a página.",
-        MOTIVO_OBRIGATORIO: "Informe o motivo da recusa (motivo).",
-        MOTIVO_LONGO: (maximo: number) => `O motivo da recusa (motivo) deve ter até ${maximo} caracteres.`,
+        AREA_OBRIGATORIA: "Escolha a área da pessoa (campo codigoArea).",
+        CARGO_OBRIGATORIO: "Escolha o cargo da pessoa (campo codigoCargo).",
+        AREA_INVALIDA: "A área escolhida (codigoArea) não existe ou está inativa.",
+        CARGO_INVALIDO: "O cargo escolhido (codigoCargo) não existe ou está inativo.",
+        PESSOA_FORA_DA_EJ: "Só pessoas Ativas ou Trainees têm área e cargo. Mude o status antes.",
+        ABERTO_DUPLICADO: "A pessoa já tem um período em aberto. Encerre o atual antes de abrir outro.",
     },
 
     TAREFA: {

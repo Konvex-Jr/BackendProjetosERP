@@ -481,10 +481,10 @@
     },
     {
         "titulo": "Sessão 37: área e cargo só o atual",
-        "fase": "Próximas",
+        "fase": "Acabamento",
         "descricao": "",
-        "prontoQuando": "Área e cargo atuais no cadastro, histórico gravado sozinho e aprovação na primeira entrada",
+        "prontoQuando": "Área e cargo atuais no cadastro, histórico gravado sozinho e quem é de outra área participa de Projetos pela permissão",
         "inicio": "2026-12-15",
-        "conclusao": null
+        "conclusao": "2026-12-18"
     }
 ]

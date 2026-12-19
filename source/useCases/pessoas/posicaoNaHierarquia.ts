@@ -5,7 +5,7 @@ import { AlvoDaHierarquia } from "../../shared/seguranca/hierarquia";
  * Posição de cada pessoa na hierarquia, numa leitura só: a do cargo do período aberto; sem cargo aberto
  * (ex.: saiu da EJ, períodos encerrados), a do cargo do período com cargo mais recente. Assim um ex-diretor
  * inativo continua acima do gerente, que não o reativa nem troca o e-mail dele (revisão da 31a).
- * Só períodos de verdade contam: pedido de período (sessão 34a) não passa por aqui.
+ * Só períodos gravados contam (os virtuais de quem participa de Projetos, sessão 37, não passam por aqui).
  */
 export async function posicoesDosCargos(factory: RepositoryFactoryInterface, codigos: string[]): Promise<Map<string, { posicao: number }>> {
     const quem = new Set(codigos);

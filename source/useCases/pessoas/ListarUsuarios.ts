@@ -15,6 +15,6 @@ export default class ListarUsuarios {
     async execute(filtro: FiltroListaPessoas = {}): Promise<Usuario[]> {
         const { codigoArea, ...doBanco } = filtro;
         const usuarios = await preencherAreasAtuais(this.factory, await this.factory.criarUsuarioRepository().listar(doBanco));
-        return codigoArea ? usuarios.filter((u) => u.areas.some((a) => a.area.codigo === codigoArea)) : usuarios;
+        return codigoArea ? usuarios.filter((u) => u.areaAtual?.codigo === codigoArea) : usuarios;
     }
 }

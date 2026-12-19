@@ -54,7 +54,7 @@ describe("hierarquia (sessão 31a)", () => {
                 expect.objectContaining({ codigoHttp: 403 }),
             );
             expect(exigirGerirPessoa(gerente, { codigo: "x", cargo: null })).toBe(gerente);
-            expect(() => exigirGerirPessoa(gerente, { codigo: "ger", cargo: { posicao: 3 } })).toThrow(/próprios períodos/);
+            expect(() => exigirGerirPessoa(gerente, { codigo: "ger", cargo: { posicao: 3 } })).toThrow(/próprio cadastro/);
             expect(exigirGerirPessoa(presidente, { codigo: "pres", cargo: { posicao: 1 } })).toBe(presidente);
         });
     });

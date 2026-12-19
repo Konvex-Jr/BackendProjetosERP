@@ -51,7 +51,7 @@ descrever("migração 039", () => {
         id.comLider = await projeto("Com líder", id.ana);
         id.semLider = await projeto("Sem líder", null);
         id.geral = await projeto("Marketing geral", null, true);
-        await aplicarMigracoes(pool, undefined, silencio);
+        await aplicarMigracoes(pool, pastaAte("042"), silencio);
     });
 
     afterAll(async () => {

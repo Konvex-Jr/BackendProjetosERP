@@ -279,14 +279,7 @@ describe("Projetos internos e geral da área", () => {
         it("área sem geral não quebra projetos, ocupação, períodos nem perfil", async () => {
             await desligar();
             for (const usuario of [diretor, ana]) {
-                for (const rota of [
-                    "/projetos",
-                    "/ocupacao",
-                    `/ocupacao/${ana.codigo}`,
-                    `/usuarios/${ana.codigo}/periodos`,
-                    `/usuarios/${ana.codigo}/perfil`,
-                    "/usuarios",
-                ]) {
+                for (const rota of ["/projetos", "/ocupacao", `/ocupacao/${ana.codigo}`, `/usuarios/${ana.codigo}/perfil`, "/usuarios"]) {
                     const r = await servidor.chamar("get", rota, { usuario });
                     expect([rota, r.status]).toEqual([rota, 200]);
                 }
