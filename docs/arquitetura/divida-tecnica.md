@@ -7,9 +7,7 @@ O que está aberto, conferido no código em 18/12/2026. Resolveu um item? Tire d
 | Item | Por que importa | Caminho |
 | --- | --- | --- |
 | Containers rodam como root | Uma falha na aplicação daria mais poder dentro do container | `USER` nos dois Dockerfiles, ajustando o dono da pasta de anexos |
-| Token de acesso vale até 15 minutos depois de sair ou trocar a senha | Quem copiou o token segue entrando nesse intervalo (teste de invasão de 18/12/2026) | Guardar na pessoa a hora da última troca de senha e recusar token emitido antes |
-| Login sem limite por conta | O limite é por endereço de rede; um ataque vindo de muitos endereços testa senhas sem parar | Aviso à gestão ou atraso crescente depois de muitas falhas na mesma conta |
-| Telefone, e-mail pessoal e motivo de saída visíveis a todos os logados | Dado pessoal além do necessário para o trabalho | Decisão da diretoria; mostrar só à própria pessoa e a quem cuida do cadastro |
+| Telefone e e-mail pessoal visíveis a todos os logados | São o contato entre colegas, mas são dado pessoal (teste de invasão de 18/12/2026; o motivo da saída já é só da gestão) | Decisão da diretoria; mostrar só à própria pessoa e a quem cuida do cadastro |
 | Sem política de guarda de dados (LGPD) | Dados pessoais de quem saiu ficam guardados sem prazo | Depende de decisão da diretoria |
 | Sem trilha de auditoria fora das tarefas | Mudança de permissão ou de cadastro não registra quem fez | Estender o histórico que as tarefas já têm |
 

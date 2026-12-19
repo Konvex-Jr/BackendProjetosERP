@@ -389,6 +389,22 @@
     },
     {
         "tipo": "RNF",
+        "texto": "Segurança: sair ou trocar a senha encerra o acesso na mesma hora, inclusive em quem copiou a sessão."
+    },
+    {
+        "tipo": "RNF",
+        "texto": "Segurança: vinte senhas erradas na mesma conta, de qualquer lugar, param as tentativas por 15 minutos; o Esqueci a senha libera a entrada."
+    },
+    {
+        "tipo": "RN",
+        "texto": "O motivo da saída de uma pessoa só aparece para quem cuida do cadastro de pessoas."
+    },
+    {
+        "tipo": "RN",
+        "texto": "O valor por hora das senioridades só aparece para quem simula preços ou cuida das configurações."
+    },
+    {
+        "tipo": "RNF",
         "texto": "Dados: backup do banco e dos anexos antes de cada publicação, com restauração testada a cada três meses."
     },
     {

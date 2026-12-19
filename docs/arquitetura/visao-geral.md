@@ -87,8 +87,8 @@ A própria API roda as rotinas, sem serviço à parte (`source/shared/agendador.
 
 ## Segurança
 
-- **Identidade.** Senha com bcrypt. O convite (72 horas) e a redefinição (1 hora) usam link de uso único. O token de acesso dura 15 minutos e é assinado com RS256. O de renovação é guardado só como hash. Reapresentar um token já trocado encerra todas as sessões da pessoa.
-- **Tentativas.** Cinco senhas erradas bloqueiam o e-mail naquele endereço de rede por 15 minutos; trinta bloqueiam o endereço. Na troca de senha do perfil, cinco senhas atuais erradas bloqueiam a pessoa pelo mesmo tempo. O login leva o mesmo tempo para conta que existe e que não existe.
+- **Identidade.** Senha com bcrypt. O convite (72 horas) e a redefinição (1 hora) usam link de uso único. O token de acesso dura 15 minutos e é assinado com RS256. O de renovação é guardado só como hash. Reapresentar um token já trocado encerra todas as sessões da pessoa. Sair, trocar a senha ou ser inativado vale na hora: o token de acesso leva o código da sessão e a API recusa o de uma sessão encerrada.
+- **Tentativas.** Cinco senhas erradas bloqueiam o e-mail naquele endereço de rede por 15 minutos; trinta bloqueiam o endereço; vinte erros na mesma conta, de qualquer endereço, param as tentativas naquela conta. Na troca de senha do perfil, cinco senhas atuais erradas bloqueiam a pessoa pelo mesmo tempo. O login leva o mesmo tempo para conta que existe e que não existe.
 - **Autorização.** Permissões lidas do banco a cada requisição ([ADR 011](../decisoes/011-permissoes-por-cargo.md)), somadas às regras por item. As duas camadas estão em [Regras e acesso](regras-e-acesso.md).
 - **Arquivos.** Até 20 MB, só tipos de uma lista, com o tipo decidido pela extensão. O download sai como anexo, com as regras de leitura do item dono. Fotos de perfil são regravadas pelo servidor e ficam em endereço público impossível de adivinhar.
 - **Google.** A permissão de cada pessoa é cifrada no banco. Só conecta a conta cujo e-mail é o do login.

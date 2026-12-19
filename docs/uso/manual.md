@@ -248,7 +248,7 @@ Em **Pessoas**, edite a pessoa e troque **Área** ou **Cargo**. O histórico fic
 
 ### Registrar uma saída
 
-Mude o status para **Inativo** e informe o motivo. O acesso acaba, as participações são encerradas e o histórico fica.
+Mude o status para **Inativo** e informe o motivo. O acesso acaba, as participações são encerradas e o histórico fica. O motivo só aparece para quem cuida do cadastro de pessoas.
 
 ### Criar um projeto
 
@@ -310,7 +310,7 @@ Você só altera cargos abaixo do seu e só concede permissões que tem. Para mu
 | Aconteceu | Faça |
 | --- | --- |
 | O e-mail com o link não chegou | Espere alguns minutos, olhe o spam e peça à gestão para reenviar |
-| Login bloqueado | Foram 5 senhas erradas. Espere 15 minutos ou use **Esqueci a senha** |
+| Login bloqueado | Foram 5 senhas erradas, ou muitas tentativas na sua conta vindas de outros lugares. Espere 15 minutos ou use **Esqueci a senha**, que libera a entrada na hora |
 | "Você vê só o cartão deste projeto" | Você não está na equipe. Fale com o líder ou com a gestão |
 | Não consigo concluir uma tarefa | Só responsáveis, líder e gestão concluem. Peça para ser incluído |
 | Não vejo a Biblioteca | Trainee não tem acesso. Ela aparece quando a pessoa vira Ativa |
