@@ -5,7 +5,7 @@ import ConexaoBanco from "../../database/ConexaoBanco";
 import { dataParaSqlOuNulo, violacaoDeUnicidade } from "../../database/conversoes";
 import { ErroConflito } from "../../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
-import { normalizarBusca } from "../../../shared/texto";
+import { normalizarBusca, termoLike } from "../../../shared/texto";
 import { SELECT_USUARIO, usuarioDeLinha } from "./carregadores";
 
 const COLUNAS = `nome, email, senioridade_codigo, ativo, senha_hash, status,
@@ -75,7 +75,7 @@ export default class UsuarioRepositoryDatabase implements UsuarioRepositoryInter
         if (busca) {
             // translate tira os acentos no banco, como normalizarBusca faz no texto buscado:
             // assim "joao" acha "João".
-            parametros.push(`%${busca}%`);
+            parametros.push(termoLike(busca));
             condicoes.push(
                 `translate(lower(u.nome || ' ' || coalesce(u.nome_exibicao, '') || ' ' || u.email),
                     'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') LIKE $${parametros.length}`,

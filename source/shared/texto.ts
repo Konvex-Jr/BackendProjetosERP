@@ -9,6 +9,11 @@ export function normalizarBusca(texto: string | null | undefined): string {
         .trim();
 }
 
+/** Termo para LIKE/ILIKE que procura o texto como foi digitado: `%` e `_` do texto não viram curingas. */
+export function termoLike(texto: string): string {
+    return `%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+}
+
 /** Transforma um nome em código: "Sênior Plus" -> "senior_plus". */
 export function slug(texto: string | null | undefined): string {
     return normalizarBusca(texto)

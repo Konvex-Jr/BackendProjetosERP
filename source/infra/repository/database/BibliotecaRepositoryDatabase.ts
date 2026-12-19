@@ -2,6 +2,7 @@ import ItemBiblioteca from "../../../domain/entity/ItemBiblioteca";
 import BibliotecaRepositoryInterface, { FiltrosBiblioteca } from "../../../domain/interfaces/BibliotecaRepositoryInterface";
 import ConexaoBanco from "../../database/ConexaoBanco";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
+import { termoLike } from "../../../shared/texto";
 
 const SELECT = `
     SELECT b.codigo, b.titulo, b.conteudo, b.links, b.tags, b.sigilo, b.criado_em, b.atualizado_em,
@@ -25,9 +26,6 @@ function daLinha(l: any): ItemBiblioteca {
         atualizadoEm: l.atualizado_em,
     });
 }
-
-/** Escapa % e _ para o ILIKE procurar o texto literal. */
-const literal = (texto: string) => `%${texto.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
 
 export default class BibliotecaRepositoryDatabase implements BibliotecaRepositoryInterface {
     constructor(private readonly conexao: ConexaoBanco) {}
@@ -61,7 +59,7 @@ export default class BibliotecaRepositoryDatabase implements BibliotecaRepositor
         };
 
         if (f.busca) {
-            const p = param(literal(f.busca));
+            const p = param(termoLike(f.busca));
             condicoes.push(
                 `(unaccent(b.titulo) ILIKE unaccent(${p}) OR unaccent(b.conteudo) ILIKE unaccent(${p}) OR EXISTS (SELECT 1 FROM unnest(b.tags) t WHERE unaccent(t) ILIKE unaccent(${p})))`,
             );

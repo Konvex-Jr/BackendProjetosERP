@@ -4,7 +4,7 @@ import ConexaoBanco from "../../database/ConexaoBanco";
 import { dataParaSql, dataParaSqlOuNulo, violacaoDeUnicidade } from "../../database/conversoes";
 import { ErroConflito } from "../../../shared/erros/ErroConflito";
 import { ErroNaoEncontrado } from "../../../shared/erros/ErroNaoEncontrado";
-import { normalizarBusca } from "../../../shared/texto";
+import { normalizarBusca, termoLike } from "../../../shared/texto";
 import { carregarProjetos } from "./carregadores";
 import { diaDaLideranca, LiderancaProjeto, mudancaDeLideranca } from "../../../domain/entity/LiderancaProjeto";
 import { hoje } from "../../../shared/datas";
@@ -75,7 +75,7 @@ export default class ProjetoRepositoryDatabase implements ProjetoRepositoryInter
         }
         const busca = normalizarBusca(filtro.busca);
         if (busca) {
-            parametros.push(`%${busca}%`);
+            parametros.push(termoLike(busca));
             condicoes.push(
                 `translate(lower(nome || ' ' || coalesce(referencia, '') || ' ' || coalesce((SELECT string_agg(coalesce(c->>'nome', '') || ' ' || coalesce(c->>'empresa', ''), ' ') FROM jsonb_array_elements(clientes) c), '')),
                     'áàâãäéèêëíìîïóòôõöúùûüç', 'aaaaaeeeeiiiiooooouuuuc') LIKE $${parametros.length}`,
